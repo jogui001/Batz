@@ -7,6 +7,8 @@
 #' rows, and reports how many were removed.
 #'
 #' @param dir.load Character, default \code{getwd()}. Folder to search.
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param load.pattern Character vector, default \code{c("*.csv", "*.xlsx")}.
 #'   File-name patterns (wildcards \code{*} and \code{?}, case ignored) of the
 #'   files to scan. Only \code{.csv} and \code{.xlsx} files are read.
@@ -186,8 +188,7 @@ batz.merge_aru.meta <- function(dir.load = getwd(),
 
   category.patterns <- c(aru.visit = "sitevis", aru.quad = "quad", aru.20m = "20m")
 
-  all.files <- list.files(dir.load, pattern = pattern.regex(load.pattern),
-                           recursive = dir.sub, full.names = TRUE, ignore.case = TRUE)
+  all.files <- util_files.list(dir.load, pattern = pattern.regex(load.pattern), dir.sub = dir.sub, FN = "batz.merge_aru.meta")
 
   buckets <- setNames(vector("list", length(category.patterns)), names(category.patterns))
 
@@ -213,7 +214,7 @@ batz.merge_aru.meta <- function(dir.load = getwd(),
     if (length(hit) == 0) NA_character_ else hit[1]
   }
 
-  cat("Scanning", dir.load, "(dir.sub =", dir.sub, ") ...\n")
+  cat("Scanning", util_dir.label(dir.load), "(dir.sub =", dir.sub, ") ...\n")
 
   for (f in all.files) {
     fname <- basename(f)

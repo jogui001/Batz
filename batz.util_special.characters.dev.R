@@ -17,8 +17,7 @@
 #
 # Run with a UTF-8 locale (R 4.6 on Windows is UTF-8 by default). Edit the
 # OLD/NEW folder paths in the harness section and the fixture paths
-# (Norcross.arulist.csv, batz_headers_acceptold.csv, plotopts_heatmap.csv,
-# tree reference CSV) before running. Keep this file OUTSIDE R/.
+# (Norcross.arulist.csv, plotopts_heatmap.csv) before running. Keep this file OUTSIDE R/.
 #
 # UPDATED 2026-10-02 (second round, per Josh): accented letters simplified
 # instead of dropped; x (times sign) -> X; four count columns in every loading
@@ -279,9 +278,9 @@ ok(is.data.frame(r) && !anyNA(r$sp) && !any(grepl("EPFU", r$sp)), "batusa_recode
 ol <- tryCatch(run(OLD, "batz.batusa_list.species", data.frame(sp = v))$ret, error = function(e) conditionMessage(e))
 nl <- tryCatch(run(NEW, "batz.batusa_list.species", data.frame(sp = v))$ret, error = function(e) conditionMessage(e))
 ok(identical(ol, nl), "batusa_list.species: clean data frame same as before")
-## 5. generate_headers.acceptold + datawrangler_headers.acceptold (real batz_headers_acceptold.csv)
+## 5. generate_headers.acceptold + datawrangler_headers.acceptold (the table in Batz_reference_db, written to a temp CSV)
 hd <- file.path(tempdir(), "ha"); dir.create(hd, showWarnings = FALSE)
-writeLines(readLines("/home/claude/ss/vt/batz_headers_acceptold.csv"), file.path(hd, "batz_headers_acceptold.csv"))
+utils::write.csv(Batz:::batz.db("headers.acceptold"), file.path(hd, "batz_headers_acceptold.csv"), row.names = FALSE)
 o <- run(OLD, "batz.generate_headers.acceptold", dir.load = hd); n <- run(NEW, "batz.generate_headers.acceptold", dir.load = hd)
 ok(identical(o$ret, n$ret) && identical(o$env, n$env), "generate_headers.acceptold: real table same as before")
 x <- data.frame(Alldect = 1, mon.ngh = "2026-05-28°")
@@ -296,8 +295,10 @@ so2 <- file.path(tempdir(),"pon"); dir.create(so2, showWarnings = FALSE)
 f6 <- batz.generate_plotopts(c("batz.plot.bullseye_clutter.mic", "batz.plot.barfloat_detect.1st.last", "batz.plot.bar_activity.site"), dir.save = so2, project.name = "t")
 ok(length(f6) == 3 && identical(read.csv(file.path(so2, f6[1]), check.names = FALSE, colClasses = "character", na.strings = character(0))$parameter,
                                 Batz:::batz.db("plotopts.batz.plot.bullseye_clutter.mic")$parameter), "generate_plotopts: written from the built-in settings")
-## 7. treeusa (helper's reference file)
-td <- "/home/claude/ss/tests_agentC/tree"
+## 7. treeusa: a small reference file written to a temp folder (a hybrid "x" and an accented common name)
+td <- file.path(tempdir(), "tree"); dir.create(td, showWarnings = FALSE)
+utils::write.csv(data.frame(scientific_name = c("Quercus \u00d7 bebbiana", "Acer rubrum"), common_one = c("Bebb oak", "Caf\u00e9 Maple")),
+                 file.path(td, "USA.treeshrub_recode.names.csv"), row.names = FALSE, fileEncoding = "UTF-8")
 o <- tryCatch(run(OLD, "batz.treeusa_recode.names", c("x"), dir.load = td, dir.sub = FALSE), error = function(e) conditionMessage(e))
 n <- tryCatch(run(NEW, "batz.treeusa_recode.names", c("x"), dir.load = td, dir.sub = FALSE), error = function(e) conditionMessage(e))
 n2 <- run(NEW, "batz.treeusa_recode.names", c("Quercus \u00d7 bebbiana", "Acer rubrum"), head.out = c("scientific_name", "common.name"), dir.load = td, dir.sub = FALSE)$ret

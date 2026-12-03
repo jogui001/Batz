@@ -16,7 +16,9 @@ batz.generate_arumeta.eventlog(
 }
 \arguments{
 \item{dir.load}{Character. Directory to search for files matching
-\code{load.pattern}. Default \code{getwd()}.}
+\code{load.pattern}. Default \code{getwd()}.
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{dir.sub}{Logical, default \code{FALSE}. If \code{TRUE}, also search
 subdirectories of \code{dir.load}.}

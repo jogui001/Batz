@@ -75,4 +75,22 @@ ok(inherits(e, "try-error") && grepl("missing headers: data \\$spp.id", e), "mis
 #                  date = c("7/16/2026;8/4/2026", "7/20/2026", "7/17/2026", "7/15/2026;8/5/2026", "7/19/2026", "7/31/2026"))
 # batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, project.name = "NA-Bat")
 
+## ---- weather matched by $aru.name first, then $site (2026-11-30, per Josh) --------
+## batz.generate_weatherunderground.arulist() output has $aru.name (ARUs joined with ";")
+## and no $site: rows are matched to a sun region through its ARUs in arulist.
+al.w <- data.frame(aru.name = c("A1", "A2", "B1"), aru.label = c("a1", "a2", "b1"), sunregion = c("R1", "R1", "R2"),
+                   date.start = "2026-07-01", date.end = "2026-07-04")
+d.w <- expand.grid(aru.name = al.w$aru.name, date = format(seq(as.Date("2026-07-01"), as.Date("2026-07-03"), 1)), stringsAsFactors = FALSE)
+d.w$spp.id <- "EPFU"; d.w$observations.count <- 5
+tm.w <- format(seq(as.POSIXct("2026-07-01 00:00", tz = "UTC"), as.POSIXct("2026-07-04 23:00", tz = "UTC"), by = "hour"), "%Y-%m-%d %H:%M:%S")
+w.w <- rbind(data.frame(station.code = "S1", aru.name = "A1;A2", site = "R1", date.time = tm.w, temperature.c = 20, precipitation.mm_interval = 0),
+             data.frame(station.code = "S2", aru.name = "B1", site = "R2", date.time = tm.w, temperature.c = 10, precipitation.mm_interval = 0))
+r.aru  <- batz.plot.barline_meancalls.weather(d.w, w.w, al.w, save.auto = FALSE)                               # by $aru.name
+r.site <- batz.plot.barline_meancalls.weather(d.w, w.w[setdiff(names(w.w), "aru.name")], al.w, save.auto = FALSE)  # no $aru.name: by $site
+stopifnot(identical(r.aru$nights, r.site$nights),
+          all(r.aru$nights[r.aru$nights[[1]] == "R1", 3] == 20), all(r.aru$nights[r.aru$nights[[1]] == "R2", 3] == 10))
+e <- try(batz.plot.barline_meancalls.weather(d.w, w.w[c("date.time", "temperature.c", "precipitation.mm_interval")], al.w,
+                                             save.auto = FALSE), silent = TRUE)
+stopifnot(grepl("weather \\$aru.name \\(or \\$site\\)", e))
+
 cat("\nALL TESTS PASSED\n")

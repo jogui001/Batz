@@ -21,7 +21,9 @@
 #'   \code{read.csv()} turned into \code{X40khzmyo} is read as
 #'   \code{40khzmyo}.
 #'   Cells holding "NA" (a heading not used by this plot type, as in
-#'   \code{\link{batz.generate_figlist}}) are treated as blank.
+#'   \code{\link{batz.generate_figlist}}) or the template's
+#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
+#'   \code{"optional_2026-04-03"}) are treated as blank.
 #'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
 #'   plotted; rows with \code{FALSE}, any other entry or a blank are
 #'   skipped (NOTE). A fig.list with no \code{$plot} column has every

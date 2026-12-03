@@ -7,6 +7,8 @@
 #'
 #' @param dir.load Character, default \code{getwd()}. Folder searched for the
 #'   Survey123 exports (Excel workbooks or CSV files).
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param load.pattern Character vector of file-name patterns (wildcards
 #'   \code{*} and \code{?}), default \code{c("*aruHabitat*.xlsx",
 #'   "*aruRetrieval*.xlsx", "*aruDeployment*.xlsx", "*aruMaintenance*.xlsx",
@@ -160,7 +162,11 @@
 #'     When two Survey123 columns share a Batz header (e.g. \code{Site Name}
 #'     and \code{Specify Other Site} both give \code{aru.name}) the first
 #'     non-blank value is used, and \code{"other"} is replaced by the
-#'     "specify" value.
+#'     "specify" value. When a sheet's headers include both \code{aru.name}
+#'     and \code{site} (case, spaces and punctuation ignored), both are kept:
+#'     \code{$aru.name} from the \code{aru.name} column and \code{$site}
+#'     from the \code{site} column, and that tab gets a \code{$site} column
+#'     just after \code{$aru.name} (blank for sheets without it).
 #'   \item The sheet's rows are appended to that form type's data frame with
 #'     \code{$form.version} = the version name (e.g. \code{inland_2026}); a
 #'     sheet that already has Batz headers keeps its own \code{$form.version}
@@ -383,7 +389,7 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
   sv <- util_saver(save.auto, "batz.merge_sitevisit.acoustics")   # TRUE save / FALSE / "print" / "generate <n>"
 
   if (!requireNamespace("readxl", quietly = TRUE)) stop("The readxl package is needed: install.packages(\"readxl\")", call. = FALSE)
-  if (!dir.exists(dir.load)) stop("dir.load not found: ", dir.load, call. = FALSE)
+  
   pm <- if (length(project.merged) == 1 && !is.na(project.merged)) toupper(trimws(as.character(project.merged))) else ""
   if (!pm %in% c("FALSE", "TRUE", "BOTH"))
     stop('project.merged must be FALSE, TRUE or "BOTH".', call. = FALSE)
@@ -539,16 +545,17 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
   parts.file <- lapply(setNames(tabs, tabs), function(t) character(0))   # input file of each part (2026-10-30)
 
   ## --- 3. find the files ---------------------------------------------------
-  all.f <- list.files(dir.load, recursive = isTRUE(dir.sub), full.names = TRUE)
+  all.f <- util_files.list(dir.load, dir.sub = dir.sub, FN = "batz.merge_sitevisit.acoustics")   # every folder checked
   rx <- vapply(load.pattern, utils::glob2rx, character(1))
   files <- all.f[vapply(basename(all.f), function(b) any(grepl(paste(rx, collapse = "|"), b, ignore.case = TRUE)), logical(1))]
   files <- files[!grepl("^~\\$", basename(files)) & grepl("\\.(xlsx?|csv)$", files, ignore.case = TRUE)]
   if (length(files) == 0) {
-    stop("No files in ", dir.load, " match load.pattern: ", paste(load.pattern, collapse = ", "), call. = FALSE)
+    stop("No files in ", util_dir.label(dir.load), " match load.pattern: ", paste(load.pattern, collapse = ", "), call. = FALSE)
   }
 
   ## --- 4. read, identify, rename, append ----------------------------------
   log <- list()
+  site.tabs <- character(0)                  # tabs given $site (input had $aru.name and $site)
   versions <- unique(hdr[, c("tab", "version")])
   for (f in files) {
     is.csv <- grepl("\\.csv$", f, ignore.case = TRUE)
@@ -591,7 +598,13 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
         fv <- best$version
       }
       target <- map$to[match(src, key(map$from))]
-      unused <- names(d)[is.na(target) & key(names(d)) != "formversion"]
+      ## input headers with both $aru.name and $site: both are kept in the output
+      if (any(src == "aruname") && any(src == "site")) {
+        target[src == "aruname"] <- "aru.name"
+        target[src == "site"] <- "site"
+        site.tabs <- union(site.tabs, t)
+      }
+      unused <-names(d)[is.na(target) & key(names(d)) != "formversion"]
       if (length(unused) > 0) {
         cat("NOTE: ", basename(f), " [", s, "] - ", length(unused), " column(s) not in the ", t,
             " database, not carried over: ", paste(utils::head(unused, 10), collapse = ", "),
@@ -602,6 +615,7 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
       new$form.version <- rep(fv, length.out = nrow(d))
       for (tg in unique(target[!is.na(target)])) {
         idx <- which(target == tg)
+        if (tg == "aru.name") idx <- idx[order(src[idx] != "aruname")]   # the $aru.name column first
         v <- d[[idx[1]]]
         for (j in idx[-1]) {                 # same Batz header twice: first non-blank
           w <- d[[j]]
@@ -622,6 +636,19 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
                                            headers.matched = best$matched, headers.not.used = paste(unused, collapse = "; "),
                                            stringsAsFactors = FALSE)
     }
+  }
+
+  ## --- 4a. $site column (just after $aru.name) in the tabs whose input had both
+  for (t in site.tabs) {
+    if (!"site" %in% names(out[[t]])) {
+      at <- match("aru.name", names(out[[t]])); if (is.na(at)) at <- ncol(out[[t]])
+      out[[t]]$site <- character(0)
+      out[[t]] <- out[[t]][, append(setdiff(names(out[[t]]), "site"), "site", after = at), drop = FALSE]
+    }
+    parts[[t]] <- lapply(parts[[t]], function(x) {
+      if (!"site" %in% names(x)) x$site <- rep(NA_character_, nrow(x))
+      x[, names(out[[t]]), drop = FALSE]
+    })
   }
 
   ## --- 4b. project.name from the other tabs of the same file (2026-10-30, per Josh)

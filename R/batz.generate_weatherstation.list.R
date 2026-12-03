@@ -5,7 +5,7 @@
 #' stations (PWS) and airports - within \code{distance.max} km, up to
 #' \code{station.max} stations that record at least every
 #' \code{sample.interval_min} minutes, and prints one row per station. No weather
-#' data is downloaded (see \code{\link{batz.generate_weatherstation.data}}).
+#' data is downloaded (see \code{\link{batz.generate_weatherunderground.arulist}}).
 #'
 #' @param data A data frame with one row per site: \code{$site},
 #'   \code{$site.latitude}, \code{$site.longitude} (decimal degrees). Headers
@@ -91,7 +91,7 @@
 #' of -60 (Antarctica) - usually latitude and longitude swapped. Unreadable or
 #' out-of-range coordinates stop the function.
 #'
-#' @seealso \code{\link{batz.generate_weatherstation.data}}
+#' @seealso \code{\link{batz.generate_weatherunderground.arulist}}
 #'
 #' @examples
 #' \dontrun{
@@ -137,7 +137,7 @@ batz.generate_weatherstation.list <- function(data,
   invisible(out)
 }
 
-## ---- shared internal helpers (also used by batz.generate_weatherstation.data) ----
+## ---- shared internal helpers (also used by batz.generate_weatherunderground.arulist) ----
 
 #' Check the shared inputs (internal)
 #' @noRd

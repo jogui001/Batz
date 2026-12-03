@@ -43,7 +43,9 @@
 #'   \code{read.csv()} turned into \code{X40khzmyo} is read as
 #'   \code{40khzmyo}.
 #'   Cells holding "NA" (a heading not used by this plot type, as in
-#'   \code{\link{batz.generate_figlist}}) are treated as blank.
+#'   \code{\link{batz.generate_figlist}}) or the template's
+#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
+#'   \code{"optional_2026-04-03"}) are treated as blank.
 #'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
 #'   plotted; rows with \code{FALSE}, any other entry or a blank are
 #'   skipped (NOTE). A fig.list with no \code{$plot} column has every
@@ -53,6 +55,16 @@
 #'   workbook loaded with \code{batz.datawrangler_load.files()} (its
 #'   \code{$fig.list} table). Headers are matched ignoring case and
 #'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
+#' @param aru.list Optional, default \code{NULL}. The ARU list: a data frame
+#'   (or the path to a \code{.csv}, e.g. an \verb{*arulist.csv}) with
+#'   \code{$aru.name} and \code{$aru.label}, and optionally
+#'   \code{$date.start} / \code{$date.end} (headers matched ignoring case
+#'   and "." / "_" / space; a blank \code{$aru.label} is the
+#'   \code{$aru.name}). An ARU moved during the season has one row per
+#'   location, each with its own dates and label. Used for fig.list rows
+#'   with \code{$plot.set_label}; without it the data's own
+#'   \code{$aru.label} column is used, and a row with
+#'   \code{$plot.set_label} and neither is skipped (NOTE).
 #' @param suntimes Optional, default \code{NULL}. Data frame of sunrise and sunset times, e.g. the output of
 #'   \code{\link{batz.generate_suntimes.arulist}}. Its headers are checked
 #'   (\code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
@@ -290,6 +302,33 @@
 #'     positive number uses the largest count in the plot (NOTE).}
 #'   \item{Optional: \code{$legend}}{TRUE colors side-by-side bars by their
 #'     \code{$plot.set} value and shows a legend for them.}
+#'   \item{Optional: \code{$plot.set_label}}{Bars by \code{$aru.name},
+#'     coloured and labelled by \code{$aru.label}, with a legend (one colour
+#'     per label; ARUs with the same label share it). Each night's label is
+#'     the \code{aru.list} row of that \code{$aru.name} whose
+#'     \code{$date.start} - \code{$date.end} holds the night (a row without
+#'     dates: any night), else the data's own \code{$aru.label}, else the
+#'     \code{$aru.name} (NOTE) - so an ARU moved during the season (one
+#'     \code{$aru.name}, several locations) is coloured by location.
+#'     \code{"TRUE"}: every label in the plot's data range, in the order of
+#'     \code{aru.list}. A ";" list of labels (e.g. \code{"North; South"},
+#'     case and double quotes ignored): only bars with those labels are
+#'     plotted, in that legend order; a label of an ARU in the plot's data range (after
+#'     \code{$plot.set} and the dates) that is not listed is not plotted, and
+#'     "WARNING: <label> was not in the fig list but was in the data range so
+#'     was not plotted, if wanted add to figlist" is printed. Blank (or
+#'     \code{FALSE}): not used. With \code{$pool = TRUE}, the ARUs of each
+#'     label are summed into one bar per label. The bars are by the data's
+#'     \code{$aru.name} column (else the \code{$plot.group} column), and
+#'     \code{$plot.set} still picks the values first.}
+#'   \item{Optional: \code{$plot.set_color}}{Colours for the
+#'     \code{$plot.set_label} labels, separated by ";" (double quotes
+#'     ignored, e.g. \code{"grey"; "blue"; "green"}): one per label in the
+#'     order of \code{$plot.set_label} (with \code{"TRUE"}: the order of
+#'     the labels in the plot, as in \code{aru.list}), or \code{label=colour} pairs (e.g.
+#'     \code{"North=blue;South=#d95f02"}). Any R colour name or hex code.
+#'     Labels without a colour, and values that are not colours (NOTE), take
+#'     the next colour of plotopts \code{legend.groupval.colors}.}
 #'   \item{Optional: \code{$xaxe.title}, \code{$yaxe.title}}{Axis titles.}
 #'   \item{Optional: \code{$break.start}, \code{$break.end}}{Nights a
 #'     detector failed (m/d/Y, Y-m-d or m/d/y; several windows as ";" lists,
@@ -299,7 +338,9 @@
 #'     on a plot with date windows (NOTE). Blank: nothing shaded.}
 #' }
 #' Each optional column, when blank or missing, falls back to the plotopts
-#' parameter of the same name. Old fig.list files still load: \code{$facet}
+#' parameter of the same name. Cells holding \code{"NA"} or the template's
+#' \code{"optional_<example>"} (from \code{\link{batz.generate_figlist}})
+#' are blank. Old fig.list files still load: \code{$facet}
 #' is used as \code{$facet.header}, \code{$Alldect} /
 #' \code{$all.dectections} as \code{$all.detections}, and a missing
 #' \code{$facet.plot} is added as TRUE, each with a WARNING. Old
@@ -436,7 +477,7 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
                                             strip.special = TRUE,
                                             strip.special.plotopts = FALSE,
                                             spp.id = "spp.id", groupby.date = "date",
-                                            trim.noid = FALSE, ...) {
+                                            trim.noid = FALSE, aru.list = NULL, ...) {
   sv <- util_saver(save.auto, "batz.plot.bar_activity.site", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   ## settings typed into the call: used before fig.list and plotopts
@@ -474,6 +515,7 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, "batz.plot.bar_activity.site")   # data frame, settings .csv path or pooled .xlsx path
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_default_plotopts("batz.plot.bar_activity.site")   # built-in settings
   data <- special.strip(data, strip.special)$df
+  aru.list <- plotutil_aru_labels(aru.list, strip.special, "batz.plot.bar_activity.site")   # NULL, or $aru.name / $aru.label
   ## fig.list is a settings table, not data - stripped only when
   ## strip.special.plotopts = TRUE (2026-10-02, per Josh); otherwise checked
   ## for characters that can't be read, with a readable error.
@@ -549,7 +591,8 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
   ## facets and their order
   FIG.LIST.OPTIONAL <- c("date.interval", "facet.label", "plot.group", "yaxe.trans", "loglabels", "y.scale",
                           "y.custom", "ymax", "legend", "plot.dimensions", "plot.zero",
-                          "plot.zero_all.detections", "plot.zero_40khzmyo", "break.start", "break.end")
+                          "plot.zero_all.detections", "plot.zero_40khzmyo", "break.start", "break.end",
+                          "plot.set_label", "plot.set_color")
   AES.DEFAULT.REQUIRED <- c("category", "parameter", "default.value")
 
   ## "output.filename.pattern" deliberately removed from this required list
@@ -871,6 +914,19 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
       next
     }
 
+    ## $plot.set_label (2026-11-30, per Josh): bars by $aru.name, coloured and
+    ## labelled by the ARU's $aru.label (from aru.list), with a legend
+    lab <- plotutil_label_set(pd, job, aru.list, group.col, job.label, FN,
+                              get.default("legend.groupval.colors"))
+    if (isTRUE(lab$skip)) next
+    if (isTRUE(lab$on)) {
+      pd <- lab$pd; group.col <- lab$group.col
+      if (nrow(pd) == 0) {
+        cat(sprintf("NOTE: fig.list row for '%s' - no data left for the $plot.set_label values - no plot generated.\n", job.label))
+        next
+      }
+    }
+
     khz.own.panel <- khz.flag && !alldect.flag
     pd$facet.panel.value <- ifelse(tolower(pd$spp.common) == "40khzmyo" & !khz.own.panel, "All detections", pd$spp.common)
     pd$bar.type <- ifelse(tolower(pd$spp.common) == "40khzmyo", "40kHzMyo", "All detections")
@@ -881,7 +937,11 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
     # own bar (drawn side-by-side/dodged at plotting time below) - see
     # Details/Follow-up 2026-08-28. ---
     pool.flag <- isTRUE(as.logical(job$pool))
-    if (pool.flag) {
+    if (pool.flag && isTRUE(lab$on)) {                    # with labels: one pooled bar per $aru.label
+      pd <- stats::aggregate(observations.count ~ spp.common + facet.panel.value + bar.type + date.parsed + aru.label,
+                              data = pd, FUN = sum)
+      pd$group.val <- pd$aru.label
+    } else if (pool.flag) {
       pd <- stats::aggregate(observations.count ~ spp.common + facet.panel.value + bar.type + date.parsed,
                               data = pd, FUN = sum)
       pd$group.val <- "pooled"
@@ -1000,6 +1060,7 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
       y.upper.plot = trans.fn(y.upper), group.col = group.col,
       plot.sets.vals = plot.sets.vals, pool.flag = pool.flag,
       legend.flag = legend.flag,
+      label.flag = isTRUE(lab$on), label.levels = lab$levels, label.colors = lab$colors,
       facet.plot = facet.plot.flag, facet.raw = ordered.levels,
       facet.ids = plotutil_facet_id(ordered.levels, facet.kind),
       resolved.legend.position = get.default("legend.position")  # exposed for testing the aes.style resolver (round nineteen)
@@ -1111,7 +1172,7 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
       # regardless of which value it belongs to - both live in ONE combined
       # fill scale/legend, since fill can only be mapped to one variable at
       # a time.
-      show.groupval.color <- isTRUE(p$legend.flag) && dodge.flag
+      show.groupval.color <- (isTRUE(p$legend.flag) && dodge.flag) || isTRUE(p$label.flag)   # $plot.set_label: always a legend
 
       if (show.groupval.color) {
         groupval.levels <- sort(unique(p$pd$group.val))
@@ -1131,6 +1192,11 @@ batz.plot.bar_activity.site <- function(data, fig.list = NULL, suntimes = NULL,
 
         pd.fill <- p$pd
         pd.fill$fill.val <- ifelse(pd.fill$bar.type == "40kHzMyo", "40kHzMyo", pd.fill$group.val)
+        if (isTRUE(p$label.flag)) {                       # colour and legend by $aru.label
+          groupval.levels <- p$label.levels[p$label.levels %in% pd.fill$aru.label]
+          groupval.colors <- p$label.colors[groupval.levels]
+          pd.fill$fill.val <- ifelse(pd.fill$bar.type == "40kHzMyo", "40kHzMyo", pd.fill$aru.label)
+        }
         khz.fill <- get.default("bar.40khzmyo.fill")
 
         ## The detectors are the fill legend; the 40kHzMyo bars get their own

@@ -38,7 +38,7 @@ batz.plot.line_weather.average(
 \arguments{
 \item{data}{Data frame of weather records, normally
 \code{$weatherstation.data} from
-\code{\link{batz.generate_weatherstation.data}} (or the same table saved
+\code{\link{batz.generate_weatherunderground.arulist}} (or the same table saved
 as a CSV); the same columns as for
 \code{\link{batz.plot.line_weather.daily}}: \code{$date.time} (local
 time), \code{$station.latitude}, \code{$station.longitude}, a
@@ -261,5 +261,5 @@ batz.plot.line_weather.average(weather, period = "24hr", date.type = "monitoring
 }
 \seealso{
 \code{\link{batz.plot.line_weather.daily}},
-\code{\link{batz.generate_weatherstation.data}}
+\code{\link{batz.generate_weatherunderground.arulist}}
 }

@@ -66,7 +66,7 @@ batz.generate_headers.acceptold <- function(dir.load = NULL,
   path <- file.path(dir.load, file.name)
   if (!file.exists(path)) {
     stop("batz.generate_headers.acceptold(): reference file not found at: ", path,
-         " - expected the package's own batz_headers_acceptold.csv (ships alongside the R/ source, see dir.load/file.name).")
+         " - give the folder holding file.name, or leave dir.load = NULL to use the table in Batz_reference_db (tab DB_headers.acceptold).")
   }
 
   tbl <- special.read.csv(path, stringsAsFactors = FALSE, check.names = FALSE,

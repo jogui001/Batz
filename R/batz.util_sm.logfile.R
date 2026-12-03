@@ -252,10 +252,9 @@ sm.logfile.merge <- function(dir.load, dir.sub, load.pattern, duplicates.remove,
                             records = nrow(tmp)))
   }
 
-  all.files <- list.files(dir.load, pattern = pattern.regex(load.pattern),
-                          recursive = dir.sub, full.names = TRUE, ignore.case = TRUE)
+  all.files <- util_files.list(dir.load, pattern = pattern.regex(load.pattern), dir.sub = dir.sub, FN = caller.name)
 
-  cat("Scanning", dir.load, "(dir.sub =", dir.sub, ") ...\n")
+  cat("Scanning", util_dir.label(dir.load), "(dir.sub =", dir.sub, ") ...\n")
 
   pieces   <- stats::setNames(lapply(versions.keep, function(v) list()), versions.keep)
   log.rows <- list()

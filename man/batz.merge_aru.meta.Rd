@@ -13,7 +13,9 @@ batz.merge_aru.meta(
 )
 }
 \arguments{
-\item{dir.load}{Character, default \code{getwd()}. Folder to search.}
+\item{dir.load}{Character, default \code{getwd()}. Folder to search.
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{load.pattern}{Character vector, default \code{c("*.csv", "*.xlsx")}.
 File-name patterns (wildcards \code{*} and \code{?}, case ignored) of the

@@ -21,7 +21,9 @@ batz.merge_vetted.acoustics(
 )
 }
 \arguments{
-\item{dir.load}{Character, default \code{getwd()}. Directory to search.}
+\item{dir.load}{Character, default \code{getwd()}. Directory to search.
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{load.pattern}{Character vector, default \code{c("*vetted.csv")}.
 Wildcard (glob) file-name pattern(s) of the files to load; matching is
@@ -147,9 +149,13 @@ Identification and contains Manual or Species (e.g. \code{Manual ID},
 SonoBat \code{SppAccp}, or a header named in \code{autoid.header_in}.
 A missing k-Pro or SonoBat column is filled with \code{NA}.
 }
-Optional columns: \code{Serial} or \code{aru.serial} (becomes
+Optional columns: \code{Longitude} (\code{Long}, \code{Lon}), \code{Serial} or \code{aru.serial} (becomes
 \code{$aru.serial}, else \code{NA}) and \code{aru.name} or \code{site}
 (see below). Any other column, e.g. \code{sunregion}, is not kept.
+
+\strong{Header list.} Each run first prints these input headers, each
+followed by "required" or "optional" and the other names also read for
+it (the auto-ID line includes the \code{autoid.header_in} names).
 
 \strong{Skipped files.} A file is skipped with \code{$reason}
 \code{"could not read file"}, \code{"mismatched headers"} (with the

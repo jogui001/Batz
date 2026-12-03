@@ -68,7 +68,9 @@ still appear in the per-species rows.}
 species ID are also removed from \code{data} entirely.}
 
 \item{dir.load}{Character, default \code{getwd()}. Directory to search for
-the \verb{*arulist.csv} file(s) used to look up \code{$sunregion}.}
+the \verb{*arulist.csv} file(s) used to look up \code{$sunregion}.
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{load.pattern}{Character vector, default \code{c("*.arulist.csv")}.
 Wildcard (glob) pattern(s) for the arulist file(s), converted with
@@ -187,10 +189,19 @@ In every case a WARNING gives the number of rows with no serial number
 headers standardized with \code{standardize.headers()}. Each file needs an
 ARU-name column (\code{aru}, \code{aru_name} or \code{aru.name}) and a
 \code{sunregion} column; files without both (or that can't be read) are
-skipped with a message. The usable files are stacked and
-\code{data$aru.name} is matched to the arulist ARU name (first match wins).
-\code{$aru.name} values with no match get \code{NA} and are listed in a
-warning. The function stops if no file is found, or none has both columns.
+skipped with a message. The usable files (from every \code{dir.load}
+folder) are stacked. Exact duplicate rows are kept once. An
+\code{$aru.name} listed more than once for the same date period
+(overlapping \code{$date.start} - \code{$date.end}; a blank or missing
+date = no limit on that side) keeps only the row from the file with the
+most recent date stamp: the \verb{YYYYMMDDHHMMSS} (or \verb{YYYYMMDD}) in
+its name, else when it was saved (NOTE naming the rows dropped).
+\code{data$aru.name} is matched to the arulist ARU name (case and outer
+spaces ignored) and, when the arulist has dates, to the row whose dates
+hold the row's \code{groupby.date}; with no such row, the ARU's row from
+the newest file is used. \code{$aru.name} values with no match get
+\code{NA} and are listed in a warning. The function stops if no file is
+found, or none has both columns.
 
 \strong{Steps.}
 \enumerate{

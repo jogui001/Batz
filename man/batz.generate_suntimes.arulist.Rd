@@ -21,7 +21,9 @@ batz.generate_suntimes.arulist(
 \arguments{
 \item{dir.load}{Directory to search for files matching
 \code{load.pattern}. Default \code{getwd()}. The function stops if no
-file is found.}
+file is found.
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{load.pattern}{Character, default \code{"*arulist.csv"}. Wildcard
 (glob) file-name pattern of the ARU deployment list(s). All matching

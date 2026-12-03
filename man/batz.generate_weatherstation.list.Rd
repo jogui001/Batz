@@ -66,7 +66,7 @@ For each site (latitude/longitude), finds the Weather Underground
 stations (PWS) and airports - within \code{distance.max} km, up to
 \code{station.max} stations that record at least every
 \code{sample.interval_min} minutes, and prints one row per station. No weather
-data is downloaded (see \code{\link{batz.generate_weatherstation.data}}).
+data is downloaded (see \code{\link{batz.generate_weatherunderground.arulist}}).
 }
 \details{
 \strong{Station names.} For a PWS, \code{$station.name} is the name its
@@ -126,5 +126,5 @@ batz.generate_weatherstation.list(test.data, station.max = 25)
 
 }
 \seealso{
-\code{\link{batz.generate_weatherstation.data}}
+\code{\link{batz.generate_weatherunderground.arulist}}
 }

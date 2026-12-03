@@ -53,4 +53,13 @@ ok("date_monitoringnight" %in% names(r2$vetted.merged) && !any(c("manid_kp", "ma
 # r <- batz.merge_vetted.acoustics(dir.load = "C:/.../vetted", dir.sub = TRUE, log.file = TRUE)
 # head(r$vetted.merged)
 
+## ---- input headers printed as required / optional (2026-11-30, per Josh) ----------
+hl <- capture.output(hd <- Batz:::vetted.input.headers.print(c("autoid", "auto.arbimon")))
+cat(hl, sep = "\n")
+stopifnot(identical(hd$status[hd$header %in% c("Filename", "MonitoringNight", "Species Manual ID", "Lat")], rep("required", 4)),
+          all(hd$status[hd$header %in% c("Longitude", "Serial", "aru.name")] == "optional"),
+          any(grepl("auto.arbimon", hd$header)))
+e.dir <- file.path(tempdir(), "vetted_empty"); dir.create(e.dir, showWarnings = FALSE)
+stopifnot(any(grepl("^Input file headers", capture.output(batz.merge_vetted.acoustics(dir.load = e.dir)))))
+
 cat("\nALL TESTS PASSED\n")

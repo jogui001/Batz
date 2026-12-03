@@ -18,6 +18,7 @@ batz.plot.bar_activity.site(
   spp.id = "spp.id",
   groupby.date = "date",
   trim.noid = FALSE,
+  aru.list = NULL,
   ...
 )
 }
@@ -46,7 +47,9 @@ Details. Column names must be unique. A header that
 \code{read.csv()} turned into \code{X40khzmyo} is read as
 \code{40khzmyo}.
 Cells holding "NA" (a heading not used by this plot type, as in
-\code{\link{batz.generate_figlist}}) are treated as blank.
+\code{\link{batz.generate_figlist}}) or the template's
+\code{"optional_<example>"} (an optional heading left as it is, e.g.
+\code{"optional_2026-04-03"}) are treated as blank.
 Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
 plotted; rows with \code{FALSE}, any other entry or a blank are
 skipped (NOTE). A fig.list with no \code{$plot} column has every
@@ -154,6 +157,17 @@ For raw detections, when it is not in \code{data},
 \item{trim.noid}{Logical, default \code{FALSE}. Raw detections only:
 \code{TRUE} removes \code{"NoID"} rows (and blank species) before
 counting (NOTE with the number removed).}
+
+\item{aru.list}{Optional, default \code{NULL}. The ARU list: a data frame
+(or the path to a \code{.csv}, e.g. an \verb{*arulist.csv}) with
+\code{$aru.name} and \code{$aru.label}, and optionally
+\code{$date.start} / \code{$date.end} (headers matched ignoring case
+and "." / "_" / space; a blank \code{$aru.label} is the
+\code{$aru.name}). An ARU moved during the season has one row per
+location, each with its own dates and label. Used for fig.list rows
+with \code{$plot.set_label}; without it the data's own
+\code{$aru.label} column is used, and a row with
+\code{$plot.set_label} and neither is skipped (NOTE).}
 
 \item{...}{Plot settings typed into the call, named as the
 \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
@@ -327,6 +341,33 @@ when \code{$y.scale = "custom"}. No usable numbers gives
 positive number uses the largest count in the plot (NOTE).}
 \item{Optional: \code{$legend}}{TRUE colors side-by-side bars by their
 \code{$plot.set} value and shows a legend for them.}
+\item{Optional: \code{$plot.set_label}}{Bars by \code{$aru.name},
+coloured and labelled by \code{$aru.label}, with a legend (one colour
+per label; ARUs with the same label share it). Each night's label is
+the \code{aru.list} row of that \code{$aru.name} whose
+\code{$date.start} - \code{$date.end} holds the night (a row without
+dates: any night), else the data's own \code{$aru.label}, else the
+\code{$aru.name} (NOTE) - so an ARU moved during the season (one
+\code{$aru.name}, several locations) is coloured by location.
+\code{"TRUE"}: every label in the plot's data range, in the order of
+\code{aru.list}. A ";" list of labels (e.g. \code{"North; South"},
+case and double quotes ignored): only bars with those labels are
+plotted, in that legend order; a label of an ARU in the plot's data range (after
+\code{$plot.set} and the dates) that is not listed is not plotted, and
+"WARNING: \if{html}{\out{<label>}} was not in the fig list but was in the data range so
+was not plotted, if wanted add to figlist" is printed. Blank (or
+\code{FALSE}): not used. With \code{$pool = TRUE}, the ARUs of each
+label are summed into one bar per label. The bars are by the data's
+\code{$aru.name} column (else the \code{$plot.group} column), and
+\code{$plot.set} still picks the values first.}
+\item{Optional: \code{$plot.set_color}}{Colours for the
+\code{$plot.set_label} labels, separated by ";" (double quotes
+ignored, e.g. \code{"grey"; "blue"; "green"}): one per label in the
+order of \code{$plot.set_label} (with \code{"TRUE"}: the order of
+the labels in the plot, as in \code{aru.list}), or \code{label=colour} pairs (e.g.
+\code{"North=blue;South=#d95f02"}). Any R colour name or hex code.
+Labels without a colour, and values that are not colours (NOTE), take
+the next colour of plotopts \code{legend.groupval.colors}.}
 \item{Optional: \code{$xaxe.title}, \code{$yaxe.title}}{Axis titles.}
 \item{Optional: \code{$break.start}, \code{$break.end}}{Nights a
 detector failed (m/d/Y, Y-m-d or m/d/y; several windows as ";" lists,
@@ -336,7 +377,9 @@ plotopts colour \code{break.fill} (default \code{grey85}). Not shaded
 on a plot with date windows (NOTE). Blank: nothing shaded.}
 }
 Each optional column, when blank or missing, falls back to the plotopts
-parameter of the same name. Old fig.list files still load: \code{$facet}
+parameter of the same name. Cells holding \code{"NA"} or the template's
+\code{"optional_<example>"} (from \code{\link{batz.generate_figlist}})
+are blank. Old fig.list files still load: \code{$facet}
 is used as \code{$facet.header}, \code{$Alldect} /
 \code{$all.dectections} as \code{$all.detections}, and a missing
 \code{$facet.plot} is added as TRUE, each with a WARNING. Old

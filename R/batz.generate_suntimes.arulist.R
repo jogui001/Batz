@@ -129,6 +129,8 @@
 #' @param dir.load Directory to search for files matching
 #'   \code{load.pattern}. Default \code{getwd()}. The function stops if no
 #'   file is found.
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param load.pattern Character, default \code{"*arulist.csv"}. Wildcard
 #'   (glob) file-name pattern of the ARU deployment list(s). All matching
 #'   files are stacked.
@@ -320,8 +322,8 @@ batz.generate_suntimes.arulist <- function(dir.load = getwd(),
   ## ===========================================================================
   ## load ARU deployment list(s)
   ## ===========================================================================
-  aru.files <- list.files(dir.load, pattern = pattern.regex(load.pattern),
-                           recursive = dir.sub, full.names = TRUE)
+  aru.files <- util_files.list(dir.load, pattern = pattern.regex(load.pattern), dir.sub = dir.sub,
+                               ignore.case = FALSE, FN = "batz.generate_suntimes.arulist")
 
   ## fail loudly and clearly here instead of letting a zero-file match
   ## cascade into a malformed aru.list (a plain, non-data.frame list
@@ -329,7 +331,7 @@ batz.generate_suntimes.arulist <- function(dir.load = getwd(),
   ## steps later, several steps away from the real cause.
   if (length(aru.files) == 0) {
     stop("No files matching load.pattern (\"", paste(load.pattern, collapse = "\", \""),
-         "\") were found in dir.load (\"", dir.load, "\"). Check that dir.load points ",
+         "\") were found in dir.load (\"", util_dir.label(dir.load), "\"). Check that dir.load points ",
          "to the folder containing your *arulist.csv file.")
   }
 

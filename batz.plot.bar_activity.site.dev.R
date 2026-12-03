@@ -935,3 +935,50 @@ f.b$break.end <- ""                                                    # unpaire
 g.b <- batz.plot.bar_activity.site(d.3, f.b, st, aes.obs, dir.save = NULL)$ggplots[[1]]
 stopifnot(!inherits(g.b$layers[[1]]$geom, "GeomRect"))
 cat("break.start / break.end: passed\n")
+
+## ---- aru.list + $plot.set_label / $plot.set_color (2026-11-30, per Josh) --------------
+## bars by $aru.name, coloured and labelled by $aru.label, with a legend
+set.seed(1)
+d.lab <- expand.grid(aru.name = c("A1", "A2", "A3", "B1"), date = format(seq(as.Date("2026-07-01"), as.Date("2026-07-05"), 1)),
+                     spp.id = c("All Detections", "EPFU"), stringsAsFactors = FALSE)
+d.lab$group <- d.lab$aru.name; d.lab$observations.count <- sample(1:20, nrow(d.lab), TRUE)
+al.lab <- data.frame(aru.name = c("A1", "A2", "A3", "B1"), aru.label = c("North", "North", "South", "Bog"))
+fl.lab <- data.frame(plot = TRUE, plot.type = "bar_activity.site", plot.name = "labels", facet.header = "sppid", facet.plot = TRUE,
+                     facet.set = "AllDet;epfu", myso = FALSE, all.detections = TRUE, `40khzmyo` = FALSE, facet.label_format = "code4",
+                     plot.set = "", pool = FALSE, date.format = "", date.start = "2026-07-01", date.end = "2026-07-05", xaxe.interval = 3,
+                     plot.set_label = "TRUE", plot.set_color = "optional_#1b9e77", check.names = FALSE)   # "optional_..." = blank
+## "TRUE": every $aru.label of aru.list
+r.l1 <- batz.plot.bar_activity.site(d.lab, fig.list = fl.lab, aru.list = al.lab, dir.save = NULL)
+p.l1 <- r.l1$plots[[1]]
+stopifnot(identical(p.l1$label.levels, c("North", "South", "Bog")), setequal(unique(p.l1$pd$group.val), al.lab$aru.name))
+## a list of labels (case ignored) and label=colour pairs: Bog is in the data range but not listed -> WARNING, not plotted
+fl.l2 <- fl.lab; fl.l2$plot.set_label <- "north; South"; fl.l2$plot.set_color <- "South=red;North=blue"
+out <- capture.output(r.l2 <- batz.plot.bar_activity.site(d.lab, fig.list = fl.l2, aru.list = al.lab, dir.save = NULL))
+stopifnot(any(grepl("WARNING: Bog was not in the fig list but was in the data range so was not plotted, if wanted add to figlist", out)),
+          identical(r.l2$plots[[1]]$label.colors, c(North = "blue", South = "red")), !"B1" %in% r.l2$plots[[1]]$pd$aru.name)
+## $pool = TRUE: one bar per label; colours in $plot.set_label order, the rest from legend.groupval.colors
+fl.l3 <- fl.l2; fl.l3$pool <- TRUE; fl.l3$plot.set_color <- "orange"
+r.l3 <- batz.plot.bar_activity.site(d.lab, fig.list = fl.l3, aru.list = al.lab, dir.save = NULL)
+stopifnot(setequal(unique(r.l3$plots[[1]]$pd$group.val), c("North", "South")), r.l3$plots[[1]]$label.colors[["North"]] == "orange")
+## no aru.list: the row is skipped (NOTE)
+out <- capture.output(r.l4 <- batz.plot.bar_activity.site(d.lab, fig.list = fl.lab, dir.save = NULL))
+stopifnot(length(r.l4$plots) == 0, any(grepl("no aru.list was given", out)))
+cat("plot.set_label / plot.set_color: passed\n")
+
+## ---- an ARU moved during the season: one colour per location (2026-11-30, per Josh) ----
+## NWS03 = Gulf Dam (6/3-6/16), Childs Road (6/17-6/28), Pond 2 Spillway (6/29-7/12): label by night
+d.mv <- expand.grid(aru.name = "NWS03", date = format(seq(as.Date("2026-06-03"), as.Date("2026-07-12"), 1)),
+                    spp.id = "All Detections", stringsAsFactors = FALSE)
+d.mv$group <- d.mv$aru.name; d.mv$observations.count <- 10
+al.mv <- data.frame(aru.name = "NWS03", aru.label = c("Gulf Dam", "Childs Road", "Pond 2 Spillway"),
+                    date.start = c("6/3/2026", "6/17/2026", "6/29/2026"), date.end = c("6/16/2026", "6/28/2026", "7/12/2026"))
+fl.mv <- fl.lab; fl.mv$plot.set <- "NWS03"; fl.mv$facet.set <- "AllDet"; fl.mv$date.start <- "2026-06-03"; fl.mv$date.end <- "2026-07-12"
+fl.mv$plot.set_label <- "TRUE"; fl.mv$plot.set_color <- '"grey"; "blue"; "green"'       # double quotes ignored
+p.mv <- batz.plot.bar_activity.site(d.mv, fig.list = fl.mv, aru.list = al.mv, dir.save = NULL)$plots[[1]]
+stopifnot(identical(p.mv$label.colors, c(`Gulf Dam` = "grey", `Childs Road` = "blue", `Pond 2 Spillway` = "green")),
+          all(p.mv$pd$aru.label[p.mv$pd$date.parsed == as.Date("2026-06-20")] == "Childs Road"))
+## no aru.list: the data's own $aru.label (e.g. from batz.generate_plotframe.bat) is used
+d.mv2 <- d.mv; d.mv2$aru.label <- ifelse(as.Date(d.mv2$date) < as.Date("2026-06-17"), "Gulf Dam", "Childs Road")
+p.mv2 <- batz.plot.bar_activity.site(d.mv2, fig.list = fl.mv, dir.save = NULL)$plots[[1]]
+stopifnot(identical(names(p.mv2$label.colors), c("Gulf Dam", "Childs Road")))
+cat("moved ARU: passed\n")

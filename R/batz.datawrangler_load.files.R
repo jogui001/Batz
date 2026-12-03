@@ -9,6 +9,8 @@
 #' identical set of column names (\code{header.match}).
 #'
 #' @param dir.load Character. Directory to search. Default \code{getwd()}.
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param dir.sub Logical, default \code{FALSE}. If \code{TRUE}, also searches
 #'   every subdirectory of \code{dir.load}.
 #' @param load.pattern Character, default \code{""}: every \code{.csv} /
@@ -254,10 +256,9 @@ batz.datawrangler_load.files <- function(dir.load = getwd(),
     NULL
   }
 
-  all.files <- list.files(dir.load, pattern = "\\.(csv|xlsx)$",
-                           recursive = dir.sub, full.names = TRUE, ignore.case = TRUE)
+  all.files <- util_files.list(dir.load, pattern = "\\.(csv|xlsx)$", dir.sub = dir.sub, FN = "batz.datawrangler_load.files")
 
-  cat("Scanning", dir.load, "(dir.sub =", dir.sub, ") ...\n")
+  cat("Scanning", util_dir.label(dir.load), "(dir.sub =", dir.sub, ") ...\n")
 
   ## ---- load.pattern: file IDs (blank = every file) ---------------------------
   pat <- if (is.null(load.pattern)) character(0) else trimws(as.character(load.pattern))

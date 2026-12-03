@@ -27,8 +27,10 @@ m/d/y), \code{$observations.count} and \code{$aru.name} (or
 
 \item{weather}{Data frame of weather records, normally
 \code{$weatherstation.data} from
-\code{\link{batz.generate_weatherstation.data}}: \code{$site} (the sun
-region; several separated by ";"), \code{$date.time} (station local
+\code{\link{batz.generate_weatherunderground.arulist}}: \code{$aru.name}
+(the ARUs the record is for; several separated by ";"), or, when there
+is no \code{$aru.name}, \code{$site} (the sun region; several separated
+by ";"), \code{$date.time} (station local
 time, \code{"YYYY-MM-DD HH:MM:SS"}), \code{$temperature.c} (or
 \code{$temperature.f}) and \code{$precipitation.mm_interval} (or
 \code{$precipitation.in_interval}; else \code{$precipitation.mm} /
@@ -171,8 +173,10 @@ is the number in its name, else the region from \code{mobile.nights}; a
 mobile with no region is left out (NOTE). Its counts are drawn as they
 are, as \verb{<sun region>-MOB}.
 
-\strong{Weather.} \code{weather} rows whose \code{$site} lists the sun
-region are used. Temperature in F is converted to C, precipitation in
+\strong{Weather.} \code{weather} rows whose \code{$aru.name} lists an
+ARU of the sun region (from \code{arulist}) are used; when \code{weather}
+has no \code{$aru.name}, rows whose \code{$site} lists the sun region.
+Names are matched ignoring case and spaces around ";". Temperature in F is converted to C, precipitation in
 inches to mm. A night with no temperature readings in \code{temp.window}
 has no temperature point.
 

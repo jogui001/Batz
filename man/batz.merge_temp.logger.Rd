@@ -18,7 +18,9 @@ batz.merge_temp.logger(
 }
 \arguments{
 \item{dir.load}{Character. Directory to search for files matching
-\code{load.pattern}. Default \code{getwd()}.}
+\code{load.pattern}. Default \code{getwd()}.
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{load.pattern}{Character vector of length 2, default
 \code{c("*templog.csv", "*templog.meta.csv")}. Wildcard (glob) patterns

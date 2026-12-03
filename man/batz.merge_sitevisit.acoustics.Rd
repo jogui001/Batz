@@ -27,7 +27,9 @@ batz.merge_sitevisit.acoustics(
 }
 \arguments{
 \item{dir.load}{Character, default \code{getwd()}. Folder searched for the
-Survey123 exports (Excel workbooks or CSV files).}
+Survey123 exports (Excel workbooks or CSV files).
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{load.pattern}{Character vector of file-name patterns (wildcards
 \code{*} and \code{?}), default \code{c("*aruHabitat*.xlsx",
@@ -203,7 +205,11 @@ over; they are named in a NOTE and in \code{$log$headers.not.used}.
 When two Survey123 columns share a Batz header (e.g. \code{Site Name}
 and \code{Specify Other Site} both give \code{aru.name}) the first
 non-blank value is used, and \code{"other"} is replaced by the
-"specify" value.
+"specify" value. When a sheet's headers include both \code{aru.name}
+and \code{site} (case, spaces and punctuation ignored), both are kept:
+\code{$aru.name} from the \code{aru.name} column and \code{$site}
+from the \code{site} column, and that tab gets a \code{$site} column
+just after \code{$aru.name} (blank for sheets without it).
 \item The sheet's rows are appended to that form type's data frame with
 \code{$form.version} = the version name (e.g. \code{inland_2026}); a
 sheet that already has Batz headers keeps its own \code{$form.version}

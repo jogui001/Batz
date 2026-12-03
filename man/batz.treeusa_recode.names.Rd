@@ -25,7 +25,9 @@ An unknown column stops with an error listing the valid ones.}
 
 \item{dir.load}{Character, default \code{getwd()}. Folder searched for the
 base reference file (\code{load.pattern}) and for extra files
-(\code{pattern}).}
+(\code{pattern}).
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
 
 \item{load.pattern}{Character vector of file-name wildcards, default
 \code{c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*")}.

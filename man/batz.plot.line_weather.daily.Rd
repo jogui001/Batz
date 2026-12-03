@@ -45,7 +45,7 @@ batz.plot.line_weather.daily(
 \arguments{
 \item{data}{Data frame of weather records, normally
 \code{$weatherstation.data} from
-\code{\link{batz.generate_weatherstation.data}} (or the same table saved
+\code{\link{batz.generate_weatherunderground.arulist}} (or the same table saved
 as a CSV). Required columns: \code{$date.time} (local time),
 \code{$station.latitude}, \code{$station.longitude}, a temperature
 column (\code{$temperature.c}, or \code{$temperature.f}), a wind speed

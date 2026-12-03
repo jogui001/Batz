@@ -36,9 +36,13 @@
 #'     SonoBat \code{SppAccp}, or a header named in \code{autoid.header_in}.
 #'     A missing k-Pro or SonoBat column is filled with \code{NA}.
 #' }
-#' Optional columns: \code{Serial} or \code{aru.serial} (becomes
+#' Optional columns: \code{Longitude} (\code{Long}, \code{Lon}), \code{Serial} or \code{aru.serial} (becomes
 #' \code{$aru.serial}, else \code{NA}) and \code{aru.name} or \code{site}
 #' (see below). Any other column, e.g. \code{sunregion}, is not kept.
+#'
+#' \strong{Header list.} Each run first prints these input headers, each
+#' followed by "required" or "optional" and the other names also read for
+#' it (the auto-ID line includes the \code{autoid.header_in} names).
 #'
 #' \strong{Skipped files.} A file is skipped with \code{$reason}
 #' \code{"could not read file"}, \code{"mismatched headers"} (with the
@@ -85,6 +89,8 @@
 #' printed (or a "no files found" message). The log is kept in R only.
 #'
 #' @param dir.load Character, default \code{getwd()}. Directory to search.
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param load.pattern Character vector, default \code{c("*vetted.csv")}.
 #'   Wildcard (glob) file-name pattern(s) of the files to load; matching is
 #'   case-insensitive.
@@ -207,6 +213,7 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
                           autoid.header_out))
   autoid.in.std <- standardize.headers(autoid.header_in)
   extra.autoid <- unique(autoid.target[!(autoid.target %in% c("wa_kaleidoscope_auto_id", "sppaccp"))])
+  vetted.input.headers.print(autoid.header_in)               # input headers: required / optional
 
   ## 2026-10-23: a header made only of the words Manual / Species / ID /
   ## Identification, ending in ID or Identification and containing Manual or
@@ -228,8 +235,7 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
                          "wa_kaleidoscope_auto_id", "sppaccp", "lat")
 
   regex.pattern <- paste(utils::glob2rx(load.pattern), collapse = "|")
-  files <- list.files(dir.load, pattern = regex.pattern, recursive = dir.sub,
-                       full.names = TRUE, ignore.case = TRUE)
+  files <- util_files.list(dir.load, pattern = regex.pattern, dir.sub = dir.sub, FN = "batz.merge_vetted.acoustics")
 
   vetted.merged <- data.frame()
   log.rows <- list()
@@ -497,4 +503,36 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
 
   for (nm in names(result)) assign(nm, result[[nm]], envir = parent.frame())
   invisible(result)
+}
+
+#' Print the input-file headers of batz.merge_vetted.acoustics(), each marked required or optional (internal)
+#'
+#' One line per header: the header, "required" or "optional", and the other
+#' names also read for it. The auto-ID line lists k-Pro, SonoBat and the
+#' \code{autoid.header_in} names (at least one is required).
+#' @return Invisibly, a data frame: \code{$header}, \code{$status},
+#'   \code{$also.read}.
+#' @noRd
+vetted.input.headers.print <- function(autoid.header_in = character(0)) {
+  ai <- trimws(as.character(autoid.header_in)); ai <- ai[!is.na(ai) & nzchar(ai)]
+  h <- data.frame(
+    header = c("Filename", "MonitoringNight", "Species Manual ID", "Lat",
+               paste(c("WA|Kaleidoscope|Auto ID", "SppAccp", ai), collapse = " / "),
+               "Longitude", "Serial", "aru.name"),
+    status = c("required", "required", "required", "required", "required (at least one)",
+               "optional", "optional", "optional"),
+    also.read = c("IN FILE, File Name, File",
+                  "date.monitoringnight, DATE-12",
+                  "Manual ID, Species ID, Manual Species Identification (words Manual / Species / ID / Identification)",
+                  "Latitude (\"<lat> <lon>\" in one column)",
+                  "k-Pro, SonoBat or autoid.header_in",
+                  "Long, Lon (joined onto Lat)",
+                  "aru.serial",
+                  "site (used with Serial: the ARU name when the wav name starts with the serial)"),
+    stringsAsFactors = FALSE)
+  w <- max(nchar(h$header)); ws <- max(nchar(h$status))
+  cat("Input file headers (batz.merge_vetted.acoustics; case, spaces and punctuation ignored):\n")
+  cat(sprintf("  %-*s  %-*s  also read: %s\n", w, h$header, ws, h$status, h$also.read), sep = "")
+  cat("  Other columns are not kept.\n")
+  invisible(h)
 }

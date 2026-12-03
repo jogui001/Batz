@@ -94,7 +94,7 @@ ok(h2$ggplot$theme$plot.title$size == 30, "heatmap: function call before plotopt
 # batz.plot.bullseye_clutter.mic(cover, mic, opts("batz.plot.bullseye_clutter.mic"), canopy.title = "Canopy")
 # batz.plot.heatmap_aru.time(sm4, fig.list, suntimes, opts("batz.plot.heatmap_aru.time"), xaxe.title = "Night", legend.position = "top")
 
-## ---- no aes.default: the built-in plotopts (inst/plotopts/*.csv) are used ------
+## ---- no aes.default: the built-in plotopts (Batz_reference_db, pltop.* tabs) are used ------
 ## each call prints "NOTE: <function> - no aes.default given: the built-in settings (...) are used."
 b4 <- batz.plot.bar_activity.community(pf, fl, dir.save = dir.out)
 ok(length(b4$ggplots) == 1, "bar: runs with no aes.default")

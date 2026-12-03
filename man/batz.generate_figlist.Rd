@@ -49,8 +49,10 @@ Writes one Excel workbook with two tabs:
 functions, as columns in the same order for every plot type, with one
 starter row per plot function (\code{$plot = FALSE},
 \code{$plot.type} filled in). A
-heading that plot type does not use holds \code{"NA"}; the headings it
-uses hold an example entry, ready to edit. Fill in the rows you need and delete
+heading that plot type does not use holds \code{"NA"}; a required
+heading holds an example entry, ready to edit; an optional heading
+holds \code{"optional_"} followed by an example (e.g.
+\code{"optional_2026-04-03"}). Fill in the rows you need and delete
 the others; each plot function only plots rows of its own
 \code{$plot.type}, and treats \code{"NA"} cells as blank.}
 \item{\code{descriptions}}{One row per heading: \code{$header},
@@ -74,8 +76,13 @@ last.
 \strong{$plot and example entries.} Every starter row has
 \code{$plot = FALSE}: a model row for each plot type, with an example
 entry in each heading that plot type uses (from the first row of that
-plot type in the \code{FIGLIST_all} tab of Batz_reference_db) and
-\code{"NA"} in the headings it does not use. Copy it, set \code{$plot} to \code{TRUE} (or 1) and
+plot type in the \code{FIGLIST_all} tab of Batz_reference_db): as it is
+for a required heading, after \code{"optional_"} for an optional one
+(\code{"optional_"} alone when there is no example), and
+\code{"NA"} in the headings it does not use. The plot functions read
+\code{"NA"} and \code{"optional..."} cells as blank, so an optional
+heading left as it is uses its plotopts / default value; replace the
+whole cell to set it. Copy it, set \code{$plot} to \code{TRUE} (or 1) and
 fill it in; the plot functions only plot rows with \code{$plot} TRUE or
 1, so finished rows can be set to \code{FALSE} to redo just a few
 plots. Besides these, a fig.list row can hold a column for

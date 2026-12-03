@@ -45,6 +45,8 @@
 #'   species ID are also removed from \code{data} entirely.
 #' @param dir.load Character, default \code{getwd()}. Directory to search for
 #'   the \verb{*arulist.csv} file(s) used to look up \code{$sunregion}.
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param load.pattern Character vector, default \code{c("*.arulist.csv")}.
 #'   Wildcard (glob) pattern(s) for the arulist file(s), converted with
 #'   \code{utils::glob2rx()}. Matching ignores case. All matching files are
@@ -113,10 +115,19 @@
 #' headers standardized with \code{standardize.headers()}. Each file needs an
 #' ARU-name column (\code{aru}, \code{aru_name} or \code{aru.name}) and a
 #' \code{sunregion} column; files without both (or that can't be read) are
-#' skipped with a message. The usable files are stacked and
-#' \code{data$aru.name} is matched to the arulist ARU name (first match wins).
-#' \code{$aru.name} values with no match get \code{NA} and are listed in a
-#' warning. The function stops if no file is found, or none has both columns.
+#' skipped with a message. The usable files (from every \code{dir.load}
+#' folder) are stacked. Exact duplicate rows are kept once. An
+#' \code{$aru.name} listed more than once for the same date period
+#' (overlapping \code{$date.start} - \code{$date.end}; a blank or missing
+#' date = no limit on that side) keeps only the row from the file with the
+#' most recent date stamp: the \verb{YYYYMMDDHHMMSS} (or \verb{YYYYMMDD}) in
+#' its name, else when it was saved (NOTE naming the rows dropped).
+#' \code{data$aru.name} is matched to the arulist ARU name (case and outer
+#' spaces ignored) and, when the arulist has dates, to the row whose dates
+#' hold the row's \code{groupby.date}; with no such row, the ARU's row from
+#' the newest file is used. \code{$aru.name} values with no match get
+#' \code{NA} and are listed in a warning. The function stops if no file is
+#' found, or none has both columns.
 #'
 #' \strong{Steps.}
 #' \enumerate{
@@ -404,18 +415,22 @@ batz.generate_plotframe.bat <- function(data,
   ## requires. Whichever one is present is used and renamed to $aru.name
   ## in this function's own local lookup table exactly as before.
   arulist.regex <- paste(utils::glob2rx(load.pattern), collapse = "|")
-  arulist.files <- list.files(dir.load, pattern = arulist.regex, recursive = dir.sub,
-                               full.names = TRUE, ignore.case = TRUE)
+  arulist.files <- util_files.list(dir.load, pattern = arulist.regex, dir.sub = dir.sub,
+                                   FN = "batz.generate_plotframe.bat")
   if (length(arulist.files) == 0) {
     stop("No file matching `load.pattern` (\"", paste(load.pattern, collapse = ", "),
-         "\") found in `dir.load` (\"", dir.load, "\", dir.sub = ", dir.sub, ") - ",
+         "\") found in `dir.load` (\"", util_dir.label(dir.load), "\", dir.sub = ", dir.sub, ") - ",
          "an arulist file is required to look up $sunregion.")
   }
 
-  arulist <- data.frame(aru.name = character(0), sunregion = character(0), stringsAsFactors = FALSE)
+  ## every arulist file stacked: $aru.name, $sunregion, the deployment dates
+  ## (if given) and the file's date stamp (name, else when saved)
+  arulist <- data.frame(aru.name = character(0), sunregion = character(0), date.start = character(0),
+                        date.end = character(0), file = character(0), stringsAsFactors = FALSE)
   arulist.skipped <- character(0)
+  stamps <- util_file.stamp(arulist.files)
   for (f in arulist.files) {
-    tmp <- tryCatch(special.read.csv(f, stringsAsFactors = FALSE, check.names = FALSE),
+    tmp <- tryCatch(special.read.csv(f, stringsAsFactors = FALSE, check.names = FALSE, colClasses = "character"),
                      error = function(e) NULL)
     if (is.null(tmp)) { arulist.skipped <- c(arulist.skipped, paste0(f, " (could not read file)")); next }
     tmp <- special.strip(tmp, strip.special)$df
@@ -424,10 +439,11 @@ batz.generate_plotframe.bat <- function(data,
     if (length(aru.col.candidates) == 0 || !("sunregion" %in% names(tmp))) {
       arulist.skipped <- c(arulist.skipped, paste0(f, " (missing $aru/$aru_name and/or $sunregion column)")); next
     }
-    aru.col <- aru.col.candidates[1]
-    tmp.sub <- tmp[, c(aru.col, "sunregion"), drop = FALSE]
-    names(tmp.sub)[names(tmp.sub) == aru.col] <- "aru.name"
-    arulist <- rbind(arulist, tmp.sub)
+    if (!nrow(tmp)) next
+    col <- function(h) if (h %in% names(tmp)) trimws(as.character(tmp[[h]])) else rep("", nrow(tmp))
+    arulist <- rbind(arulist, data.frame(aru.name = col(aru.col.candidates[1]), sunregion = col("sunregion"),
+                                         date.start = col("date_start"), date.end = col("date_end"),
+                                         file = f, stringsAsFactors = FALSE))
   }
   if (length(arulist.skipped) > 0) {
     message("batz.generate_plotframe.bat: skipped arulist file(s) that didn't have ",
@@ -437,9 +453,12 @@ batz.generate_plotframe.bat <- function(data,
     stop("Found ", length(arulist.files), " file(s) matching `load.pattern` in `dir.load`, ",
          "but none had both an `$aru`/`$aru_name` and `$sunregion` column - cannot look up $sunregion.")
   }
+  arulist <- plotframe.arulist.dedupe(arulist, stamps[match(arulist$file, arulist.files)])
 
-  ## matched ignoring case and leading/trailing spaces (2026-11-09)
-  data$sunregion <- arulist$sunregion[match(tolower(trimws(data$aru.name)), tolower(trimws(arulist$aru.name)))]
+  ## $sunregion: the arulist row of the same $aru.name (case and outer spaces
+  ## ignored) whose date.start - date.end holds the row's groupby.date; when
+  ## none does (or the arulist has no dates), the ARU's row from the newest file
+  data$sunregion <- plotframe.arulist.lookup(data$aru.name, data[[groupby.date]], arulist)
   unmatched.arus <- unique(data$aru.name[is.na(data$sunregion)])
   if (length(unmatched.arus) > 0) {
     warning("$aru.name value(s) not found in the loaded arulist - $sunregion will be NA for: ",
@@ -804,4 +823,79 @@ plotframe.reconcile.serial <- function(data) {
   }
 
   data
+}
+
+#' Arulist rows: duplicates removed, newest file wins for the same ARU and dates (internal)
+#'
+#' Exact duplicate rows (same \code{$aru.name}, \code{$sunregion},
+#' \code{$date.start}, \code{$date.end}) are kept once. When an
+#' \code{$aru.name} (case and outer spaces ignored) is listed more than once
+#' for the same date period (overlapping \code{$date.start} -
+#' \code{$date.end}; a blank date = no limit on that side), the row from the
+#' file with the most recent date stamp is kept (\code{util_file.stamp()}:
+#' the YYYYMMDDHHMMSS / YYYYMMDD in the file name, else when it was saved).
+#' NOTEs give what was removed.
+#' @param al Data frame: \code{$aru.name}, \code{$sunregion},
+#'   \code{$date.start}, \code{$date.end}, \code{$file}.
+#' @param stamp POSIXct, one per row (its file's stamp).
+#' @return \code{al} without the removed rows, with \code{$d0} / \code{$d1}
+#'   (Date, NA = open) and \code{$stamp}; newest file first.
+#' @keywords internal
+#' @noRd
+plotframe.arulist.dedupe <- function(al, stamp) {
+  rd <- function(x) {
+    x <- trimws(as.character(x)); out <- as.Date(rep(NA_character_, length(x)))
+    for (fmt in c("%m/%d/%Y", "%Y-%m-%d", "%m/%d/%y", "%Y%m%d")) {
+      i <- is.na(out) & nzchar(x); if (any(i)) out[i] <- as.Date(x[i], format = fmt)
+    }
+    out
+  }
+  al$stamp <- stamp
+  al$d0 <- rd(al$date.start); al$d1 <- rd(al$date.end)
+  al$.k <- tolower(trimws(al$aru.name))
+  al <- al[order(-as.numeric(al$stamp), seq_len(nrow(al))), , drop = FALSE]      # newest file first
+  dup <- duplicated(data.frame(al$.k, tolower(trimws(al$sunregion)), al$d0, al$d1))
+  if (any(dup)) cat(sprintf("NOTE: batz.generate_plotframe.bat - %d duplicate arulist row(s) removed.\n", sum(dup)))
+  al <- al[!dup, , drop = FALSE]
+  lo <- function(d) ifelse(is.na(d), -Inf, as.numeric(d)); hi <- function(d) ifelse(is.na(d), Inf, as.numeric(d))
+  keep <- rep(TRUE, nrow(al)); gone <- character(0)
+  for (i in seq_len(nrow(al))[-1]) {
+    k <- which(keep[seq_len(i - 1)] & al$.k[seq_len(i - 1)] == al$.k[i])
+    k <- k[lo(al$d0[k]) <= hi(al$d1[i]) & lo(al$d0[i]) <= hi(al$d1[k])]           # same date period
+    if (length(k)) {
+      keep[i] <- FALSE
+      gone <- c(gone, sprintf("%s (%s, in %s; kept %s from %s)", al$aru.name[i], al$sunregion[i], basename(al$file[i]),
+                              al$sunregion[k[1]], basename(al$file[k[1]])))
+    }
+  }
+  if (length(gone)) cat(sprintf("NOTE: batz.generate_plotframe.bat - $aru.name listed more than once for the same dates - the most recent file is used: %s\n",
+                                paste(gone, collapse = "; ")))
+  al <- al[keep, , drop = FALSE]; al$.k <- NULL; rownames(al) <- NULL
+  al
+}
+
+#' $sunregion of each data row from the arulist (internal)
+#'
+#' Same \code{$aru.name} (case and outer spaces ignored) and a date period
+#' holding the row's date; else the ARU's row from the newest file; else NA.
+#' @param aru,date The data's ARU names and groupby.date values.
+#' @param al Output of \code{plotframe.arulist.dedupe()}.
+#' @noRd
+plotframe.arulist.lookup <- function(aru, date, al) {
+  k <- tolower(trimws(as.character(aru)))
+  ak <- tolower(trimws(al$aru.name))
+  out <- al$sunregion[match(k, ak)]                                 # newest file first
+  if (!any(!is.na(al$d0) | !is.na(al$d1))) return(out)
+  dd <- suppressWarnings(tryCatch({
+    utils::capture.output(v <- as.Date(as.POSIXct(batz.datawrangler_call.datetime(date = as.character(date),
+                                                  time = rep("120000", length(date))), tz = "UTC")))
+    v }, error = function(e) as.Date(rep(NA_character_, length(date)))))
+  lo <- ifelse(is.na(al$d0), -Inf, as.numeric(al$d0)); hi <- ifelse(is.na(al$d1), Inf, as.numeric(al$d1))
+  for (u in unique(k[!is.na(dd)])) {
+    r <- which(ak == u); if (length(r) < 2) next
+    i <- which(k == u & !is.na(dd))
+    hit <- vapply(as.numeric(dd[i]), function(x) { j <- r[lo[r] <= x & x <= hi[r]]; if (length(j)) j[1] else NA_integer_ }, 1L)
+    out[i[!is.na(hit)]] <- al$sunregion[hit[!is.na(hit)]]
+  }
+  out
 }

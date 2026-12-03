@@ -278,3 +278,27 @@ td <- Batz:::sitevisit.to.date(c("6/30/2026", "7/1/2026", "2026-07-01 12:00:00",
 print(td)
 stopifnot(all(td[-1] == as.Date("2026-07-01")), td[1] == as.Date("2026-06-30"))
 cat("TEST 15 passed\n")
+
+## ---- TEST 16: input with both $aru.name and $site keeps both (2026-11-25) -------
+d16 <- file.path(dir.out, "data16"); dir.create(d16, recursive = TRUE, showWarnings = FALSE)
+f16 <- Batz:::survey123.forms()
+mk16 <- function(hd, n) { hd <- unique(hd[!is.na(hd) & nzchar(hd)])
+  as.data.frame(setNames(replicate(length(hd), rep(NA_character_, n), simplify = FALSE), hd), check.names = FALSE) }
+h16 <- mk16(f16$habitat$inland_2026, 2)
+h16$Project <- "P1"; h16$Site <- c("S-A", "S-B"); h16$GlobalID <- c("g1", "g2"); h16$aru.name <- c("ARU1", "ARU2")
+s16 <- mk16(f16$service$service_2026, 1)
+s16$Project <- "P1"; s16$`Site Name` <- "ARU1"; s16$GlobalID <- "g3"
+openxlsx::write.xlsx(list(h = h16), file.path(d16, "t16_aruHabitat.xlsx"), overwrite = TRUE)
+openxlsx::write.xlsx(list(s = s16), file.path(d16, "t16_aruMaintenance.xlsx"), overwrite = TRUE)
+m16 <- batz.merge_sitevisit.acoustics(d16, dir.save = file.path(d16, "out"))
+print(m16$habitat[, c("project.name", "aru.name", "site")])
+stopifnot(m16$habitat$aru.name == c("ARU1", "ARU2"), m16$habitat$site == c("S-A", "S-B"),
+          match("site", names(m16$habitat)) == match("aru.name", names(m16$habitat)) + 1,
+          !"site" %in% names(m16$service),                                   # service input had no $site
+          "site" %in% names(openxlsx::read.xlsx(m16$file[1], "habitat")))
+## the same sheet without aru.name: Site still becomes $aru.name, no $site column
+h16b <- h16; h16b$aru.name <- NULL
+openxlsx::write.xlsx(list(h = h16b), file.path(d16, "t16_aruHabitat.xlsx"), overwrite = TRUE)
+m16b <- batz.merge_sitevisit.acoustics(d16, save.auto = FALSE)
+stopifnot(!"site" %in% names(m16b$habitat), m16b$habitat$aru.name == c("S-A", "S-B"))
+cat("TEST 16 passed\n")

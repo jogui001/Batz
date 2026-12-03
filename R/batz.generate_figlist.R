@@ -6,8 +6,10 @@
 #'     functions, as columns in the same order for every plot type, with one
 #'     starter row per plot function (\code{$plot = FALSE},
 #'     \code{$plot.type} filled in). A
-#'     heading that plot type does not use holds \code{"NA"}; the headings it
-#'     uses hold an example entry, ready to edit. Fill in the rows you need and delete
+#'     heading that plot type does not use holds \code{"NA"}; a required
+#'     heading holds an example entry, ready to edit; an optional heading
+#'     holds \code{"optional_"} followed by an example (e.g.
+#'     \code{"optional_2026-04-03"}). Fill in the rows you need and delete
 #'     the others; each plot function only plots rows of its own
 #'     \code{$plot.type}, and treats \code{"NA"} cells as blank.}
 #'   \item{\code{descriptions}}{One row per heading: \code{$header},
@@ -57,8 +59,13 @@
 #' \strong{$plot and example entries.} Every starter row has
 #' \code{$plot = FALSE}: a model row for each plot type, with an example
 #' entry in each heading that plot type uses (from the first row of that
-#' plot type in the \code{FIGLIST_all} tab of Batz_reference_db) and
-#' \code{"NA"} in the headings it does not use. Copy it, set \code{$plot} to \code{TRUE} (or 1) and
+#' plot type in the \code{FIGLIST_all} tab of Batz_reference_db): as it is
+#' for a required heading, after \code{"optional_"} for an optional one
+#' (\code{"optional_"} alone when there is no example), and
+#' \code{"NA"} in the headings it does not use. The plot functions read
+#' \code{"NA"} and \code{"optional..."} cells as blank, so an optional
+#' heading left as it is uses its plotopts / default value; replace the
+#' whole cell to set it. Copy it, set \code{$plot} to \code{TRUE} (or 1) and
 #' fill it in; the plot functions only plot rows with \code{$plot} TRUE or
 #' 1, so finished rows can be set to \code{FALSE} to redo just a few
 #' plots. Besides these, a fig.list row can hold a column for
@@ -157,16 +164,20 @@ batz.generate_figlist <- function(functions = "",
   fl$plot.type <- unname(ptype)
   fl$plot <- "FALSE"                                   # model rows: copy one, set $plot = TRUE, fill it in
   ## example entries: the first row of that plot type in Batz_reference_db FIGLIST_all
+  ## (2026-11-30, per Josh) required heading = the example; optional heading =
+  ## "optional_<example>" (e.g. "optional_2026-04-03"); heading not used = "NA"
   ex <- tryCatch(batz.db("figlist.all"), error = function(e) NULL)
-  for (i in seq_along(functions)) {                    # "NA" = heading not used by this plot type
-    used <- c(heads[[functions[i]]]$required, heads[[functions[i]]]$optional)
+  ## examples for headings with none in FIGLIST_all yet
+  EXAMPLE.FALLBACK <- c(plot.set_label = "TRUE", plot.set_color = "#1b9e77;#d95f02;#7570b3")
+  for (i in seq_along(functions)) {
+    req <- heads[[functions[i]]]$required; opt <- heads[[functions[i]]]$optional
+    used <- c(req, opt)
     fl[i, !names(fl) %in% c("plot", "plot.type", used)] <- "NA"
-    if (!is.null(ex) && "plot.type" %in% names(ex)) {
-      e <- ex[trimws(ex$plot.type) == fl$plot.type[i], , drop = FALSE]
-      if (nrow(e)) for (h in intersect(setdiff(used, c("plot", "plot.type")), names(e))) {
-        v <- trimws(as.character(e[[h]][1]))
-        if (!is.na(v) && nzchar(v) && toupper(v) != "NA") fl[i, h] <- v
-      }
+    e <- if (!is.null(ex) && "plot.type" %in% names(ex)) ex[trimws(ex$plot.type) == fl$plot.type[i], , drop = FALSE] else NULL
+    for (h in setdiff(used, c("plot", "plot.type"))) {
+      v <- if (!is.null(e) && nrow(e) && h %in% names(e)) trimws(as.character(e[[h]][1])) else NA_character_
+      if (is.na(v) || !nzchar(v) || toupper(v) == "NA") v <- if (h %in% names(EXAMPLE.FALLBACK)) EXAMPLE.FALLBACK[[h]] else ""
+      fl[i, h] <- if (h %in% opt) paste0("optional_", v) else v
     }
   }
 

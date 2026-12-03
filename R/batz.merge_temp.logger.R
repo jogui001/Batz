@@ -9,6 +9,8 @@
 #'
 #' @param dir.load Character. Directory to search for files matching
 #'   \code{load.pattern}. Default \code{getwd()}.
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param load.pattern Character vector of length 2, default
 #'   \code{c("*templog.csv", "*templog.meta.csv")}. Wildcard (glob) patterns
 #'   for (1) the raw datalogger files and (2) the station-metadata file(s).
@@ -265,8 +267,8 @@ batz.merge_temp.logger <- function(dir.load = getwd(),
   ## ===========================================================================
   ## STEP 1: load templog.meta.csv file(s), merge + de-dup
   ## ===========================================================================
-  meta.files <- list.files(dir.load, pattern = pattern.regex(load.pattern[2]),
-                            recursive = dir.sub, full.names = TRUE)
+  meta.files <- util_files.list(dir.load, pattern = pattern.regex(load.pattern[2]), dir.sub = dir.sub,
+                                ignore.case = FALSE, FN = "batz.merge_temp.logger")
   meta.special.raw <- character(0)   # raw meta headers where special characters were removed
   meta.special.counts <- NULL        # simplified/removed counts across meta files (2026-10-02)
 
@@ -474,8 +476,8 @@ batz.merge_temp.logger <- function(dir.load = getwd(),
   ## ===========================================================================
   ## STEP 3: find all *templog.csv files (excluding the meta files themselves)
   ## ===========================================================================
-  all.candidates <- list.files(dir.load, pattern = pattern.regex(load.pattern[1]),
-                                recursive = dir.sub, full.names = TRUE)
+  all.candidates <- util_files.list(dir.load, pattern = pattern.regex(load.pattern[1]), dir.sub = dir.sub,
+                                    ignore.case = FALSE, FN = "batz.merge_temp.logger")
   templog.files <- all.candidates[!grepl(pattern.regex(load.pattern[2]), all.candidates)]
 
   ## ===========================================================================

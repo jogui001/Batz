@@ -542,7 +542,9 @@ plotutil_default_plotopts <- function(fn) {
 #' every plot type, with \code{"NA"} where a heading is not used by that
 #' row's plot type. Text cells that are \code{"NA"} (any case, spaces
 #' trimmed) are set to \code{NA}, so they are treated as blank: the setting
-#' then comes from plotopts.
+#' then comes from plotopts. Cells still holding the template's example for
+#' an optional heading (\code{"optional"} or \code{"optional_<example>"},
+#' e.g. \code{"optional_2026-04-03"}) are blank too.
 #'
 #' The fig.list can also be given as the path to a \code{.csv} or
 #' \code{.xlsx} (its \code{fig.list} tab, else the first tab), or as a list
@@ -588,6 +590,7 @@ plotutil_figlist_na <- function(fig.list) {
     v <- fig.list[[cl]]
     if (is.character(v) || is.factor(v)) {
       v <- as.character(v); v[!is.na(v) & toupper(trimws(v)) == "NA"] <- NA
+      v[!is.na(v) & grepl("^optional(_|$)", trimws(v), ignore.case = TRUE)] <- NA   # template example of an optional heading
       fig.list[[cl]] <- v
     }
   }
@@ -1390,4 +1393,173 @@ plotutil_match_functions <- function(x, known, FN, what = "plot function") {
 plotutil_all_plots <- function() {
   f <- grep("^batz\\.plot\\.", getNamespaceExports("Batz"), value = TRUE)
   sort(f[!grepl("\\.defaults$", f)])                     # batz.plot.*.defaults are settings lists, not plots
+}
+
+
+#' The ARU list of a plot: $aru.name, $aru.label and the dates of each deployment (internal)
+#'
+#' @param aru.list \code{NULL}, a data frame or the path to a \code{.csv}
+#'   (e.g. an \verb{*arulist.csv}) with \code{$aru.name} and
+#'   \code{$aru.label}, and optionally \code{$date.start} / \code{$date.end}
+#'   (m/d/Y, Y-m-d, m/d/y or YYYYMMDD; headers matched ignoring case and
+#'   "." / "_" / space). A blank \code{$aru.label} is the \code{$aru.name}.
+#'   An ARU moved during the season has one row per location, each with its
+#'   own dates and label.
+#' @return \code{NULL}, or a data frame \code{$aru.name}, \code{$aru.label},
+#'   \code{$d0}, \code{$d1} (Date, \code{NA} = no limit on that side); rows
+#'   without \code{$aru.name} and exact repeats dropped.
+#' @keywords internal
+#' @noRd
+plotutil_aru_labels <- function(aru.list, strip.special = TRUE, FN = "batz") {
+  if (is.null(aru.list)) return(NULL)
+  if (is.character(aru.list) && length(aru.list) == 1) {
+    if (!file.exists(aru.list)) stop(FN, ": aru.list file not found: ", aru.list, call. = FALSE)
+    aru.list <- special.read.csv(aru.list, stringsAsFactors = FALSE, colClasses = "character")
+  }
+  if (!is.data.frame(aru.list)) stop(FN, ": aru.list must be a data frame (or a .csv path) with $aru.name and $aru.label.", call. = FALSE)
+  a <- special.strip(as.data.frame(aru.list, stringsAsFactors = FALSE), strip.special)$df
+  ch <- canonicalize.headers(a, c("aru.name", "aru.label"))
+  if (length(ch$missing)) stop(FN, ": aru.list is missing these headers: ", paste(ch$missing, collapse = ", "), call. = FALSE)
+  a <- canonicalize.headers(ch$df, c("date.start", "date.end"))$df
+  rd <- function(x) {
+    if (is.null(x)) return(as.Date(rep(NA_character_, nrow(a))))
+    if (inherits(x, "Date")) return(x)
+    x <- trimws(as.character(x)); x[is.na(x)] <- ""
+    out <- as.Date(rep(NA_character_, length(x)))
+    n <- suppressWarnings(as.numeric(x)); i <- !is.na(n) & n > 20000 & n < 80000          # Excel serial
+    out[i] <- as.Date(n[i], origin = "1899-12-30")
+    for (f in c("%m/%d/%Y", "%Y-%m-%d", "%m/%d/%y", "%Y%m%d")) { j <- is.na(out) & nzchar(x); if (any(j)) out[j] <- as.Date(x[j], format = f) }
+    out
+  }
+  out <- data.frame(aru.name = trimws(as.character(a$aru.name)), aru.label = trimws(as.character(a$aru.label)),
+                    d0 = rd(a$date.start), d1 = rd(a$date.end), stringsAsFactors = FALSE)
+  bl <- is.na(out$aru.label) | !nzchar(out$aru.label)
+  out$aru.label[bl] <- out$aru.name[bl]
+  out <- out[!is.na(out$aru.name) & nzchar(out$aru.name), , drop = FALSE]
+  out <- out[!duplicated(out), , drop = FALSE]; rownames(out) <- NULL
+  out
+}
+
+#' $aru.label of each plot-data row (internal)
+#'
+#' From \code{aru.list} (same \code{$aru.name}, case and outer spaces
+#' ignored, and a \code{$date.start} - \code{$date.end} holding the row's
+#' night; rows without dates match any night), else the data's own
+#' \code{$aru.label} column, else \code{NA}.
+#' @noRd
+plotutil_label_of <- function(aru, date, data.label, aru.list) {
+  k <- function(x) tolower(trimws(as.character(x)))
+  out <- rep(NA_character_, length(aru))
+  if (!is.null(aru.list) && nrow(aru.list)) {
+    ak <- k(aru.list$aru.name)
+    lo <- ifelse(is.na(aru.list$d0), -Inf, as.numeric(aru.list$d0)); hi <- ifelse(is.na(aru.list$d1), Inf, as.numeric(aru.list$d1))
+    dn <- as.numeric(date)
+    for (i in seq_along(aru)) {
+      r <- which(ak == k(aru[i]))
+      if (length(r) && !is.na(dn[i])) r <- r[lo[r] <= dn[i] & dn[i] <= hi[r]]
+      if (length(r)) out[i] <- aru.list$aru.label[r[1]]
+    }
+  }
+  if (!is.null(data.label)) {
+    dl <- trimws(as.character(data.label)); use <- is.na(out) & !is.na(dl) & nzchar(dl) & toupper(dl) != "NA"
+    out[use] <- dl[use]
+  }
+  out
+}
+
+#' $plot.set_label / $plot.set_color of one fig.list row (internal)
+#'
+#' When \code{$plot.set_label} is blank (or FALSE): \code{list(on = FALSE)}.
+#' Otherwise bars stay by \code{$aru.name} (the \code{$aru.name} column of
+#' the plot data, else the \code{$plot.group} column) and are coloured by
+#' each row's \code{$aru.label} (\code{plotutil_label_of()}: \code{aru.list}
+#' by name and date, else the data's \code{$aru.label}, else the
+#' \code{$aru.name}), so an ARU moved during the season gets one colour per
+#' location.
+#' \itemize{
+#'   \item \code{"TRUE"}: every label in the plot's data (after
+#'     \code{$plot.set} and the dates), in the order of \code{aru.list}
+#'     (labels not in it after, by first night).
+#'   \item a ";" list of labels (double quotes ignored): only rows with those
+#'     labels are plotted (case and outer spaces ignored); a label in the data
+#'     range but not in the list gives "WARNING: <label> was not in the fig
+#'     list but was in the data range so was not plotted, if wanted add to
+#'     figlist".
+#' }
+#' \code{$plot.set_color}: colours separated by ";" (double quotes ignored),
+#' one per label in the label order above, or \code{label=colour} pairs.
+#' Labels without a colour take the next colour of \code{palette}
+#' (plotopts \code{legend.groupval.colors}, else a built-in 8-colour palette).
+#' @return list(on, skip, pd (filtered, with $aru.label), group.col, levels
+#'   (labels, legend order), colors (named by label)).
+#' @keywords internal
+#' @noRd
+plotutil_label_set <- function(pd, job, aru.list, group.col, job.label, FN, palette = "") {
+  unq <- function(x) trimws(gsub('"', "", x, fixed = TRUE))
+  raw <- unq(plotutil_job_text(job, "plot.set_label"))
+  if (!nzchar(raw) || toupper(raw) == "FALSE") return(list(on = FALSE, skip = FALSE))
+  has.lab <- "aru.label" %in% names(pd)
+  if (is.null(aru.list) && !has.lab) {
+    cat(sprintf("NOTE: fig.list row for '%s' has $plot.set_label but no aru.list was given and data has no $aru.label - skipped (give aru.list = the ARU list with $aru.name and $aru.label).\n", job.label))
+    return(list(on = FALSE, skip = TRUE))
+  }
+  k <- function(x) tolower(trimws(as.character(x)))
+  aru.col <- if ("aru.name" %in% names(pd)) "aru.name" else group.col
+  if (aru.col != group.col && nzchar(plotutil_job_text(job, "plot.group")) &&
+      any(k(pd[[group.col]]) != k(pd[[aru.col]]), na.rm = TRUE))
+    cat(sprintf("NOTE: '%s' - $plot.set_label: bars are by $aru.name ($plot.group '%s' is used only to pick the $plot.set values).\n",
+                job.label, group.col))
+  k <- function(x) tolower(trimws(as.character(x)))
+  dt <- if ("date.parsed" %in% names(pd)) pd$date.parsed else as.Date(rep(NA_character_, nrow(pd)))
+  lab <- plotutil_label_of(pd[[aru.col]], dt, if (has.lab) pd$aru.label else NULL, aru.list)
+  no.lab <- is.na(lab)
+  if (any(no.lab)) {
+    cat(sprintf("NOTE: '%s' - no $aru.label for %s on %d night(s) - their $aru.name is used as the label.\n",
+                job.label, paste(unique(pd[[aru.col]][no.lab]), collapse = ", "), length(unique(dt[no.lab]))))
+    lab[no.lab] <- as.character(pd[[aru.col]][no.lab])
+  }
+  pd$aru.label <- lab
+  ## label order: aru.list order, then labels only in the data by first night
+  in.data <- unique(lab[order(dt)])
+  ord <- c(if (!is.null(aru.list)) aru.list$aru.label[k(aru.list$aru.label) %in% k(in.data)], in.data)
+  ord <- ord[!duplicated(k(ord))]
+  if (toupper(raw) == "TRUE") {
+    want <- ord
+  } else {
+    want <- unq(strsplit(raw, ";", fixed = TRUE)[[1]]); want <- want[nzchar(want)]
+    known <- c(if (!is.null(aru.list)) aru.list$aru.label, in.data)
+    hit <- known[match(k(want), k(known))]
+    unk <- want[is.na(hit)]
+    if (length(unk)) cat(sprintf("NOTE: '%s' - $plot.set_label value(s) not an $aru.label of aru.list or data: %s\n", job.label, paste(unk, collapse = ", ")))
+    want <- ifelse(is.na(hit), want, hit)
+    miss <- unique(lab[!k(lab) %in% k(want)])
+    if (length(miss)) cat(sprintf("WARNING: %s was not in the fig list but was in the data range so was not plotted, if wanted add to figlist\n",
+                                  paste(miss, collapse = ", ")))
+  }
+  want <- unique(want)
+  pd <- pd[k(pd$aru.label) %in% k(want), , drop = FALSE]
+  pd$aru.label <- want[match(k(pd$aru.label), k(want))]          # spelled as in $plot.set_label / aru.list
+  ## colours
+  cr <- plotutil_job_text(job, "plot.set_color")
+  cv <- if (nzchar(cr)) unq(strsplit(cr, ";", fixed = TRUE)[[1]]) else character(0)
+  cv <- cv[nzchar(cv)]
+  cols <- stats::setNames(rep(NA_character_, length(want)), want)
+  if (length(cv) && all(grepl("=", cv, fixed = TRUE))) {         # label=colour pairs
+    nm <- trimws(sub("=.*$", "", cv)); vl <- trimws(sub("^[^=]*=", "", cv))
+    hit <- match(k(nm), k(want))
+    if (any(is.na(hit))) cat(sprintf("NOTE: '%s' - $plot.set_color label(s) not in $plot.set_label: %s\n", job.label, paste(nm[is.na(hit)], collapse = ", ")))
+    cols[hit[!is.na(hit)]] <- vl[!is.na(hit)]
+  } else if (length(cv)) {
+    n <- min(length(cv), length(want)); cols[seq_len(n)] <- cv[seq_len(n)]
+    if (length(cv) != length(want)) cat(sprintf("NOTE: '%s' - $plot.set_color has %d colour(s) for %d label(s) (%s)%s.\n", job.label,
+                                                length(cv), length(want), paste(want, collapse = ", "),
+                                                if (length(cv) < length(want)) " - the rest from legend.groupval.colors" else " - extra colours not used"))
+  }
+  bad <- !is.na(cols) & !vapply(cols, function(x) !inherits(try(grDevices::col2rgb(x), silent = TRUE), "try-error"), logical(1))
+  if (any(bad)) { cat(sprintf("NOTE: '%s' - $plot.set_color value(s) not a colour: %s - replaced.\n", job.label, paste(cols[bad], collapse = ", "))); cols[bad] <- NA }
+  pal <- trimws(strsplit(as.character(palette), ";", fixed = TRUE)[[1]]); pal <- pal[!is.na(pal) & nzchar(pal)]
+  if (!length(pal)) pal <- c("#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e", "#e6ab02", "#a6761d", "#666666")
+  pal <- setdiff(pal, cols[!is.na(cols)]); if (!length(pal)) pal <- "#666666"
+  na <- which(is.na(cols)); if (length(na)) cols[na] <- pal[((seq_along(na) - 1) %% length(pal)) + 1]
+  list(on = TRUE, skip = FALSE, pd = pd, group.col = aru.col, levels = want, colors = cols)
 }

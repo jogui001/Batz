@@ -14,6 +14,8 @@
 #' @param dir.load Character, default \code{getwd()}. Folder searched for the
 #'   base reference file (\code{load.pattern}) and for extra files
 #'   (\code{pattern}).
+#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+#'   every folder must exist, and a file found more than once is read once.
 #' @param load.pattern Character vector of file-name wildcards, default
 #'   \code{c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*")}.
 #'   The base reference file (CSV, XLSX or XLS); matching ignores case. If
@@ -195,11 +197,10 @@ batz.treeusa_recode.names <- function(data,
   }
 
   load.tree.reference <- function(dir.load, load.pattern, dir.sub) {
-    matches <- list.files(dir.load, pattern = pattern.regex(load.pattern),
-                           recursive = dir.sub, full.names = TRUE, ignore.case = TRUE)
+    matches <- util_files.list(dir.load, pattern = pattern.regex(load.pattern), dir.sub = dir.sub, FN = "batz.treeusa_recode.names")
     if (length(matches) == 0) {
       stop(sprintf("No reference database file found in '%s' matching load.pattern '%s'.",
-                    dir.load, paste(load.pattern, collapse = "', '")))
+                    util_dir.label(dir.load), paste(load.pattern, collapse = "', '")))
     }
     if (length(matches) > 1) {
       cat("NOTE: more than one file matched load.pattern - using the first: ",
@@ -418,12 +419,11 @@ batz.treeusa_recode.names <- function(data,
   reference.plants.all <- reference.plants
 
   if (reference.data %in% c("append", "overwrite")) {
-    supp.matches <- list.files(dir.load, pattern = pattern.regex(pattern),
-                                recursive = dir.sub, full.names = TRUE, ignore.case = TRUE)
+    supp.matches <- util_files.list(dir.load, pattern = pattern.regex(pattern), dir.sub = dir.sub, FN = "batz.treeusa_recode.names")
 
     if (length(supp.matches) == 0) {
       cat(sprintf("NOTE: no files matching pattern '%s' were found in '%s' (dir.sub = %s) - %s using only reference.plants.\n",
-                   paste(pattern, collapse = "', '"), dir.load, dir.sub,
+                   paste(pattern, collapse = "', '"), util_dir.label(dir.load), dir.sub,
                    if (reference.data == "overwrite") "nothing to overwrite with;" else "nothing to append;"))
     }
 

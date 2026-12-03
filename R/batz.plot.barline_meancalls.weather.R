@@ -14,8 +14,10 @@
 #'   \code{$group}). Headers are matched ignoring case and "." / "_" / spaces.
 #' @param weather Data frame of weather records, normally
 #'   \code{$weatherstation.data} from
-#'   \code{\link{batz.generate_weatherstation.data}}: \code{$site} (the sun
-#'   region; several separated by ";"), \code{$date.time} (station local
+#'   \code{\link{batz.generate_weatherunderground.arulist}}: \code{$aru.name}
+#'   (the ARUs the record is for; several separated by ";"), or, when there
+#'   is no \code{$aru.name}, \code{$site} (the sun region; several separated
+#'   by ";"), \code{$date.time} (station local
 #'   time, \code{"YYYY-MM-DD HH:MM:SS"}), \code{$temperature.c} (or
 #'   \code{$temperature.f}) and \code{$precipitation.mm_interval} (or
 #'   \code{$precipitation.in_interval}; else \code{$precipitation.mm} /
@@ -129,8 +131,10 @@
 #' mobile with no region is left out (NOTE). Its counts are drawn as they
 #' are, as \verb{<sun region>-MOB}.
 #'
-#' \strong{Weather.} \code{weather} rows whose \code{$site} lists the sun
-#' region are used. Temperature in F is converted to C, precipitation in
+#' \strong{Weather.} \code{weather} rows whose \code{$aru.name} lists an
+#' ARU of the sun region (from \code{arulist}) are used; when \code{weather}
+#' has no \code{$aru.name}, rows whose \code{$site} lists the sun region.
+#' Names are matched ignoring case and spaces around ";". Temperature in F is converted to C, precipitation in
 #' inches to mm. A night with no temperature readings in \code{temp.window}
 #' has no temperature point.
 #'
@@ -204,14 +208,14 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
   if (!is.data.frame(arulist) || !nrow(arulist)) stop(FN, ": arulist must be a data frame with rows.", call. = FALSE)
   cd <- list(spp = pick(data, c("spp.id", "sppid")), date = pick(data, c("date", "date.monitoringnight")),
              obs = pick(data, c("observations.count", "obs")), aru = pick(data, c("aru.name", "aru", "group")))
-  cw <- list(site = pick(weather, "site"), dt = pick(weather, "date.time"), tc = pick(weather, "temperature.c"),
+  cw <- list(site = pick(weather, c("aru.name", "site")), st = pick(weather, "station.code"), dt = pick(weather, "date.time"), tc = pick(weather, "temperature.c"),
              tf = pick(weather, "temperature.f"), pmi = pick(weather, "precipitation.mm_interval"),
              pii = pick(weather, "precipitation.in_interval"), pm = pick(weather, "precipitation.mm"), pin = pick(weather, "precipitation.in"))
   ca <- list(aru = pick(arulist, "aru.name"), lab = pick(arulist, "aru.label"), sr = pick(arulist, "sunregion"),
              d0 = pick(arulist, "date.start"), d1 = pick(arulist, "date.end"))
   mh <- function(pre, nm, cols) { m <- nm[is.na(unlist(cols))]; if (length(m)) paste0(pre, " $", m) else character(0) }
   miss <- c(mh("data", c("spp.id", "date", "observations.count", "aru.name"), cd),
-            mh("weather", c("site", "date.time"), list(cw$site, cw$dt)),
+            mh("weather", c("aru.name (or $site)", "date.time"), list(cw$site, cw$dt)),
             if (is.na(cw$tc) && is.na(cw$tf)) "weather $temperature.c (or $temperature.f)",
             if (all(is.na(c(cw$pmi, cw$pii, cw$pm, cw$pin)))) "weather $precipitation.mm_interval (or $precipitation.mm)",
             mh("arulist", c("aru.name", "aru.label", "sunregion", "date.start", "date.end"), ca))
@@ -225,13 +229,15 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
                    stringsAsFactors = FALSE)
   ## weather: local clock time read from the text, values in C and mm (interval)
   wt <- as.character(weather[[cw$dt]])
+  by.aru <- key(cw$site) == key("aru.name")                     # weather matched by $aru.name, else by $site
   wd <- data.frame(site = as.character(weather[[cw$site]]), date = as.Date(substr(wt, 1, 10)),
                    hour = num(substr(wt, 12, 13)) + num(substr(wt, 15, 16)) / 60,
                    temp = if (!is.na(cw$tc)) num(weather[[cw$tc]]) else (num(weather[[cw$tf]]) - 32) * 5 / 9, stringsAsFactors = FALSE)
   wd$rain <- if (!is.na(cw$pmi)) num(weather[[cw$pmi]]) else if (!is.na(cw$pii)) num(weather[[cw$pii]]) * 25.4 else {
     tot <- if (!is.na(cw$pm)) num(weather[[cw$pm]]) else num(weather[[cw$pin]]) * 25.4
-    o <- order(wd$site, wt); r <- tot
-    r[o] <- stats::ave(tot[o], wd$site[o], wd$date[o], FUN = function(p) { ok <- !is.na(p); if (any(ok)) p[ok] <- pmax(0, c(p[ok][1], diff(p[ok]))); p })
+    stn <- if (!is.na(cw$st)) as.character(weather[[cw$st]]) else wd$site   # running total per station
+    o <- order(stn, wt); r <- tot
+    r[o] <- stats::ave(tot[o], stn[o], wd$date[o], FUN = function(p) { ok <- !is.na(p); if (any(ok)) p[ok] <- pmax(0, c(p[ok][1], diff(p[ok]))); p })
     r
   }
   wd <- wd[!is.na(wd$date), , drop = FALSE]
@@ -301,8 +307,10 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
     data.all[[r]] <- cbind(sunregion = r, d2)
 
     ## weather per night
-    ws <- wd[vapply(strsplit(wd$site, ";"), function(s) r %in% trimws(s), logical(1)), , drop = FALSE]
-    if (!nrow(ws)) cat(sprintf("NOTE: %s - sun region %s: no weather rows whose $site lists it.\n", FN, r))
+    want <- tolower(if (by.aru) ar$aru else r)                    # the region's ARUs, or the region itself
+    ws <- wd[vapply(strsplit(wd$site, ";", fixed = TRUE), function(s) any(tolower(trimws(s)) %in% want), logical(1)), , drop = FALSE]
+    if (!nrow(ws)) cat(sprintf("NOTE: %s - sun region %s: no weather rows whose %s.\n", FN, r,
+                               if (by.aru) "$aru.name lists one of its ARUs" else "$site lists it"))
     tw <- vapply(splt(setting(job, "temp.window")), clock, numeric(1)); if (length(tw) != 2 || anyNA(tw)) tw <- c(20, 24)
     rw <- lapply(splt(setting(job, "rain.windows")), function(x) vapply(strsplit(x, "-", fixed = TRUE)[[1]], clock, numeric(1)))
     rmin <- num(setting(job, "rain.min.mm")); if (is.na(rmin)) rmin <- 1
