@@ -245,7 +245,9 @@ species and are not counted. Columns:
     (\code{autoid.header_out}).
 }
 Rows are sorted by \code{$aru.name} then \code{$species}. Counts are taken
-after duplicate rows are removed (\code{duplicates.remove}).
+after duplicate rows are removed (\code{duplicates.remove}). To remake the
+summary after the table has changed (e.g. by \code{$aru.label}), use
+\code{\link{batz.generate_vetting.summary}}.
 
 \strong{Saving.} With \code{save.auto = TRUE}, \code{vetted.merged} is
 saved as \verb{[<project.name>_]vetted.merged_<YYYYMMDDHHMMSS>.csv} and,

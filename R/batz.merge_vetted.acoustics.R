@@ -102,7 +102,9 @@
 #'     (\code{autoid.header_out}).
 #' }
 #' Rows are sorted by \code{$aru.name} then \code{$species}. Counts are taken
-#' after duplicate rows are removed (\code{duplicates.remove}).
+#' after duplicate rows are removed (\code{duplicates.remove}). To remake the
+#' summary after the table has changed (e.g. by \code{$aru.label}), use
+#' \code{\link{batz.generate_vetting.summary}}.
 #'
 #' \strong{Saving.} With \code{save.auto = TRUE}, \code{vetted.merged} is
 #' saved as \verb{[<project.name>_]vetted.merged_<YYYYMMDDHHMMSS>.csv} and,
@@ -531,29 +533,12 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
   ## files of that species in each ID column (see @details)
   vetted.merged_summary <- NULL
   if (isTRUE(vetting.summary)) {
+    ## util_vetting.summary(): shared with batz.generate_vetting.summary()
     count.of <- c(if (isTRUE(manid.kp)) "autoid.kp", "manid", if (isTRUE(manid.sb)) "autoid.sb", extra.autoid)
-    id.cols <- c("manid", "autoid.kp", "autoid.sb", extra.autoid)
-    is.sp <- function(x) { x <- trimws(as.character(x)); !is.na(x) & nzchar(x) & !(tolower(x) %in% c("noise", "noid")) }
-    long <- do.call(rbind, lapply(intersect(id.cols, names(vetted.merged)), function(cl) {
-      keep <- is.sp(vetted.merged[[cl]])
-      data.frame(aru.name = vetted.merged$aru.name[keep], species = trimws(as.character(vetted.merged[[cl]][keep])),
-                 id.col = rep(cl, sum(keep)), stringsAsFactors = FALSE)
-    }))
-    if (is.null(long) || nrow(long) == 0) {
-      vetted.merged_summary <- data.frame(aru.name = character(0), species = character(0), stringsAsFactors = FALSE)
-      for (cl in count.of) vetted.merged_summary[[paste0(cl, "_count")]] <- integer(0)
-    } else {
-      combo <- unique(long[, c("aru.name", "species")])
-      combo <- combo[order(combo$aru.name, combo$species, na.last = TRUE), , drop = FALSE]
-      k.combo <- paste(combo$aru.name, combo$species, sep = "\r")
-      k.long  <- paste(long$aru.name, long$species, sep = "\r")
-      vetted.merged_summary <- combo
-      for (cl in count.of) {
-        n <- table(factor(k.long[long$id.col == cl], levels = k.combo))
-        vetted.merged_summary[[paste0(cl, "_count")]] <- as.integer(n[k.combo])
-      }
-      rownames(vetted.merged_summary) <- NULL
-    }
+    id.cols <- intersect(c("manid", "autoid.kp", "autoid.sb", extra.autoid), names(vetted.merged))
+    vetted.merged_summary <- util_vetting.summary(
+      if (nrow(vetted.merged)) vetted.merged$aru.name else character(0),
+      stats::setNames(lapply(id.cols, function(cl) vetted.merged[[cl]]), id.cols), count.of, aru.col = "aru.name")
   }
 
   ## snake_case output option (per Josh's request to audit and extend this
