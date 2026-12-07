@@ -12,6 +12,8 @@ batz.generate_aru.appendix(
   project.label = "",
   project.code = "",
   project.manager = "",
+  layout = NULL,
+  pltop = NULL,
   word = TRUE,
   pdf = FALSE,
   collate = TRUE,
@@ -32,15 +34,15 @@ batz.generate_aru.appendix(
   photo.height = 4,
   photo.labels = TRUE,
   service.events = c("TRUE", "FALSE", "optional", "note"),
-  text.size_data = 10,
-  text.font_data = "Arial",
-  text.format_data = "",
-  text.size_labels = 10,
-  text.font_labels = "Arial",
-  text.format_labels = "bold",
-  text.size_captions = 10,
-  text.font_captions = "Arial",
-  text.format_captions = ""
+  text.size_data = NULL,
+  text.font_data = NULL,
+  text.format_data = NULL,
+  text.size_labels = NULL,
+  text.font_labels = NULL,
+  text.format_labels = NULL,
+  text.size_captions = NULL,
+  text.font_captions = NULL,
+  text.format_captions = NULL
 )
 }
 \arguments{
@@ -68,6 +70,38 @@ own project name, else \code{"project"}).}
 \item{project.label, project.code, project.manager}{Character, default
 \code{""}. Report header values, used only when the data has no
 non-blank column of that name.}
+
+\item{layout}{Character vector, default \code{NULL}. The order of the
+tables, plots and photos after the BRI header and project client
+information (always first). Items (case, spaces and punctuation
+ignored):
+\code{"project info"}, \code{"detector info"},
+\code{"Servicing Events"}, \code{"recovery date"},
+\code{"heatmap_aru.time"} (also the old name \code{"plotsm4_heatmap"}),
+\code{"bullseye_clutter.mic"} (also the old name
+\code{"plotcover_bullseye"}),
+\code{"photo setup"}, \code{"photo.northeast"},
+\code{"photo.southwest"}, \code{"Habitat Assessment"}; \code{"break"}
+or \code{"/n"} forces a page break. A table, plot or photo not named in
+\code{layout} is not made. \code{NULL} or blank uses
+\code{c("project info", "detector info", "break", "Servicing Events",
+"recovery date", "break", "heatmap_aru.time", "bullseye_clutter.mic",
+"break", "photo setup", "photo.northeast", "break", "photo.southwest",
+"Habitat Assessment")}. An unknown item stops the function.}
+
+\item{pltop}{Data frame, or the path to its \code{.csv} or \code{.xlsx},
+default \code{NULL}: the built-in settings carried by the package from
+Batz_reference_db, tab \code{pltop.generate_aru.appendix}. Columns
+\code{category}, \code{parameter}, \code{default.value},
+\code{override.value} (used instead of \code{default.value} when not
+blank) and \code{notes}. Parameters (case, spaces and punctuation
+ignored): the figure captions \code{heatmap_aru.time},
+\code{bullseye_clutter.mic}, \code{photo setup}, \code{photo.northeast},
+\code{photo.southwest}; the text settings
+\code{table.<title|header|data|caption>.<font|size|face>}; the footnote
+text \code{status check timing}, \code{status.check.hardware} and
+\code{personal}. For an \code{.xlsx}, the tab named
+\code{pltop.generate_aru.appendix} is read, else the first tab.}
 
 \item{word}{Logical, default \code{TRUE}. Write Word (\code{.docx}) files.}
 
@@ -98,7 +132,8 @@ creates every output.}
 
 \item{time.zone}{Character, default \code{"America/New_York"}. Survey123
 date-times (stored in UTC) are shown in this time zone; also used for
-the dawn/dusk times of Figure 5. \code{"UTC"} shows them as stored.}
+the dawn/dusk times of the SM4 heatmap. \code{"UTC"} shows them as
+stored.}
 
 \item{continue.missing}{Logical or \code{NULL} (default). What to do when
 one or two of the three forms are missing: \code{NULL} asks (Y/N) in an
@@ -133,7 +168,7 @@ Details. \code{NULL} (and \code{data} not a folder with photos): the
 photo cells read \code{"No photo folder given (photo.dir)"}.}
 
 \item{sm4.data}{Data frame, or the path to its \code{.csv}, default
-\code{NULL}. Used for Figure 5. Either the plot frame from
+\code{NULL}. Used for the SM4 heatmap. Either the plot frame from
 \code{\link{batz.generate_plotframe.sm4}} (has \code{$mins.oper} and
 \code{$mins2.noon.mon}: used as it is, so its scheduled intervals with
 no checks show as 0), or a merged SM4 log (e.g. from
@@ -162,67 +197,73 @@ shown \code{photo.height} tall, keeping its shape (so narrower).}
 
 \item{photo.labels}{Logical, default \code{TRUE}. Writes the view in the
 bottom right corner of each photo, on a small white box so it can be
-read on light backgrounds: "North", "East", "South", "West" (Figure 3),
-"Setup", "Microphone View" (Figure 4). The label uses the caption text
-settings (\code{text.size_captions}, \code{text.font_captions},
-\code{text.format_captions}) at the size the photo is shown.}
+read on light backgrounds: "Setup", "Microphone View", "North", "East",
+"South", "West". The label uses the caption text settings at the size
+the photo is shown.}
 
-\item{service.events}{Default \code{"TRUE"}. The Detector Servicing
-Events section: \code{"TRUE"} (or \code{TRUE}) always shown (a
-\code{"None"} row when there were no visits); \code{"FALSE"} (or
-\code{FALSE}) left out of every report, with the Servicing Dates row of
-Project Information; \code{"optional"} shown only for an ARU that had a
-servicing event, else left out as with \code{"FALSE"}; \code{"note"}
-shown for an ARU that had a servicing event, else the table is replaced
-by the note "No servicing events occurred for this ARU within the
-study period". A servicing event is a service-form visit that is not
-the retrieval.}
+\item{service.events}{Default \code{"TRUE"}. The Servicing Events
+section (when in \code{layout}): \code{"TRUE"} (or \code{TRUE}) always
+shown (a \code{"None"} row when there were no visits); \code{"FALSE"}
+(or \code{FALSE}) left out of every report, with the Servicing Dates row
+of Project Information; \code{"optional"} shown only for an ARU that had
+a servicing event, else left out as with \code{"FALSE"};
+\code{"note"} shown for an ARU that had a servicing event, else the
+table is replaced by the note "No servicing events occurred for this ARU
+within the study period". A servicing event is a service-form visit
+that is not the retrieval.}
 
 \item{text.size_data, text.font_data, text.format_data}{Report values
-(table values, the servicing note): size in pt (default \code{10}),
-font (default \code{"Arial"}) and format (default \code{""}).}
+(table values, the servicing note): size in pt, font and format.
+Default \code{NULL}: \code{table.data.size}, \code{table.data.font},
+\code{table.data.face} of \code{pltop}.}
 
 \item{text.size_labels, text.font_labels, text.format_labels}{Table labels
-(left column, servicing table header): default \code{10},
-\code{"Arial"}, \code{"bold"}. The section headings ("Project
-Information", "Detector Deployment Information", "Detector Servicing
-Events", "Detector Recovery Information", "ARU Photos", "Habitat
-Assessment") use \code{text.size_labels} + 2 with the same font and
-format.}
+(left column, servicing table header). Default \code{NULL}:
+\code{table.header.*} of \code{pltop}. The section headings ("Project
+Information", "Detector Info:", "Servicing Events", "ARU Photos",
+"Habitat Assessment:") use \code{table.title.*} of \code{pltop}.}
 
 \item{text.size_captions, text.font_captions, text.format_captions}{Figure
-captions: default \code{10}, \code{"Arial"}, \code{""}.
-Formats: \code{""} (plain), \code{"bold"}, \code{"italic"},
+captions. Default \code{NULL}: \code{table.caption.*} of \code{pltop}.
+Formats: \code{""} or \code{"plain"}, \code{"bold"}, \code{"italic"},
 \code{"underline"} or a combination, e.g. \code{"bold.italic"} or
-\code{"bold;underline"}. The text settings work through the template's
+\code{"bold;underline"}. A value given here is used before the
+\code{pltop} value. The text settings work through the template's
 paragraph styles Batz Heading, Batz Label, Batz Data and Caption; a
 template without them keeps its own formatting (NOTE).}
 }
 \value{
 Invisibly, a list:
 \describe{
-\item{\code{$sites}}{One row per site with every value written into
-the report (photo/figure fields hold the message shown when there is
-no image, else \code{""}).}
-\item{\code{$habitat}}{One row per Habitat Assessment table:
-\code{$aru.name} and every value written into it.}
-\item{\code{$files}}{Paths of the files written.}
-\item{\code{$serial.check}}{One row per serial-number problem:
-\code{$aru.name}, \code{$form}, \code{$field}, \code{$serial},
-\code{$issue}. A NOTE lists the first 10 when it has rows.}
-\item{\code{$aru.habitat}, \code{$aru.quad}, \code{$aru.service}}{The
-three forms with Batz headers, after the \code{project.name} subset
-(\code{NULL} for a missing form).}
+  \item{\code{$sites}}{One row per site with every value written into
+    the report, including the filled captions (\code{$caption.*}; photo
+    and figure fields hold the message shown when there is no image, else
+    \code{""}).}
+  \item{\code{$habitat}}{One row per Habitat Assessment table:
+    \code{$aru.name} and every value written into it.}
+  \item{\code{$files}}{Paths of the files written.}
+  \item{\code{$serial.check}}{One row per serial-number problem:
+    \code{$aru.name}, \code{$form}, \code{$field}, \code{$serial},
+    \code{$issue}. A NOTE lists the first 10 when it has rows.}
+  \item{\code{$aru.habitat}, \code{$aru.quad}, \code{$aru.service}}{The
+    three forms with Batz headers, after the \code{project.name} subset
+    (\code{NULL} for a missing form).}
+  \item{\code{$layout}}{The layout used, as block names
+    (\code{project.info}, \code{detector.info}, \code{servicing.events},
+    \code{recovery.date}, \code{heatmap}, \code{bullseye},
+    \code{photo.setup}, \code{photo.northeast}, \code{photo.southwest},
+    \code{habitat.assessment}, \code{break}).}
 }
 }
 \description{
 Reads the Survey123 deployment (habitat), quadrant and servicing forms of
 a project and writes one standard site report ("appendix") per ARU site
-from a Word template: project and detector information, servicing
-events, recovery, the SM4 recording heatmap (Figure 1), the
-canopy/understory bullseye plot (Figure 2), ARU photos (Figures 3 and 4)
-and the habitat assessment. Reports can be collated into one file and/or written one per
-site, as Word and/or PDF.
+from a Word template. Every report starts with the BRI header and the
+project client information; \code{layout} then sets which tables, plots
+and photos follow, in what order, and where pages break. Captions, table
+text settings and footnotes come from the \code{pltop} settings table.
+Reports can be collated into one file and/or written one per site, as
+Word and/or PDF.
 }
 \details{
 Needs the \pkg{officer} and \pkg{xml2} packages (and \pkg{readxl} to
@@ -230,101 +271,142 @@ read \code{.xlsx}).
 
 \strong{Steps.}
 \enumerate{
-\item The forms are found by tab name - \code{deploy}
-(\code{deployment}, \code{habitat}), \code{quad} (\code{quadrant}) and
-\code{service} (\code{survice}, \code{servicing}) - or else by the
-unused tab whose headers match at least half of that form's Survey123
-headers. Other tabs are ignored. If one or two forms are missing,
-\code{"Tabs missing from input data: <tabs> do you still wish to
+  \item The forms are found by tab name - \code{deploy}
+    (\code{deployment}, \code{habitat}), \code{quad} (\code{quadrant}) and
+    \code{service} (\code{survice}, \code{servicing}) - or else by the
+    unused tab whose headers match at least half of that form's Survey123
+    headers. Other tabs are ignored. If one or two forms are missing,
+    \code{"Tabs missing from input data: <tabs> do you still wish to
     continue?"} is shown (see \code{continue.missing}); if all three are
-missing the function stops.
-\item Survey123 headers are renamed to Batz headers with the internal
-reference table \code{survey123.ref.headers()}, matched ignoring case
-and punctuation. Columns already carrying a Batz header (any case),
-or an older misspelled Batz header (e.g.
-\code{vegetation.understroy_clutter}), are accepted. When two columns
-become the same Batz column (e.g. \code{Site Name} and
-\code{Specify Other Site} -> \code{$aru.name}), the first non-blank
-value is used, and \code{"other"} is replaced by the "specify other"
-value.
-\item Records are subset to \code{project.name}; quadrant records are
-kept when their \code{$parentglobalid} is a kept deployment
-\code{$globalid}.
-\item One report per \code{$aru.name} in the deployment form (the
-service form when there is no deployment form). Service and quadrant
-records are matched to it ignoring case and punctuation. Service
-sites with no deployment are named in a NOTE and not reported. With
-several deployment records for a site, the earliest is used for the
-site values (NOTE), and each gets its own Habitat Assessment table.
-\item Photos and figures are prepared, the template is filled and the
-files are written; each saved file name is printed.
+    missing the function stops.
+  \item Survey123 headers are renamed to Batz headers with the internal
+    reference table \code{survey123.ref.headers()}, matched ignoring case
+    and punctuation. Columns already carrying a Batz header (any case),
+    or an older misspelled Batz header (e.g.
+    \code{vegetation.understroy_clutter}), are accepted. When two columns
+    become the same Batz column (e.g. \code{Site Name} and
+    \code{Specify Other Site} -> \code{$aru.name}), the first non-blank
+    value is used, and \code{"other"} is replaced by the "specify other"
+    value.
+  \item Records are subset to \code{project.name}; quadrant records are
+    kept when their \code{$parentglobalid} is a kept deployment
+    \code{$globalid}.
+  \item One report per \code{$aru.name} in the deployment form (the
+    service form when there is no deployment form). Service and quadrant
+    records are matched to it ignoring case and punctuation. Service
+    sites with no deployment are named in a NOTE and not reported. With
+    several deployment records for a site, the earliest is used for the
+    site values (NOTE), and each gets its own Habitat Assessment table.
+  \item The photos and figures named in \code{layout} are prepared, the
+    template's blocks are put in the \code{layout} order and filled, and
+    the files are written; each saved file name is printed.
 }
 
 \strong{Report values.}
 \itemize{
-\item Header: \code{client}, \code{client.contact},
-\code{project.label}, \code{project.code}, \code{project.manager} -
-the first non-blank data value, else the argument.
-\item Project information (deployment form): \code{$biologist.permitted},
-\code{$permit.federal}, \code{$personnel.bri},
-\code{$date.habitat.assessment}, \code{$date.deployment}, target
-recovery (\code{$date.recovery_planned}, else deployment date + 28
-days), final recovery/last service (latest service \code{$date}),
-servicing dates (non-retrieval visits, \code{"None"} if none),
-\code{$survey.type}, \code{$site.type}, \code{$landowner.info},
-\code{$aru.name}, \code{$aru.label} (else \code{$aru.name}),
-\code{$county}, \code{$state} (full name), coordinates
-(\code{$latitude, $longitude}, 6 decimals).
-\item Detector info: ARU make, model, serial; microphone make, model,
-serial, height, direction (\code{$microphone.orientation_horizontal}),
-vertical orientation, distance to water and to clutter (from the first
-habitat record; \code{"None present"} when the water distance is blank
-and Water Resources is "No water resources present at site"); power
-make, model, serial (\code{"Internal power, 4 x D Batteries"} when all
-blank); status checks; survey schedule (\code{$survey.schedule}, else
-the \code{$recording.label} of the site's \code{aru.scheduals} rows -
-the data's own \code{aru.scheduals} tab when it has
-\code{$recording.label}, else the Batz_reference_db tab - matched by
-the site's \code{$aru.schedule}, else by a \code{$header.name} column
-of the deployment record holding \code{$header.value}, e.g.
-\code{$survey.type} = "Summer - Acoustic"; else
-\code{"Continuous -30min Dusk to +30min Dawn"}).
-\item Servicing events: one row per non-retrieval visit, by date:
-\code{$date}, \code{$personnel.bri}, \code{$actions.performed},
-\code{$notes}.
-\item Recovery: the last visit with \code{$visit.reason} =
-\code{"retrieval"} (else \code{"No retrieval visit recorded"}):
-date; ARU, power and microphone make/model/serial (the
-\code{*.serial_new} value, else \code{*.serial}); microphone height
-and orientations and survey schedule (blank values repeat the
-deployment values); \code{$notes}.
-\item Habitat Assessment (one table per deployment record): assessment
-date (\code{$date.deployment}), \code{$site.description_basic},
-\code{$targeted.feature}, \code{$roosting.habitat_bats},
-\code{$water.resources_site}, \code{$water.resources_type.nearestbody},
-tree and understory species, \code{$vegetation.tree_estimated.dbh},
-\code{$vegetation.tree_estimated.agerange},
-\code{$vegetation.understory_clutter}, \code{$landcover}.
-\item Species rows: \emph{Tree Species Dominant} =
-\code{$vegetation.tree_dominant.species}; \emph{Tree Species All
-Present} = that field, then \code{$vegetation.tree_all.species}, then
-the quadrant Tree 1-3 species, most often recorded first;
-\emph{Understory Species Dominant} =
-\code{$vegetation.understory_dominant.species}, else the quadrant
-Sapling 1-3 species; \emph{Understory Species All Present} = the same
-order with the understory fields and Sapling 1-3 species. Lists are
-split on \code{,} and \code{;} and each species is listed once (case
-ignored). A name one letter off another species name in the project's
-forms (5+ letters) takes the spelling recorded most often (e.g.
-\code{Balsalm Fir} -> \code{Balsam Fir}); a NOTE lists each fix.
+  \item Header: \code{client}, \code{client.contact},
+    \code{project.label}, \code{project.code}, \code{project.manager} -
+    the first non-blank data value, else the argument.
+  \item Project information (deployment form): \code{$biologist.permitted},
+    \code{$permit.federal}, \code{$personnel.bri},
+    \code{$date.habitat.assessment}, \code{$date.deployment}, target
+    recovery (\code{$date.recovery_planned}, else deployment date + 28
+    days), final recovery/last service (latest service \code{$date}),
+    servicing dates (non-retrieval visits, \code{"None"} if none),
+    \code{$survey.type}, \code{$site.type}, \code{$landowner.info},
+    \code{$aru.name}, \code{$aru.label} (else \code{$aru.name}),
+    \code{$county}, \code{$state} (full name), coordinates
+    (\code{$latitude, $longitude}, 6 decimals).
+  \item Detector info: deployment date; ARU make, model, serial;
+    power make, model, serial (\code{"Internal power, 4 x D Batteries"}
+    when all blank); microphone make, model, serial, height, direction
+    (\code{$microphone.orientation_horizontal}), vertical orientation;
+    status check timing and hardware; survey schedule
+    (\code{$survey.schedule}, else the \code{$recording.label} of the
+    site's \code{aru.scheduals} rows - the data's own
+    \code{aru.scheduals} tab when it has \code{$recording.label}, else the
+    Batz_reference_db tab - matched by the site's \code{$aru.schedule},
+    else by a \code{$header.name} column of the deployment record holding
+    \code{$header.value}, e.g. \code{$survey.type} = "Summer - Acoustic";
+    else \code{"Continuous -30min Dusk to +30min Dawn"}).
+  \item Servicing events: one row per non-retrieval visit, by date:
+    \code{$date}, \code{$personnel.bri}, \code{$actions.performed},
+    \code{$notes}.
+  \item Recovery: the last visit with \code{$visit.reason} =
+    \code{"retrieval"} (else \code{"No retrieval visit recorded"}):
+    date; ARU, power and microphone make/model/serial (the
+    \code{*.serial_new} value, else \code{*.serial}); microphone height
+    and orientations (blank values repeat the deployment values). The
+    retrieval \code{$notes}, status checks and survey schedule are kept
+    in \code{$sites} (\code{$recovery.*}).
+  \item Habitat Assessment (one table per deployment record): assessment
+    date (\code{$date.deployment}), habitat assessment area (template
+    text), \code{$site.description_basic}, \code{$targeted.feature},
+    \code{$roosting.habitat_bats}, \code{$water.resources_site},
+    microphone distance to water
+    (\code{$water.resources_distance.to.microphone}; \code{"None present"}
+    when blank and Water Resources is "No water resources present at
+    site"), \code{$water.resources_type.nearestbody}, tree and understory
+    species, \code{$vegetation.tree_estimated.dbh},
+    \code{$vegetation.tree_estimated.agerange},
+    \code{$vegetation.understory_clutter}, microphone distance to clutter
+    (\code{$vegetation.understory_clutter.distance}), \code{$landcover}.
+  \item Species rows: \emph{Tree Species Dominant} =
+    \code{$vegetation.tree_dominant.species}; \emph{Tree Species All
+    Present} = that field, then \code{$vegetation.tree_all.species}, then
+    the quadrant Tree 1-3 species, most often recorded first;
+    \emph{Understory Species Dominant} =
+    \code{$vegetation.understory_dominant.species}, else the quadrant
+    Sapling 1-3 species; \emph{Understory Species All Present} = the same
+    order with the understory fields and Sapling 1-3 species. Lists are
+    split on \code{,} and \code{;} and each species is listed once (case
+    ignored). A name one letter off another species name in the project's
+    forms (5+ letters) takes the spelling recorded most often (e.g.
+    \code{Balsalm Fir} -> \code{Balsam Fir}); a NOTE lists each fix.
 }
+
+\strong{Layout and page breaks.} The template is cut into blocks at its
+\code{\{\{block:<name>\}\}} marker paragraphs (\code{header},
+\code{project.info}, \code{detector.info}, \code{servicing.events},
+\code{recovery.date}, \code{heatmap}, \code{bullseye},
+\code{photo.heading}, \code{photo.setup}, \code{photo.northeast},
+\code{photo.southwest}, \code{habitat.assessment}); the markers are not
+written. Each report is the \code{header} block followed by the
+\code{layout} blocks. The "ARU Photos" heading (\code{photo.heading})
+goes before whichever photo block comes first. A \code{"break"} starts
+the next block on a new page (\emph{page break before} on its first
+paragraph, or a page-break paragraph when it starts with a table); a
+break at the start or end of \code{layout}, or next to another break, is
+dropped, and so is a break left next to another when the Servicing
+Events block is left out (\code{service.events}). Two tables that would
+meet are kept apart by an empty paragraph. A template with no block
+markers is used whole, in its own order, and \code{layout} is ignored
+(NOTE).
+
+\strong{Captions and footnotes.} Captions are Word captions (a
+\code{SEQ Figure} field) in the Caption style: "Figure n: <caption>",
+with the caption text from \code{pltop}. In a caption, \code{<ARU.LABEL>},
+\code{<$date.deployment>} or any \code{<name>} / \code{<$name>} that is a
+\code{$sites} column (spaces, case and punctuation ignored) is replaced by
+the site's value; \code{<$date.recovery>} is the retrieval date, else the
+final recovery/last service date. A \code{<name>} that is not a
+\code{$sites} column is left as it is (NOTE). The figures are numbered in
+order through each file, so the numbers follow \code{layout} (the default
+layout: 1 SM4 heatmap, 2 bullseye, 3 setup and microphone view, 4 North
+and East, 5 South and West). In the collated file figure numbers run on
+from site to site; separate files start at Figure 1. The three
+footnotes (Status Check Timing, Status Check Hardware, Staff) take their
+text from \code{pltop}; they are marked with symbols (\code{*}, dagger,
+double dagger, section, pilcrow, double bar, then doubled) in order of
+first use, footnotes with the same text share a symbol, footnote text is
+not bold, and a footnote whose table is not in \code{layout} is left out.
 
 \strong{Formatting.} Coded answers are shown with their Survey123 labels
 (internal \code{survey123.ref.choices()}), e.g.
 \code{wildlife_acoustics} -> \code{Wildlife Acoustics}, \code{ME} ->
 \code{Maine}, \code{yes} -> \code{Yes}, \code{sdcard_swap,new_location}
 -> \code{SD cards swapped, Location Moved}. Personnel codes are kept
-(\code{BRF, ECG}); a footnote lists the names. Dates are
+(\code{BRF, ECG}); the Staff footnote lists the names. Dates are
 \code{m/d/yyyy} (\code{m/d/yyyy hh:mm} with \code{show.time = TRUE}).
 Heights and distances are meters with the unit (\code{"4 m"}), over
 1000 m in km (\code{"1.5 km"}). \code{"NA"}, \code{"N/A"} (any case)
@@ -347,33 +429,37 @@ make (\code{make}, \code{manufacturer}, \code{brand}), \code{model}, type
 \code{item}) and status (\code{working status}, \code{status},
 \code{condition}). Then:
 \itemize{
-\item a blank make or model in the report is filled from the inventory
-row with the same serial;
-\item every value of a deployment or service field whose Batz name
-contains \code{serial} is checked: not in the inventory, listed as a
-different kind of equipment (ARU / microphone / power / HOBO, read
-from the type text), or a status other than \code{Working} (e.g.
-\code{Retired}, \code{Missing}) is reported in \code{$serial.check};
-\item a serial listed under more than one equipment type is reported
-(form \code{"equipment.inventory"}); one listed twice under the same
-type is named in a NOTE.
+  \item a blank make or model in the report is filled from the inventory
+    row with the same serial;
+  \item every value of a deployment or service field whose Batz name
+    contains \code{serial} is checked: not in the inventory, listed as a
+    different kind of equipment (ARU / microphone / power / HOBO, read
+    from the type text), or a status other than \code{Working} (e.g.
+    \code{Retired}, \code{Missing}) is reported in \code{$serial.check};
+  \item a serial listed under more than one equipment type is reported
+    (form \code{"equipment.inventory"}); one listed twice under the same
+    type is named in a NOTE.
 }
 
-\strong{Photos (Figures 3 and 4).} A photo (\code{.jpg}, \code{.png},
-\code{.heic}, \code{.heif}, \code{.tif}) belongs to a site when its folder
+\strong{Photos.} A photo (\code{.jpg}, \code{.png}, \code{.heic},
+\code{.heif}, \code{.tif}) belongs to a site when its folder
 is named after the site (\code{107802-NW1/ATT57_107802-_North_....HEIC})
 or one \code{_}-separated part of its file name is the site name
 (\code{ATT123_5175-SE1_North_...}), case and punctuation ignored. The
 view comes from the file name: \code{Detector_Setup},
 \code{Microphone_View}, \code{North}, \code{East}, \code{South},
-\code{West}. Files with a \code{New} part are used only when there is no
-other photo of that view; with several matches the first (sorted) is
-used (NOTE). Every photo is turned upright, shrunk to at most 1600 px and
-saved as JPEG (\pkg{magick}; HEIC photos are read too). A photo that
-cannot be read gets a message in the cell. A view with no photo reads
-\code{"No photo found"}.
+\code{West}. \code{photo setup} shows Detector Setup (left) and
+Microphone View (right), \code{photo.northeast} North and East,
+\code{photo.southwest} South and West. Files with a \code{New} part are
+used only when there is no other photo of that view; with several
+matches the first (sorted) is used (NOTE). Every photo is turned upright,
+shrunk to at most 1600 px and saved as JPEG (\pkg{magick}; HEIC photos
+are read too). A photo that cannot be read gets a message in the cell. A
+view with no photo reads \code{"No photo found"}. Photos are only looked
+for when a photo block is in \code{layout}.
 
-\strong{Figure 2} (\code{\link{batz.plot.bullseye_clutter.mic}}). Built from the
+\strong{Bullseye plot} (\code{bullseye_clutter.mic},
+\code{\link{batz.plot.bullseye_clutter.mic}}). Built from the
 quadrant form (\code{$quadrant}, \code{$canopy.cover},
 \code{$understory.cover}) and the deployment microphone height and
 orientations, with \code{sub.plots = c("mic.bar", "understory.bull",
@@ -384,9 +470,10 @@ column (\code{override.value}, or an old \code{overide.value}) is blank,
 vertical orientation", "Direction and Understory Clutter" and "Canopy
 Cover". When \code{icon.dir} is not found, the icons in the package's
 \code{inst/img} are used. Half of the blank margin under the panels is
-cut. Shown at most 3.0 in tall.
+cut. Shown at most 3.0 in tall. Only made when in \code{layout}.
 
-\strong{Figure 1} (\code{\link{batz.plot.heatmap_aru.time}}). Each SM4 log line
+\strong{SM4 heatmap} (\code{heatmap_aru.time},
+\code{\link{batz.plot.heatmap_aru.time}}). Each SM4 log line
 is one minute of recording; lines are counted per 15-minute interval of
 the monitoring night (noon to noon; log times are taken as local time),
 giving \code{$aru.name}, \code{$date.monitoringnight},
@@ -397,32 +484,22 @@ coordinates in \code{time.zone}. The y axis runs from the even hour at or
 before the earliest dusk - 30 min to the even hour at or after the latest
 dawn + 30 min, widened if recorded minutes fall outside, with 2-hour
 labels and no title. Shown at most 3.6 in tall. A site with no log rows
-reads \code{"No SM4 log data for this site"} (NOTE).
+reads \code{"No SM4 log data for this site"} (NOTE). Only made when in
+\code{layout}.
 
-\strong{Template.} The built-in terrestrial template holds each value as
-a \code{\{\{placeholder\}\}} named like the \code{$sites} /
-\code{$habitat} columns; the servicing table has one template row that is
-repeated per visit, and the Habitat Assessment table is repeated per
-deployment record. To change wording or layout, edit a copy in Word,
-keeping each \code{\{\{...\}\}} as one unformatted piece of text, and
-pass its path as \code{template}. Unused placeholders are blanked.
-Page layout (built-in template): page 1 project and deployment
-information; page 2 servicing events and recovery; page 3 Figure 1 (SM4
-heatmap) and Figure 2 (bullseye); page 4 ARU photos, North / East /
-South / West (Figure 3); page 5 deployment setup and microphone view
-(Figure 4) and the Habitat Assessment.
-\strong{Figure numbers.} Captions are Word captions (Insert Caption: a
-\code{SEQ Figure} field) in the Caption style: "Figure n: \if{html}{\out{<title>}}"
-followed by the description. The numbers are written in order through
-each file, so they are right when the file is opened (and stay right if
-Word updates the fields). A template with plain-text "Figure n:" captions
-is renumbered the same way.
-Footnotes are marked with symbols (\code{*}, dagger, double dagger,
-section, pilcrow, double bar, then doubled) in order of first use;
-footnotes with the same text share a symbol; footnote text is not bold.
-In the collated file each site starts on a new page and figure numbers
-run on from site to site (site 2 starts at Figure 5); separate files
-start at Figure 1.
+\strong{Template.} The built-in terrestrial template (from the model
+appendix) holds each value as a \code{\{\{placeholder\}\}} named like the
+\code{$sites} / \code{$habitat} columns, captions as
+\code{\{\{caption.<block>\}\}} and footnote text as
+\code{\{\{footnote.status.check.timing\}\}},
+\code{\{\{footnote.status.check.hardware\}\}},
+\code{\{\{footnote.personnel\}\}}; the servicing table has one template
+row that is repeated per visit, and the Habitat Assessment table is
+repeated per deployment record. To change wording or layout, edit a copy
+in Word, keeping each \code{\{\{...\}\}} (and each
+\code{\{\{block:...\}\}} marker paragraph) as one unformatted piece of
+text, and pass its path as \code{template}. Unused placeholders are
+blanked.
 
 \strong{PDF.} Converted with the \pkg{doconv} package if installed (uses
 Word), otherwise with LibreOffice (\code{soffice}) if found; otherwise
@@ -440,14 +517,15 @@ batz.generate_aru.appendix(
   equipment.inventory = "survey123 equipment database.xlsx",
   photo.dir = "ARU Photos", sm4.data = "mergedsm4.csv")
 
-# a folder holding the merged site-forms workbook and the photos
+# tables only, two pages, own captions/footnotes
 batz.generate_aru.appendix(data = "NABAT Test Data", project.name = "NA Bat",
-                           pdf = TRUE)
+  layout = c("project info", "detector info", "break", "recovery date", "Habitat Assessment"),
+  pltop = "pltop.generate_aru.appendix.csv")
 }
 
 }
 \seealso{
 \code{\link{batz.merge_sitevisit.acoustics}},
-\code{\link{batz.plot.bullseye_clutter.mic}}, \code{\link{batz.plot.heatmap_aru.time}},
-\code{\link{batz.generate_suntimes.arulist}}
+  \code{\link{batz.plot.bullseye_clutter.mic}}, \code{\link{batz.plot.heatmap_aru.time}},
+  \code{\link{batz.generate_suntimes.arulist}}
 }

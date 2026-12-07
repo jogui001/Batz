@@ -31,7 +31,7 @@ wr(data.frame(Filename = "656346_20230506_180008_000.wav", MonitoringNight = "5/
 wr(data.frame(Filename = "X_20260601_010101_000.wav", MonitoringNight = "6/1/2026", `Species Manual ID` = "Epfu",
               SppAccp = "Epfu", check.names = FALSE), "d_vetted.csv")
 
-r <- batz.merge_vetted.acoustics(dir.load = dir.t, log.file = TRUE)
+r <- batz.merge_vetted.acoustics(dir.load = dir.t, log.file = TRUE, save.auto = FALSE)
 v <- r$vetted.merged
 print(v)
 ok(!"sunregion" %in% names(v), "no $sunregion in the output (even when a file has one)")
@@ -45,12 +45,14 @@ ok(all(c("manid.kp", "manid.sb") %in% names(v)) && isTRUE(v$manid.kp[v$filename 
 ok(isTRUE(all.equal(v$longitude[v$aru.name == "SYN-B"][1], -68)), "$lat split into $lat / $longitude")
 ok(nrow(r$vetted.merged_log.file) == 1 && grepl("lat", r$vetted.merged_log.file$headers.missing), "log: D skipped for mismatched headers")
 
-r2 <- batz.merge_vetted.acoustics(dir.load = dir.t, snake_case = TRUE, manid.kp = FALSE, manid.sb = FALSE)
+r2 <- batz.merge_vetted.acoustics(dir.load = dir.t, snake_case = TRUE, manid.kp = FALSE, manid.sb = FALSE, save.auto = FALSE)
 ok("date_monitoringnight" %in% names(r2$vetted.merged) && !any(c("manid_kp", "manid_sb") %in% names(r2$vetted.merged)),
    "snake_case = TRUE; manid.kp / manid.sb = FALSE")
 
 ## ---- 2. real files -------------------------------------------------------------------
-# r <- batz.merge_vetted.acoustics(dir.load = "C:/.../vetted", dir.sub = TRUE, log.file = TRUE)
+# r <- batz.merge_vetted.acoustics(dir.load = "C:/.../vetted", dir.sub = TRUE, log.file = TRUE,
+#                                  dir.save = "C:/.../out", project.name = "<project>")
+# head(r$vetted.merged_summary)
 # head(r$vetted.merged)
 
 ## ---- input headers printed as required / optional (2026-11-30, per Josh) ----------
@@ -60,6 +62,41 @@ stopifnot(identical(hd$status[hd$header %in% c("Filename", "MonitoringNight", "S
           all(hd$status[hd$header %in% c("Longitude", "Serial", "aru.name")] == "optional"),
           any(grepl("auto.arbimon", hd$header)))
 e.dir <- file.path(tempdir(), "vetted_empty"); dir.create(e.dir, showWarnings = FALSE)
-stopifnot(any(grepl("^Input file headers", capture.output(batz.merge_vetted.acoustics(dir.load = e.dir)))))
+stopifnot(any(grepl("^Input file headers", capture.output(batz.merge_vetted.acoustics(dir.load = e.dir, save.auto = FALSE)))))
+
+## ---- 3. vetting summary and saving (2026-12-07, per Josh) ----------------------------
+## one row per $aru.name and $species; species from every ID column (blanks, NOISE, NoID left out);
+## $autoid.kp_count only with manid.kp = TRUE, $autoid.sb_count only with manid.sb = TRUE
+s.dir <- file.path(tempdir(), "vetted_summary"); unlink(s.dir, recursive = TRUE); dir.create(s.dir)
+write.csv(data.frame(Filename = sprintf("SUM-1_20260601_0%d0000_000.wav", 1:6), MonitoringNight = "6/1/2026",
+              `Species Manual ID` = c("Epfu", "Epfu", "", "Lano", "NoID", "Mylu"),
+              `WA|Kaleidoscope|Auto ID` = c("EPTFUS", "LASNOC", "EPTFUS", "LASNOC", "NOISE", "MYOLUC"),
+              SppAccp = c("Epfu", "Epfu", "Laci", "", "Epfu", ""),
+              Lat = "44.0 -68.0", check.names = FALSE), file.path(s.dir, "sum_vetted.csv"), row.names = FALSE)
+out.dir <- file.path(s.dir, "out")
+r3 <- batz.merge_vetted.acoustics(dir.load = s.dir, dir.save = out.dir, project.name = "Test Proj")
+sm <- r3$vetted.merged_summary
+print(sm)
+ok(identical(names(sm), c("aru.name", "species", "autoid.kp_count", "manid_count", "autoid.sb_count")), "summary columns, in order")
+ok(!any(tolower(sm$species) %in% c("noise", "noid", "")), "blanks, NOISE and NoID are not species")
+row <- function(sp) sm[sm$aru.name == "SUM-1" & sm$species == sp, ]
+ok(row("epfu")$autoid.kp_count == 2 && row("epfu")$manid_count == 2 && row("epfu")$autoid.sb_count == 3,
+   "epfu: 2 k-Pro, 2 manual, 3 SonoBat")
+ok(row("laci")$autoid.kp_count == 0 && row("laci")$manid_count == 0 && row("laci")$autoid.sb_count == 1,
+   "species found in one ID column only: 0 in the others")
+ok(identical(sm, r3$vetted.merged_summary) && exists("vetted.merged_summary"), "summary also assigned in the calling environment")
+f <- list.files(out.dir)
+ok(length(f) == 2 && any(grepl("^Test-Proj_vetted\\.merged_[0-9]{14}\\.csv$", f)) &&
+     any(grepl("^Test-Proj_vetted\\.merged_summary_[0-9]{14}\\.csv$", f)), "save.auto = TRUE: both CSVs saved in dir.save")
+## manid.kp / manid.sb = FALSE: no auto-ID counts for that program
+r4 <- batz.merge_vetted.acoustics(dir.load = s.dir, manid.kp = FALSE, manid.sb = FALSE, save.auto = FALSE)
+ok(identical(names(r4$vetted.merged_summary), c("aru.name", "species", "manid_count")), "manid.kp / manid.sb = FALSE: only $manid_count")
+## vetting.summary = FALSE: no summary; save.auto = FALSE: nothing saved
+o2 <- file.path(s.dir, "out2")
+r5 <- batz.merge_vetted.acoustics(dir.load = s.dir, vetting.summary = FALSE, save.auto = FALSE, dir.save = o2)
+ok(is.null(r5$vetted.merged_summary) && !dir.exists(o2), "vetting.summary = FALSE / save.auto = FALSE")
+## snake_case also applies to the summary
+r6 <- batz.merge_vetted.acoustics(dir.load = s.dir, snake_case = TRUE, save.auto = FALSE)
+ok("autoid_kp_count" %in% names(r6$vetted.merged_summary), "snake_case: $autoid_kp_count")
 
 cat("\nALL TESTS PASSED\n")

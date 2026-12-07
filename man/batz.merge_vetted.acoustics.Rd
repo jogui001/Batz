@@ -17,7 +17,11 @@ batz.merge_vetted.acoustics(
   strip.special = TRUE,
   regions = c("ALL", "NABAT"),
   autoid.header_in = c("autoid"),
-  autoid.header_out = c("auto.kp")
+  autoid.header_out = c("auto.kp"),
+  vetting.summary = TRUE,
+  dir.save = getwd(),
+  save.auto = TRUE,
+  project.name = ""
 )
 }
 \arguments{
@@ -85,32 +89,58 @@ stops). The program each \code{autoid.header_in} header comes from:
 vetting program and becomes its own output column with exactly that
 name (after \code{$autoid.sb}; \code{NA} for files without it), recoded
 like the other ID columns.}
+
+\item{vetting.summary}{Logical, default \code{TRUE}. Make
+\code{vetted.merged_summary}, one row per \code{$aru.name} and
+\code{$species} with the number of files per ID column (see Details);
+saved when \code{save.auto = TRUE}.}
+
+\item{dir.save}{Character, default \code{getwd()}. Folder the CSV files
+are saved in (created if needed).}
+
+\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
+\code{"print"}: nothing is saved; each output (table) is printed instead.
+\code{"generate <number>"} (e.g. \code{"generate 5"}): nothing is saved;
+up to \code{<number>} outputs are created as objects in the R global
+environment, each named after the file it would have been saved as,
+without the extension and the time stamp (e.g. \code{vetted.merged});
+\code{"generate"} alone creates every output.}
+
+\item{project.name}{Character, default \code{""}. First part of the file
+names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.csv}
+(blank: no prefix).}
 }
 \value{
-Invisibly, a named list with \code{vetted.merged} and, when
-\code{log.file = TRUE} and a file was skipped,
-\code{vetted.merged_log.file}. The same objects are also assigned in
-the calling environment.
-\describe{
-\item{vetted.merged}{Columns \code{$filename},
-\code{$date.monitoringnight}, \code{$aru.name}, \code{$aru.model},
-\code{$aru.serial}, \code{$lat},
-\code{$longitude}, \code{$manid}, \code{$autoid.kp},
-\code{$autoid.sb}, any extra auto-ID columns, \code{$date},
-\code{$time}, \code{$call.datetime}, then \code{$manid.kp} and
-\code{$manid.sb} if selected. An empty data frame if no file was
-merged.}
-\item{vetted.merged_log.file}{One row per skipped file:
-\code{$filepath}, \code{$reason}, \code{$headers.missing},
-\code{$aru.model} (\code{"SM4"}, \code{"SM5"} or \code{"SM4; SM5"}
-found in the file), \code{$strip.special} (\code{"FALSE"},
-\code{"TRUE NONE"}, or \code{"TRUE ; <header>; ..."} listing the
-headers where characters were changed), and
-\code{$accented.letters.header}, \code{$removed.symbols.header},
-\code{$accented.letters.data}, \code{$removed.symbols.data} (number
-of unique column names / data values with a character simplified or
-removed; \code{NA} when \code{strip.special = FALSE}).}
-}
+Invisibly, a named list with \code{vetted.merged},
+  \code{vetted.merged_summary} (when \code{vetting.summary = TRUE}) and,
+  when \code{log.file = TRUE} and a file was skipped,
+  \code{vetted.merged_log.file}. The same objects are also assigned in
+  the calling environment.
+  \describe{
+    \item{vetted.merged}{Columns \code{$filename},
+      \code{$date.monitoringnight}, \code{$aru.name}, \code{$aru.model},
+      \code{$aru.serial}, \code{$lat},
+      \code{$longitude}, \code{$manid}, \code{$autoid.kp},
+      \code{$autoid.sb}, any extra auto-ID columns, \code{$date},
+      \code{$time}, \code{$call.datetime}, then \code{$manid.kp} and
+      \code{$manid.sb} if selected. An empty data frame if no file was
+      merged.}
+    \item{vetted.merged_summary}{\code{$aru.name}, \code{$species},
+      \code{$autoid.kp_count} (if \code{manid.kp}), \code{$manid_count},
+      \code{$autoid.sb_count} (if \code{manid.sb}), then
+      \code{$<extra auto-ID column>_count}.}
+    \item{vetted.merged_log.file}{One row per skipped file:
+      \code{$filepath}, \code{$reason}, \code{$headers.missing},
+      \code{$aru.model} (\code{"SM4"}, \code{"SM5"} or \code{"SM4; SM5"}
+      found in the file), \code{$strip.special} (\code{"FALSE"},
+      \code{"TRUE NONE"}, or \code{"TRUE ; <header>; ..."} listing the
+      headers where characters were changed), and
+      \code{$accented.letters.header}, \code{$removed.symbols.header},
+      \code{$accented.letters.data}, \code{$removed.symbols.data} (number
+      of unique column names / data values with a character simplified or
+      removed; \code{NA} when \code{strip.special = FALSE}).}
+  }
 }
 \description{
 Searches a directory for vetted bat-call files exported from
@@ -119,6 +149,8 @@ columns into one data frame, splits coordinates, reads the ARU name, date
 and time from the wav file name, adds \code{$call.datetime}, recodes
 species IDs to one format and (optionally) fills blank manual IDs from
 the auto IDs. Noise/NoID rows are kept; filter them downstream if needed.
+Optionally makes a summary with one row per ARU and species, and saves
+the merged table and the summary as CSV files.
 }
 \details{
 \strong{Loading.} Files matching \code{load.pattern} (case-insensitive)
@@ -133,21 +165,21 @@ removed from column names and data. Headers are then standardized with
 \strong{Required columns} (after standardization; alternatives in
 brackets are used only when the standard column is missing):
 \itemize{
-\item \code{Filename} (\code{IN FILE}, \code{File Name}, \code{File}).
-\item \code{MonitoringNight} (\code{date.monitoringnight},
-\code{DATE-12}); renamed \code{$date.monitoringnight}. Its values are
-kept as they are (not converted to dates).
-\item \code{Species Manual ID}, or another header made only of the words
-Manual, Species, ID and Identification that ends in ID or
-Identification and contains Manual or Species (e.g. \code{Manual ID},
-\code{Species ID}). The first one found is used. A
-\code{$species.code} column is not read as the manual ID.
-\item \code{Lat} (\code{Latitude}). It normally holds
-\verb{"<lat> <lon>"}; if a separate \code{Longitude} (\code{Long},
-\code{Lon}) column exists, it is joined onto \code{Lat} first.
-\item At least one auto-ID column: k-Pro \code{WA|Kaleidoscope|Auto ID},
-SonoBat \code{SppAccp}, or a header named in \code{autoid.header_in}.
-A missing k-Pro or SonoBat column is filled with \code{NA}.
+  \item \code{Filename} (\code{IN FILE}, \code{File Name}, \code{File}).
+  \item \code{MonitoringNight} (\code{date.monitoringnight},
+    \code{DATE-12}); renamed \code{$date.monitoringnight}. Its values are
+    kept as they are (not converted to dates).
+  \item \code{Species Manual ID}, or another header made only of the words
+    Manual, Species, ID and Identification that ends in ID or
+    Identification and contains Manual or Species (e.g. \code{Manual ID},
+    \code{Species ID}). The first one found is used. A
+    \code{$species.code} column is not read as the manual ID.
+  \item \code{Lat} (\code{Latitude}). It normally holds
+    \verb{"<lat> <lon>"}; if a separate \code{Longitude} (\code{Long},
+    \code{Lon}) column exists, it is joined onto \code{Lat} first.
+  \item At least one auto-ID column: k-Pro \code{WA|Kaleidoscope|Auto ID},
+    SonoBat \code{SppAccp}, or a header named in \code{autoid.header_in}.
+    A missing k-Pro or SonoBat column is filled with \code{NA}.
 }
 Optional columns: \code{Longitude} (\code{Long}, \code{Lon}), \code{Serial} or \code{aru.serial} (becomes
 \code{$aru.serial}, else \code{NA}) and \code{aru.name} or \code{site}
@@ -163,37 +195,63 @@ missing headers in \code{$headers.missing}) or \code{"no records"}.
 
 \strong{Processing after merging.}
 \enumerate{
-\item If \code{duplicates.remove = TRUE}, exact duplicate rows are
-removed.
-\item \code{$lat} (\verb{"<lat> <lon>"}) is split into numeric
-\code{$lat} and \code{$longitude}.
-\item \code{$filename} is parsed as SM4
-\verb{<ARU>_<YYYYMMDD>_<HHMMSS>_...} or SM5
-\verb{<ARU>_<MIC>_<YYYYMMDD>_<HHMMSS>_...} into \code{$aru.name},
-\code{$date} (\code{"YYYYMMDD"} text), \code{$time} (\code{"HHMMSS"}
-text) and \code{$aru.model} (\code{"SM4"}, \code{"SM5"}, or \code{NA}
-if neither). A recorder from another maker with the same naming shows
-as \code{"SM4"}. If the file has an \code{aru.name} or \code{site}
-column and a serial column, and the first part of a row's wav name
-equals that row's serial number, \code{$aru.name} is taken from the
-\code{aru.name}/\code{site} column instead.
-\item Columns are renamed: Species Manual ID to \code{$manid} (the
-species the reviewer assigned to the file), k-Pro auto ID to
-\code{$autoid.kp}, SonoBat auto ID to \code{$autoid.sb}.
-\item \code{\link{batz.datawrangler_call.datetime}} combines
-\code{$date} and \code{$time} into \code{$call.datetime}.
-\item \code{$manid}, \code{$autoid.kp}, \code{$autoid.sb} and any extra
-auto-ID column are recoded with \code{\link{batz.batusa_recode.names}}
-(\code{batname.format.out = bat.names.out}, \code{regions =
+  \item If \code{duplicates.remove = TRUE}, exact duplicate rows are
+    removed.
+  \item \code{$lat} (\verb{"<lat> <lon>"}) is split into numeric
+    \code{$lat} and \code{$longitude}.
+  \item \code{$filename} is parsed as SM4
+    \verb{<ARU>_<YYYYMMDD>_<HHMMSS>_...} or SM5
+    \verb{<ARU>_<MIC>_<YYYYMMDD>_<HHMMSS>_...} into \code{$aru.name},
+    \code{$date} (\code{"YYYYMMDD"} text), \code{$time} (\code{"HHMMSS"}
+    text) and \code{$aru.model} (\code{"SM4"}, \code{"SM5"}, or \code{NA}
+    if neither). A recorder from another maker with the same naming shows
+    as \code{"SM4"}. If the file has an \code{aru.name} or \code{site}
+    column and a serial column, and the first part of a row's wav name
+    equals that row's serial number, \code{$aru.name} is taken from the
+    \code{aru.name}/\code{site} column instead.
+  \item Columns are renamed: Species Manual ID to \code{$manid} (the
+    species the reviewer assigned to the file), k-Pro auto ID to
+    \code{$autoid.kp}, SonoBat auto ID to \code{$autoid.sb}.
+  \item \code{\link{batz.datawrangler_call.datetime}} combines
+    \code{$date} and \code{$time} into \code{$call.datetime}.
+  \item \code{$manid}, \code{$autoid.kp}, \code{$autoid.sb} and any extra
+    auto-ID column are recoded with \code{\link{batz.batusa_recode.names}}
+    (\code{batname.format.out = bat.names.out}, \code{regions =
     regions}). Blank values, \code{"NOISE"} and \code{"NoID"} are not
-sent and stay as they are; other unmatched values are reported by
-that function.
-\item If \code{manid.kp = TRUE}, \code{$manid.kp} is a copy of
-\code{$manid} with blanks (\code{NA} or empty text) filled from
-\code{$autoid.kp}. \code{manid.sb} does the same from
-\code{$autoid.sb}. No \code{$manid.<other>} column is made for an
-extra auto-ID column.
+    sent and stay as they are; other unmatched values are reported by
+    that function.
+  \item If \code{manid.kp = TRUE}, \code{$manid.kp} is a copy of
+    \code{$manid} with blanks (\code{NA} or empty text) filled from
+    \code{$autoid.kp}. \code{manid.sb} does the same from
+    \code{$autoid.sb}. No \code{$manid.<other>} column is made for an
+    extra auto-ID column.
 }
+
+\strong{Vetting summary.} With \code{vetting.summary = TRUE},
+\code{vetted.merged_summary} has one row per unique \code{$aru.name} and
+\code{$species}. \code{$species} is every species found in any ID column
+(\code{$manid}, \code{$autoid.kp}, \code{$autoid.sb} and any extra auto-ID
+column), as recoded above; blanks, \code{"NOISE"} and \code{"NoID"} are not
+species and are not counted. Columns:
+\itemize{
+  \item \code{$aru.name}, \code{$species}.
+  \item \code{$autoid.kp_count}: number of files with that species in
+    \code{$autoid.kp} (only when \code{manid.kp = TRUE}).
+  \item \code{$manid_count}: number of files with that species in
+    \code{$manid}.
+  \item \code{$autoid.sb_count}: number of files with that species in
+    \code{$autoid.sb} (only when \code{manid.sb = TRUE}).
+  \item \code{$<extra auto-ID column>_count} for each extra auto-ID column
+    (\code{autoid.header_out}).
+}
+Rows are sorted by \code{$aru.name} then \code{$species}. Counts are taken
+after duplicate rows are removed (\code{duplicates.remove}).
+
+\strong{Saving.} With \code{save.auto = TRUE}, \code{vetted.merged} is
+saved as \verb{[<project.name>_]vetted.merged_<YYYYMMDDHHMMSS>.csv} and,
+with \code{vetting.summary = TRUE}, the summary as
+\verb{[<project.name>_]vetted.merged_summary_<YYYYMMDDHHMMSS>.csv}, both in
+\code{dir.save}. Nothing is saved when no file was merged (NOTE).
 
 \strong{Log.} With \code{log.file = TRUE}, \code{vetted.merged_log.file}
 lists the skipped files only. If nothing was skipped, no log is created
@@ -208,6 +266,11 @@ printed (or a "no files found" message). The log is kept in R only.
 batz.merge_vetted.acoustics(dir.load = "path/to/data", dir.sub = TRUE,
                             log.file = TRUE)
 head(vetted.merged)
+
+# merged table and the ARU x species summary saved in an output folder
+batz.merge_vetted.acoustics(dir.load = "path/to/data", dir.save = "path/to/out",
+                            project.name = "Bristol NH", vetting.summary = TRUE)
+head(vetted.merged_summary)
 
 # common names, snake_case headers, extra auto-ID column from another sheet
 res <- batz.merge_vetted.acoustics(bat.names.out = "common_name",

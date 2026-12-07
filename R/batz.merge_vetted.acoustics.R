@@ -6,6 +6,8 @@
 #' and time from the wav file name, adds \code{$call.datetime}, recodes
 #' species IDs to one format and (optionally) fills blank manual IDs from
 #' the auto IDs. Noise/NoID rows are kept; filter them downstream if needed.
+#' Optionally makes a summary with one row per ARU and species, and saves
+#' the merged table and the summary as CSV files.
 #'
 #' @details
 #' \strong{Loading.} Files matching \code{load.pattern} (case-insensitive)
@@ -82,6 +84,32 @@
 #'     extra auto-ID column.
 #' }
 #'
+#' \strong{Vetting summary.} With \code{vetting.summary = TRUE},
+#' \code{vetted.merged_summary} has one row per unique \code{$aru.name} and
+#' \code{$species}. \code{$species} is every species found in any ID column
+#' (\code{$manid}, \code{$autoid.kp}, \code{$autoid.sb} and any extra auto-ID
+#' column), as recoded above; blanks, \code{"NOISE"} and \code{"NoID"} are not
+#' species and are not counted. Columns:
+#' \itemize{
+#'   \item \code{$aru.name}, \code{$species}.
+#'   \item \code{$autoid.kp_count}: number of files with that species in
+#'     \code{$autoid.kp} (only when \code{manid.kp = TRUE}).
+#'   \item \code{$manid_count}: number of files with that species in
+#'     \code{$manid}.
+#'   \item \code{$autoid.sb_count}: number of files with that species in
+#'     \code{$autoid.sb} (only when \code{manid.sb = TRUE}).
+#'   \item \code{$<extra auto-ID column>_count} for each extra auto-ID column
+#'     (\code{autoid.header_out}).
+#' }
+#' Rows are sorted by \code{$aru.name} then \code{$species}. Counts are taken
+#' after duplicate rows are removed (\code{duplicates.remove}).
+#'
+#' \strong{Saving.} With \code{save.auto = TRUE}, \code{vetted.merged} is
+#' saved as \verb{[<project.name>_]vetted.merged_<YYYYMMDDHHMMSS>.csv} and,
+#' with \code{vetting.summary = TRUE}, the summary as
+#' \verb{[<project.name>_]vetted.merged_summary_<YYYYMMDDHHMMSS>.csv}, both in
+#' \code{dir.save}. Nothing is saved when no file was merged (NOTE).
+#'
 #' \strong{Log.} With \code{log.file = TRUE}, \code{vetted.merged_log.file}
 #' lists the skipped files only. If nothing was skipped, no log is created
 #' (a log left from an earlier call is removed) and
@@ -140,9 +168,27 @@
 #'   vetting program and becomes its own output column with exactly that
 #'   name (after \code{$autoid.sb}; \code{NA} for files without it), recoded
 #'   like the other ID columns.
+#' @param vetting.summary Logical, default \code{TRUE}. Make
+#'   \code{vetted.merged_summary}, one row per \code{$aru.name} and
+#'   \code{$species} with the number of files per ID column (see Details);
+#'   saved when \code{save.auto = TRUE}.
+#' @param dir.save Character, default \code{getwd()}. Folder the CSV files
+#'   are saved in (created if needed).
+#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
+#'   \code{"print"}: nothing is saved; each output (table) is printed instead.
+#'   \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing is saved;
+#'   up to \code{<number>} outputs are created as objects in the R global
+#'   environment, each named after the file it would have been saved as,
+#'   without the extension and the time stamp (e.g. \code{vetted.merged});
+#'   \code{"generate"} alone creates every output.
+#' @param project.name Character, default \code{""}. First part of the file
+#'   names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.csv}
+#'   (blank: no prefix).
 #'
-#' @return Invisibly, a named list with \code{vetted.merged} and, when
-#'   \code{log.file = TRUE} and a file was skipped,
+#' @return Invisibly, a named list with \code{vetted.merged},
+#'   \code{vetted.merged_summary} (when \code{vetting.summary = TRUE}) and,
+#'   when \code{log.file = TRUE} and a file was skipped,
 #'   \code{vetted.merged_log.file}. The same objects are also assigned in
 #'   the calling environment.
 #'   \describe{
@@ -154,6 +200,10 @@
 #'       \code{$time}, \code{$call.datetime}, then \code{$manid.kp} and
 #'       \code{$manid.sb} if selected. An empty data frame if no file was
 #'       merged.}
+#'     \item{vetted.merged_summary}{\code{$aru.name}, \code{$species},
+#'       \code{$autoid.kp_count} (if \code{manid.kp}), \code{$manid_count},
+#'       \code{$autoid.sb_count} (if \code{manid.sb}), then
+#'       \code{$<extra auto-ID column>_count}.}
 #'     \item{vetted.merged_log.file}{One row per skipped file:
 #'       \code{$filepath}, \code{$reason}, \code{$headers.missing},
 #'       \code{$aru.model} (\code{"SM4"}, \code{"SM5"} or \code{"SM4; SM5"}
@@ -173,6 +223,11 @@
 #' batz.merge_vetted.acoustics(dir.load = "path/to/data", dir.sub = TRUE,
 #'                             log.file = TRUE)
 #' head(vetted.merged)
+#'
+#' # merged table and the ARU x species summary saved in an output folder
+#' batz.merge_vetted.acoustics(dir.load = "path/to/data", dir.save = "path/to/out",
+#'                             project.name = "Bristol NH", vetting.summary = TRUE)
+#' head(vetted.merged_summary)
 #'
 #' # common names, snake_case headers, extra auto-ID column from another sheet
 #' res <- batz.merge_vetted.acoustics(bat.names.out = "common_name",
@@ -194,7 +249,13 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
                                                strip.special = TRUE,
                                                regions = c("ALL", "NABAT"),
                                                autoid.header_in = c("autoid"),
-                                               autoid.header_out = c("auto.kp")) {
+                                               autoid.header_out = c("auto.kp"),
+                                               vetting.summary = TRUE,
+                                               dir.save = getwd(),
+                                               save.auto = TRUE,
+                                               project.name = "") {
+  FN <- "batz.merge_vetted.acoustics"
+  sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "BOTH" / "print" / "generate <n>"
 
   ## 2026-10-23, per Josh: alternative auto-ID headers (non-BRI vetting
   ## sheets). autoid.header_in[i] is another name for autoid.header_out[i].
@@ -466,13 +527,61 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
 
   rownames(vetted.merged) <- NULL
 
+  ## vetting summary: one row per $aru.name and $species, with the number of
+  ## files of that species in each ID column (see @details)
+  vetted.merged_summary <- NULL
+  if (isTRUE(vetting.summary)) {
+    count.of <- c(if (isTRUE(manid.kp)) "autoid.kp", "manid", if (isTRUE(manid.sb)) "autoid.sb", extra.autoid)
+    id.cols <- c("manid", "autoid.kp", "autoid.sb", extra.autoid)
+    is.sp <- function(x) { x <- trimws(as.character(x)); !is.na(x) & nzchar(x) & !(tolower(x) %in% c("noise", "noid")) }
+    long <- do.call(rbind, lapply(intersect(id.cols, names(vetted.merged)), function(cl) {
+      keep <- is.sp(vetted.merged[[cl]])
+      data.frame(aru.name = vetted.merged$aru.name[keep], species = trimws(as.character(vetted.merged[[cl]][keep])),
+                 id.col = rep(cl, sum(keep)), stringsAsFactors = FALSE)
+    }))
+    if (is.null(long) || nrow(long) == 0) {
+      vetted.merged_summary <- data.frame(aru.name = character(0), species = character(0), stringsAsFactors = FALSE)
+      for (cl in count.of) vetted.merged_summary[[paste0(cl, "_count")]] <- integer(0)
+    } else {
+      combo <- unique(long[, c("aru.name", "species")])
+      combo <- combo[order(combo$aru.name, combo$species, na.last = TRUE), , drop = FALSE]
+      k.combo <- paste(combo$aru.name, combo$species, sep = "\r")
+      k.long  <- paste(long$aru.name, long$species, sep = "\r")
+      vetted.merged_summary <- combo
+      for (cl in count.of) {
+        n <- table(factor(k.long[long$id.col == cl], levels = k.combo))
+        vetted.merged_summary[[paste0(cl, "_count")]] <- as.integer(n[k.combo])
+      }
+      rownames(vetted.merged_summary) <- NULL
+    }
+  }
+
   ## snake_case output option (per Josh's request to audit and extend this
   ## package-wide, 2026-09-22) - applied last, only to this function's own
   ## invented output column names, mirroring batz.generate_plotframe.bat()'s
   ## established pattern. See @param snake_case.
-  if (snake_case) names(vetted.merged) <- snake.headers(names(vetted.merged))
+  if (snake_case) {
+    names(vetted.merged) <- snake.headers(names(vetted.merged))
+    if (!is.null(vetted.merged_summary)) names(vetted.merged_summary) <- snake.headers(names(vetted.merged_summary))
+  }
 
   result <- list(vetted.merged = vetted.merged)
+  if (!is.null(vetted.merged_summary)) result$vetted.merged_summary <- vetted.merged_summary
+
+  ## save: vetted.merged and the summary as CSV (save.auto)
+  if (nrow(vetted.merged) == 0) {
+    if (sv$save) cat("NOTE: ", FN, " - no file was merged: nothing saved.\n", sep = "")
+  } else {
+    if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
+    pj <- if (is.null(project.name) || !length(project.name) || is.na(project.name[1]) || !nzchar(trimws(project.name[1]))) "" else
+      paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(project.name[1]))), "_")
+    stamp <- format(Sys.time(), "%Y%m%d%H%M%S")
+    sv$out(vetted.merged, file.path(dir.save, paste0(pj, "vetted.merged_", stamp, ".csv")),
+           function(.f) utils::write.csv(vetted.merged, .f, row.names = FALSE))
+    if (!is.null(vetted.merged_summary))
+      sv$out(vetted.merged_summary, file.path(dir.save, paste0(pj, "vetted.merged_summary_", stamp, ".csv")),
+             function(.f) utils::write.csv(vetted.merged_summary, .f, row.names = FALSE))
+  }
 
   ## 2026-10-23, per Josh: when no file was skipped there is nothing to log,
   ## so no (empty) log is created - a one-line message is printed instead. A

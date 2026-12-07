@@ -1,33 +1,48 @@
 # =============================================================================
-# batz.generate_aru.appendix.dev.R  -  dev/test script (2026-10-27, per Josh; TEST 1f added 2026-10-28)
+# batz.generate_aru.appendix.dev.R  -  dev/test script
 # Keep this file OUTSIDE the package's R/ folder.
 #
-# Builds the stage-1 ARU site appendices from the Survey123 deployment /
-# quadrant / servicing export and checks the input-handling rules.
+# Builds the ARU site appendices from the Survey123 deployment / quadrant /
+# servicing export and checks the input-handling rules, the layout argument
+# and the pltop.generate_aru.appendix settings table.
 # Needs: officer, xml2, readxl (install.packages("officer") - readxl comes
-# with the tidyverse); magick for HEIC photos; ggplot2 etc. for Figures 4/5. PDF needs the doconv package (Word) or LibreOffice.
+# with the tidyverse); magick for HEIC photos; ggplot2 etc. for the plots.
+# PDF needs the doconv package (Word) or LibreOffice.
 # =============================================================================
 
 ## ---- paths: edit these ------------------------------------------------------
 dir.repo  <- "C:/Users/josh.guilbert/OneDrive - Biodiversity Research Institute/Documents/GitHub/Batz"
-file.data <- "FY26_SevenIslands_NABat_Aru_DeploymentService.xlsx"  # Survey123 export (renamed 2026-10-28 from ...DeploymentSurice.xlsx)
+file.data <- "FY26_SevenIslands_NABat_Aru_DeploymentService.xlsx"  # Survey123 export
 file.inventory <- "survey123 equipment database.xlsx"              # equipment list
 dir.photos <- "C:/Users/josh.guilbert/OneDrive - Biodiversity Research Institute/Documents/ActiveProjects/MAMM-Batz Package/3 All test data/NABAT Test Data/ARU Photos"
 file.sm4  <- "mergedsm4.csv"                                       # merged SM4 log
 dir.out   <- file.path(tempdir(), "aru.appendix.test")
 
 ## ---- load the functions from the repo (no install needed) ------------------
-## (all of R/ - Figures 4/5 use batz.plot.bullseye_clutter.mic(), batz.plot.heatmap_aru.time()
+## (all of R/ - the plots use batz.plot.bullseye_clutter.mic(), batz.plot.heatmap_aru.time()
 ##  and batz.generate_suntimes.arulist())
 for (f in list.files(file.path(dir.repo, "R"), pattern = "\\.R$", full.names = TRUE)) source(f)
 template <- file.path(dir.repo, "inst", "templates", "batz.aru.appendix.terrestrial.template.docx")
+## pltop = NULL: the built-in table (Batz_reference_db tab pltop.generate_aru.appendix, in R/sysdata.rda) -
+## reinstall Batz after batz.util_refdb.sync() so the installed package carries it
+pl <- NULL
+
+W <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+ok <- function(cond, msg) { if (!isTRUE(cond)) stop("FAILED: ", msg, call. = FALSE); cat("ok -", msg, "\n") }
+docx.of <- function(r, pattern = "") grep(paste0(pattern, ".*\\.docx$"), r$files, value = TRUE)[1]
+doc.text <- function(f) paste(officer::docx_summary(officer::read_docx(f))$text, collapse = " | ")
+fig.numbers <- function(f) {                        # SEQ Figure field results in a .docx
+  x <- xml2::read_xml(unz(f, "word/document.xml"))
+  it <- xml2::xml_find_all(x, "//w:instrText[contains(., 'SEQ Figure')]", ns = W)
+  vapply(it, function(i) xml2::xml_text(xml2::xml_find_first(xml2::xml_parent(i), "following::w:r[w:t][1]/w:t", ns = W)), "")
+}
 
 ## ---- TEST 1: full run, Word + PDF, collated + separate ----------------------
 r <- batz.generate_aru.appendix(
   data = file.data,
   client = "Wildlife Management Institute", client.contact = "Meghan Gilbart",
   project.name = "NA Bat", project.label = "Maine NABAT",
-  project.code = "MAMM-NG26-007", project.manager = "Joshua Guilbert",
+  project.code = "MAMM-NG26-007", project.manager = "Joshua Guilbert", pltop = pl,
   word = TRUE, pdf = TRUE, collate = TRUE, separate = TRUE,
   dir.save = dir.out, template = template)
 stopifnot(nrow(r$sites) == 19)                       # 19 deployed sites
@@ -39,7 +54,7 @@ print(t(se1))
 
 ## ---- TEST 1b: show.time = TRUE adds the time to every date --------------
 r1b <- batz.generate_aru.appendix(
-  data = file.data, project.name = "NA Bat", show.time = TRUE,
+  data = file.data, project.name = "NA Bat", show.time = TRUE, pltop = pl,
   collate = TRUE, separate = FALSE, dir.save = file.path(dir.out, "with.time"), template = template)
 stopifnot(r1b$sites$date.deployment[r1b$sites$aru.name == "5175-SE1"] == "7/19/2026 18:51",
           r$sites$date.deployment[r$sites$aru.name == "5175-SE1"] == "7/19/2026")
@@ -57,7 +72,7 @@ inv <- data.frame(`Serial Number` = c(dep[["Serial Number of Detector"]], dep[["
                   Make = "Wildlife Acoustics",
                   Model = c(rep("SM4BAT-FS", nrow(dep)), rep("SMM-U2", nrow(dep)), "SM4BAT-FS"),
                   `Equipment Type` = c(rep("ARU", nrow(dep)), rep("Microphone", nrow(dep)), "ARU"), check.names = FALSE)
-r1c <- batz.generate_aru.appendix(d, project.name = "NA Bat", collate = TRUE, separate = FALSE,
+r1c <- batz.generate_aru.appendix(d, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
                                   dir.save = file.path(dir.out, "inventory"), template = template,
                                   equipment.inventory = inv)
 print(r1c$serial.check)
@@ -66,7 +81,7 @@ stopifnot(any(grepl("S4U28628", r1c$serial.check$serial)),                 # ret
             "Wildlife Acoustics, SMM-U2, MU236535")                         # make/model filled from inventory
 
 ## ---- TEST 1d: the real equipment database ---------------------------------
-r1d <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE,
+r1d <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
                                   dir.save = file.path(dir.out, "inventory.real"), template = template,
                                   equipment.inventory = file.inventory)     # path or data frame
 print(r1d$serial.check)    # 55-SW1: deployment mic MU236246 is not in the database (MU236346 is)
@@ -78,23 +93,22 @@ stopifnot(se1d$power.make.model.serial == "Internal power, 4 x D Batteries",   #
 
 ## ---- TEST 1e: equipment not "Working" in the database is reported ----------
 d2 <- d; d2$deploy[["Serial Number of Detector"]][1] <- "S4U23362"            # Retired in the database
-r1e <- batz.generate_aru.appendix(d2, project.name = "NA Bat", collate = TRUE, separate = FALSE,
+r1e <- batz.generate_aru.appendix(d2, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
                                   dir.save = file.path(dir.out, "inventory.status"), template = template,
                                   equipment.inventory = file.inventory)
 stopifnot(any(grepl("status: Retired", r1e$serial.check$issue)))
 
-## ---- TEST 1f: new model (2026-10-28) - habitat table, photos, Fig 4 and 5 -
+## ---- TEST 1f: habitat table, photos, bullseye plot and SM4 heatmap ---------
 ## HEIC photos need install.packages("magick")
-plotopts.bull <- NULL                       # NULL = built-in settings (Batz_reference_db)
 r1f <- batz.generate_aru.appendix(file.data, client = "Wildlife Management Institute",
                                   client.contact = "Meghan Gilbart", project.name = "NA Bat",
                                   project.label = "Maine NABAT", project.code = "MAMM-NG26-007",
-                                  project.manager = "Joshua Guilbert", pdf = TRUE,
+                                  project.manager = "Joshua Guilbert", pdf = TRUE, pltop = pl,
                                   collate = TRUE, separate = FALSE,
                                   dir.save = file.path(dir.out, "new.model"), template = template,
                                   equipment.inventory = file.inventory,
                                   photo.dir = dir.photos, sm4.data = file.sm4,
-                                  plotopts.bullseye = plotopts.bull,
+                                  plotopts.bullseye = NULL,     # NULL = built-in settings
                                   plotopts.sm4heatmap = NULL)   # NULL = built-in settings
 ## species: each once, most often recorded first
 se1f <- r1f$sites[r1f$sites$aru.name == "5175-SE1", ]
@@ -102,11 +116,12 @@ hab.se1 <- r1f$habitat[r1f$habitat$aru.name == "5175-SE1", ]
 print(t(hab.se1))
 sp <- strsplit(hab.se1$tree.species.all[1], ", ")[[1]]
 stopifnot(!any(duplicated(tolower(sp))))
-## 2026-10-28: dominant, then all species, then quadrant species by
-## frequency; "Balsalm Fir" (form, once) is shown as "Balsam Fir" (quadrants, twice)
-stopifnot(r1f$habitat$tree.species.all[r1f$habitat$aru.name == "105059-SE3"][1] ==
-            "Balsam Fir, White Pine, Spruce, Birch",
-          r1f$sites$site.water.distance[r1f$sites$aru.name == "105059-SE3"] == "1 m",
+## dominant, then all species, then quadrant species by frequency; "Balsalm
+## Fir" (form, once) is shown as "Balsam Fir" (quadrants, twice). The water and
+## clutter distances are in the Habitat Assessment table ($habitat).
+h3 <- r1f$habitat[r1f$habitat$aru.name == "105059-SE3", ][1, ]
+stopifnot(h3$tree.species.all == "Balsam Fir, White Pine, Spruce, Birch",
+          h3$water.resources_distance == "1 m",
           r1f$sites$microphone.height[r1f$sites$aru.name == "105059-SE3"] == "4 m",
           r1f$sites$date.recovery_planned[r1f$sites$aru.name == "105059-NW3"] == "8/5/2026",   # 7/8 + 28 days
           r1f$sites$survey.schedule[r1f$sites$aru.name == "105059-SE3"] ==
@@ -114,16 +129,16 @@ stopifnot(r1f$habitat$tree.species.all[r1f$habitat$aru.name == "105059-SE3"][1] 
 ## photos: 5175-SE1 has all six views; 107802-NW1 matched by its folder name;
 ## 55-NW1 uses the Original (not "New") photos
 stopifnot(se1f$photo.north == "", r1f$sites$photo.west[r1f$sites$aru.name == "107802-NW1"] == "")
-## Fig 5: mergedsm4 names 5157-NW1/5157-SE1 (5175?), so 5175-SE1 has no log
+## SM4 heatmap: mergedsm4 names 5157-NW1/5157-SE1 (5175?), so 5175-SE1 has no log
 stopifnot(se1f$figure.sm4 == "No SM4 log data for this site",
           r1f$sites$figure.sm4[r1f$sites$aru.name == "5175-SW3"] == "")
 
-## ---- TEST 1g: spelling corrections (2026-10-28) - a deployment form that
-## already uses the OLD Batz header spellings still fills the report
+## ---- TEST 1g: a deployment form that already uses the OLD Batz header
+## spellings still fills the report
 d3 <- d
 names(d3$deploy)[names(d3$deploy) == "Understory Clutter"] <- "vegetation.understroy_clutter"
 names(d3$deploy)[names(d3$deploy) == "Horizontal Microphone Orientation"] <- "microphone.orientation_horizonal"
-r1g <- batz.generate_aru.appendix(d3, project.name = "NA Bat", collate = TRUE, separate = FALSE,
+r1g <- batz.generate_aru.appendix(d3, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
                                   dir.save = file.path(dir.out, "old.spelling"), template = template)
 stopifnot("vegetation.understory_clutter" %in% names(r1g$aru.habitat),
           "microphone.orientation_horizontal" %in% names(r1g$aru.habitat),
@@ -133,96 +148,145 @@ stopifnot("vegetation.understory_clutter" %in% names(r1g$aru.habitat),
 
 ## ---- TEST 2: a missing tab - asks Y/N (or set continue.missing) ------------
 dep <- as.data.frame(readxl::read_excel(file.data, "deploy", .name_repair = "minimal"), check.names = FALSE)
-r2 <- batz.generate_aru.appendix(list(deploy = dep), project.name = "NA Bat", template = template,
+r2 <- batz.generate_aru.appendix(list(deploy = dep), project.name = "NA Bat", template = template, pltop = pl,
                                  dir.save = dir.out, continue.missing = TRUE, separate = FALSE)
 
 ## ---- TEST 3: no required tab - stops ----------------------------------------
-try(batz.generate_aru.appendix(list(photos = data.frame(a = 1)), template = template))
+try(batz.generate_aru.appendix(list(photos = data.frame(a = 1)), template = template, pltop = pl))
 
 ## ---- TEST 4: word and pdf both FALSE - stops -------------------------------
-try(batz.generate_aru.appendix(file.data, word = FALSE, pdf = FALSE, template = template))
+try(batz.generate_aru.appendix(file.data, word = FALSE, pdf = FALSE, template = template, pltop = pl))
 
 list.files(dir.out)
 
-## ---- TEST 5 (2026-11-09): data = the list returned by batz.merge_sitevisit.acoustics()
+## ---- TEST 5: data = the list returned by batz.merge_sitevisit.acoustics()
 ## ($headers.db is a list of tables, $file a character vector - only the data-frame
 ## elements are read as tabs), and sm4.data = the plot frame from batz.generate_plotframe.sm4()
 d5 <- c(d, list(headers.db = list(a = data.frame(x = 1:3), b = data.frame(y = 1:5)), file = c(x = "a.xlsx")))
-r5 <- batz.generate_aru.appendix(d5, project.name = "NA Bat", collate = TRUE, separate = FALSE,
+r5 <- batz.generate_aru.appendix(d5, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
                                  dir.save = file.path(dir.out, "sitevisit.list"), template = template)
 stopifnot(nrow(r5$sites) > 0)
 ## sm4.data as a plot frame: $mins.oper used as it is (prints "sm4.data: plot frame ...")
 # plfr.sm4 <- batz.generate_plotframe.sm4(sm4.logs, dir.save = NULL)
 # r5b <- batz.generate_aru.appendix(d5, project.name = "NA Bat", sm4.data = plfr.sm4, template = template,
-#                                   dir.save = file.path(dir.out, "plotframe"), separate = FALSE)
+#                                   pltop = pl, dir.save = file.path(dir.out, "plotframe"), separate = FALSE)
 
-## ---- TEST 6 (2026-11-13): new template (Bristol model), Word captions, service.events, text.* ----
-## Figures: 1 SM4 heatmap, 2 bullseye, 3 cardinal photos, 4 setup/microphone; numbered
-## through the file (collated: site 2 starts at Figure 5). One report per service.events option.
-fig.numbers <- function(f) {                        # SEQ Figure field results in a .docx
-  x <- xml2::read_xml(unz(f, "word/document.xml"))
-  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
-  it <- xml2::xml_find_all(x, "//w:instrText[contains(., 'SEQ Figure')]", ns = ns)
-  vapply(it, function(i) xml2::xml_text(xml2::xml_find_first(xml2::xml_parent(i), "following::w:r[w:t][1]/w:t", ns = ns)), "")
-}
+## ---- TEST 6: service.events, figure numbers, text settings ------------------
+## default layout: 5 figures per site (1 SM4 heatmap, 2 bullseye, 3 setup/microphone,
+## 4 North/East, 5 South/West), numbered through the collated file
 r6 <- list()
 for (se in c("TRUE", "FALSE", "optional", "note")) {
   r6[[se]] <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE,
-                                         photo.dir = dir.photos, equipment.inventory = file.inventory,
+                                         photo.dir = dir.photos, equipment.inventory = file.inventory, pltop = pl,
                                          dir.save = file.path(dir.out, paste0("service.events_", se)),
-                                         service.events = se)
-  docx <- grep("\\.docx$", r6[[se]]$files, value = TRUE)
-  stopifnot(identical(fig.numbers(docx), as.character(seq_len(4 * nrow(r6[[se]]$sites)))))
+                                         template = template, service.events = se)
+  ok(identical(fig.numbers(docx.of(r6[[se]])), as.character(seq_len(5 * nrow(r6[[se]]$sites)))),
+     paste0("service.events = ", se, ": figures 1-", 5 * nrow(r6[[se]]$sites), " through the file"))
 }
-txt <- function(se) paste(officer::docx_summary(officer::read_docx(grep("\\.docx$", r6[[se]]$files, value = TRUE)))$text, collapse = " ")
+txt <- function(se) doc.text(docx.of(r6[[se]]))
 n.serv <- sum(r6[["TRUE"]]$sites$dates.service != "None")         # ARUs with a servicing event
-stopifnot(!grepl("Detector Servicing Events", txt("FALSE")),
-          lengths(regmatches(txt("optional"), gregexpr("Detector Servicing Events", txt("optional")))) == n.serv,
-          lengths(regmatches(txt("note"), gregexpr("No servicing events occurred for this ARU", txt("note")))) ==
-            nrow(r6[["note"]]$sites) - n.serv)
-cat("service.events: TRUE / FALSE / optional / note - passed;", n.serv, "ARU(s) with servicing events\n")
-## text settings: values 11 pt Calibri italic, labels 9 pt (headings 11 pt) Arial bold, captions 9 pt
-r7 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE,
-                                 dir.save = file.path(dir.out, "text.settings"),
+ok(!grepl("Servicing Events", txt("FALSE")) && !grepl("Servicing Dates", txt("FALSE")), "FALSE: section and Servicing Dates row left out")
+ok(lengths(regmatches(txt("optional"), gregexpr("Servicing Events", txt("optional")))) == n.serv, "optional: only ARUs with a visit")
+ok(lengths(regmatches(txt("note"), gregexpr("No servicing events occurred for this ARU", txt("note")))) ==
+     nrow(r6[["note"]]$sites) - n.serv, "note: the note for ARUs without a visit")
+## text settings: arguments are used before pltop - values 11 pt Calibri italic,
+## labels 9 pt, captions 9 pt; headings from pltop table.title.* (12 pt Arial bold)
+r7 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                 dir.save = file.path(dir.out, "text.settings"), template = template,
                                  text.size_data = 11, text.font_data = "Calibri", text.format_data = "italic",
                                  text.size_labels = 9, text.size_captions = 9)
-sx <- xml2::read_xml(unz(grep("\\.docx$", r7$files, value = TRUE), "word/styles.xml"))
-sty <- function(id, el) xml2::xml_attr(xml2::xml_find_first(sx, sprintf("//w:style[@w:styleId='%s']/w:rPr/w:%s", id, el),
-                                                          ns = c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")), "val")
-stopifnot(sty("BatzData", "sz") == "22", sty("BatzLabel", "sz") == "18", sty("BatzHeading", "sz") == "22",
-          sty("Caption", "sz") == "18", is.na(sty("BatzData", "i")))   # <w:i/> = italic on
-try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", text.format_data = "heavy"))   # stops: unknown format
-try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", service.events = "maybe"))     # stops
+sx <- xml2::read_xml(unz(docx.of(r7), "word/styles.xml"))
+sty <- function(id, el) xml2::xml_attr(xml2::xml_find_first(sx, sprintf("//w:style[@w:styleId='%s']/w:rPr/w:%s", id, el), ns = W), "val")
+ok(sty("BatzData", "sz") == "22" && sty("BatzLabel", "sz") == "18" && sty("BatzHeading", "sz") == "24" &&
+     sty("Caption", "sz") == "18" && is.na(sty("BatzData", "i")), "text.* arguments over pltop; headings from table.title.*")   # <w:i/> = italic on
+try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", pltop = pl, text.format_data = "heavy"))   # stops: unknown format
+try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", pltop = pl, service.events = "maybe"))     # stops
 
-## ---- TEST 7 (2026-11-13): photos (black border, at most 3.1 x 4 in, centred), photo.labels,
+## ---- TEST 7: photos (black border, at most 3.1 x 4 in, centred), photo.labels,
 ## survey schedule from aru.scheduals $recording.label --------------------------------------
-r8 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE,
-                                 photo.dir = dir.photos, dir.save = file.path(dir.out, "photo.labels"))
-x8 <- xml2::read_xml(unz(grep("\\.docx$", r8$files, value = TRUE), "word/document.xml"))
+r8 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                 photo.dir = dir.photos, dir.save = file.path(dir.out, "photo.labels"), template = template)
+x8 <- xml2::read_xml(unz(docx.of(r8), "word/document.xml"))
 ext <- xml2::xml_find_all(x8, "//*[local-name()='inline']/*[local-name()='extent']")
 w.in <- as.numeric(xml2::xml_attr(ext, "cx")) / 914400; h.in <- as.numeric(xml2::xml_attr(ext, "cy")) / 914400
 stopifnot(length(xml2::xml_find_all(x8, "//*[local-name()='pic']//*[local-name()='ln']")) > 0)   # photo borders
 print(summary(data.frame(w.in, h.in)))                 # photos at most 3.1 x 4 in (figures 6.5 wide)
 print(unique(r8$sites$survey.schedule))                # recording.label from aru.scheduals
 ## photo.labels = FALSE: no label drawn on the photos
-r9 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE,
-                                 photo.dir = dir.photos, photo.labels = FALSE, dir.save = file.path(dir.out, "no.labels"))
+r9 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                 photo.dir = dir.photos, photo.labels = FALSE, dir.save = file.path(dir.out, "no.labels"),
+                                 template = template)
 
-## ---- TEST 8 (2026-11-13): built-in equipment inventory (Batz_reference_db tab DB_equipment.inventory) ----
+## ---- TEST 8: built-in equipment inventory (Batz_reference_db tab DB_equipment.inventory) ----
 inv.db <- Batz:::batz.db("equipment.inventory"); stopifnot(nrow(inv.db) > 200)
-r10 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE,
-                                  dir.save = file.path(dir.out, "inventory.default"))      # NOTE: built-in inventory used
-r11 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE,
-                                  equipment.inventory = FALSE, dir.save = file.path(dir.out, "inventory.none"))
+r10 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                  dir.save = file.path(dir.out, "inventory.default"), template = template)   # NOTE: built-in inventory used
+r11 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                  equipment.inventory = FALSE, dir.save = file.path(dir.out, "inventory.none"), template = template)
 cat("serial checks - built-in inventory:", nrow(r10$serial.check), " no inventory:", nrow(r11$serial.check), "\n")
-## Figure 1: legend on one line (Dawn / Dusk / Midnight, then the colour bar with its title on the right);
-## the y axis starts 30 min before the even hour of the first recorded interval
-
 
 ## ---- photo.height (largest photo height, inches; default 4) -----------------
-ok2 <- function(cond, msg) { if (!isTRUE(cond)) stop("FAILED: ", msg, call. = FALSE); cat("ok -", msg, "\n") }
-ok2(identical(formals(batz.generate_aru.appendix)$photo.height, 4), "photo.height default 4")
-e <- try(batz.generate_aru.appendix(data.frame(), photo.height = -1), silent = TRUE)
-ok2(inherits(e, "try-error") && grepl("photo.height", e), "photo.height must be one number > 0")
-## with your real data (as in the tests above), e.g. photos at most 3.1 x 3 in:
-# batz.generate_aru.appendix(<data>, photo.width = 3.1, photo.height = 3, dir.save = dir.out)
+ok(identical(formals(batz.generate_aru.appendix)$photo.height, 4), "photo.height default 4")
+e <- try(batz.generate_aru.appendix(data.frame(), photo.height = -1, pltop = pl), silent = TRUE)
+ok(inherits(e, "try-error") && grepl("photo.height", e), "photo.height must be one number > 0")
+
+## ---- TEST 9: layout - order, page breaks, only the blocks named -------------
+## the default layout: header, project info, detector info | Servicing Events, recovery |
+## heatmap, bullseye | ARU Photos: setup, North/East | South/West, Habitat Assessment
+r12 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                  photo.dir = dir.photos, sm4.data = file.sm4, template = template,
+                                  dir.save = file.path(dir.out, "layout.default"))
+ok(identical(r12$layout, c("project.info", "detector.info", "break", "servicing.events", "recovery.date", "break",
+                           "heatmap", "bullseye", "break", "photo.setup", "photo.northeast", "break",
+                           "photo.southwest", "habitat.assessment")), "layout = NULL uses the default order")
+## own order, "/n" as a break, tables only: no plots or photos made, no figures
+r13 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                  photo.dir = dir.photos, sm4.data = file.sm4, template = template,
+                                  layout = c("Habitat Assessment", "/n", "recovery date", "project info"),
+                                  dir.save = file.path(dir.out, "layout.tables"))
+t13 <- doc.text(docx.of(r13))
+ok(length(fig.numbers(docx.of(r13))) == 0 && !grepl("Detector Info|ARU Photos|Servicing Events", t13),
+   "only the blocks named in layout are written")
+ok(regexpr("Assessment date", t13) < regexpr("Recovery Date", t13) &&
+     regexpr("Recovery Date", t13) < regexpr("Name of Permitted", t13), "blocks in layout order")
+ok(all(r13$sites$figure.sm4 == "Not in layout") && all(r13$sites$photo.north == "Not in layout"),
+   "plots and photos not made when not in layout")
+## two tables never join (Habitat Assessment then recovery, no break)
+r14 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl,
+                                  template = template, layout = c("Habitat Assessment", "recovery date"),
+                                  dir.save = file.path(dir.out, "layout.join"))
+x14 <- xml2::read_xml(unz(docx.of(r14), "word/document.xml"))
+ok(length(xml2::xml_find_all(x14, "//w:body/w:tbl[following-sibling::*[1][self::w:tbl]]", ns = W)) == 0, "no two tables touch")
+## figures only, photos before plots: the figure numbers follow layout
+r15 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = FALSE, separate = TRUE, pltop = pl,
+                                  photo.dir = dir.photos, sm4.data = file.sm4, template = template,
+                                  layout = c("photo.southwest", "break", "bullseye_clutter.mic"),
+                                  dir.save = file.path(dir.out, "layout.figures"))
+f15 <- docx.of(r15, "_5175-SW3_")
+t15 <- doc.text(f15)
+ok(identical(fig.numbers(f15), c("1", "2")) && regexpr("ARU Photos", t15) < regexpr("view for South", t15) &&
+     regexpr("view for South", t15) < regexpr("Microphone height and orientation", t15),
+   "photo.southwest is Figure 1 with the ARU Photos heading, bullseye Figure 2")
+## an unknown item stops
+e <- try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", pltop = pl, template = template,
+                                    layout = c("project info", "photo.northwest")), silent = TRUE)
+ok(inherits(e, "try-error") && grepl('unknown layout item "photo.northwest"', e), "unknown layout item stops")
+
+## ---- TEST 10: pltop - captions, footnotes, override.value ------------------
+pl.df <- Batz:::batz.db("plotopts.batz.generate_aru.appendix")    # the built-in table, edited below
+pl.df$override.value[pl.df$parameter == "photo.northeast"] <- "<ARU.LABEL> North (left) and East (right), deployed <$date.deployment>"
+pl.df$override.value[pl.df$parameter == "personal"] <- "JMG, Josh Guilbert; BRF, Bri Frankina"
+r16 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = pl.df,
+                                  photo.dir = dir.photos, template = template, dir.save = file.path(dir.out, "pltop"))
+s16 <- r16$sites[r16$sites$aru.name == "5175-SE1", ]
+ok(s16$caption.photo.northeast == paste0(s16$aru.label, " North (left) and East (right), deployed ", s16$date.deployment),
+   "caption from override.value, <ARU.LABEL> and <$date.deployment> filled")
+ok(grepl(s16$aru.label, s16$caption.heatmap, fixed = TRUE) && !grepl("<", s16$caption.heatmap),
+   "heatmap caption: <ARU.LABEL>, <$date.deployment>, <$date.recovery> filled")
+fx <- xml2::xml_text(xml2::read_xml(unz(docx.of(r16), "word/footnotes.xml")))
+ok(grepl("JMG, Josh Guilbert; BRF, Bri Frankina", fx) && grepl("SD cards formatted", fx), "footnote text from pltop")
+## pltop as a file: the .csv / .xlsx written from the table (e.g. a project copy)
+f.pl <- file.path(dir.out, "pltop.generate_aru.appendix.csv"); utils::write.csv(pl.df, f.pl, row.names = FALSE)
+r17 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, pltop = f.pl,
+                                  photo.dir = dir.photos, template = template, dir.save = file.path(dir.out, "pltop.csv"))
+ok(identical(r17$sites$caption.photo.northeast, r16$sites$caption.photo.northeast), "pltop from a .csv path")

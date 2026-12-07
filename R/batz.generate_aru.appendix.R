@@ -2,11 +2,12 @@
 #'
 #' Reads the Survey123 deployment (habitat), quadrant and servicing forms of
 #' a project and writes one standard site report ("appendix") per ARU site
-#' from a Word template: project and detector information, servicing
-#' events, recovery, the SM4 recording heatmap (Figure 1), the
-#' canopy/understory bullseye plot (Figure 2), ARU photos (Figures 3 and 4)
-#' and the habitat assessment. Reports can be collated into one file and/or written one per
-#' site, as Word and/or PDF.
+#' from a Word template. Every report starts with the BRI header and the
+#' project client information; \code{layout} then sets which tables, plots
+#' and photos follow, in what order, and where pages break. Captions, table
+#' text settings and footnotes come from the \code{pltop} settings table.
+#' Reports can be collated into one file and/or written one per site, as
+#' Word and/or PDF.
 #'
 #' @param data The Survey123 export workbook (\code{.xlsx}, one tab per
 #'   form), a named list of data frames (one per form; other list elements,
@@ -29,6 +30,36 @@
 #' @param project.label,project.code,project.manager Character, default
 #'   \code{""}. Report header values, used only when the data has no
 #'   non-blank column of that name.
+#' @param layout Character vector, default \code{NULL}. The order of the
+#'   tables, plots and photos after the BRI header and project client
+#'   information (always first). Items (case, spaces and punctuation
+#'   ignored):
+#'   \code{"project info"}, \code{"detector info"},
+#'   \code{"Servicing Events"}, \code{"recovery date"},
+#'   \code{"heatmap_aru.time"} (also the old name \code{"plotsm4_heatmap"}),
+#'   \code{"bullseye_clutter.mic"} (also the old name
+#'   \code{"plotcover_bullseye"}),
+#'   \code{"photo setup"}, \code{"photo.northeast"},
+#'   \code{"photo.southwest"}, \code{"Habitat Assessment"}; \code{"break"}
+#'   or \code{"/n"} forces a page break. A table, plot or photo not named in
+#'   \code{layout} is not made. \code{NULL} or blank uses
+#'   \code{c("project info", "detector info", "break", "Servicing Events",
+#'   "recovery date", "break", "heatmap_aru.time", "bullseye_clutter.mic",
+#'   "break", "photo setup", "photo.northeast", "break", "photo.southwest",
+#'   "Habitat Assessment")}. An unknown item stops the function.
+#' @param pltop Data frame, or the path to its \code{.csv} or \code{.xlsx},
+#'   default \code{NULL}: the built-in settings carried by the package from
+#'   Batz_reference_db, tab \code{pltop.generate_aru.appendix}. Columns
+#'   \code{category}, \code{parameter}, \code{default.value},
+#'   \code{override.value} (used instead of \code{default.value} when not
+#'   blank) and \code{notes}. Parameters (case, spaces and punctuation
+#'   ignored): the figure captions \code{heatmap_aru.time},
+#'   \code{bullseye_clutter.mic}, \code{photo setup}, \code{photo.northeast},
+#'   \code{photo.southwest}; the text settings
+#'   \code{table.<title|header|data|caption>.<font|size|face>}; the footnote
+#'   text \code{status check timing}, \code{status.check.hardware} and
+#'   \code{personal}. For an \code{.xlsx}, the tab named
+#'   \code{pltop.generate_aru.appendix} is read, else the first tab.
 #' @param word Logical, default \code{TRUE}. Write Word (\code{.docx}) files.
 #' @param pdf Logical, default \code{FALSE}. Write PDF files (converted from
 #'   the Word file, see Details). At least one of \code{word}/\code{pdf}
@@ -52,7 +83,8 @@
 #'   creates every output.
 #' @param time.zone Character, default \code{"America/New_York"}. Survey123
 #'   date-times (stored in UTC) are shown in this time zone; also used for
-#'   the dawn/dusk times of Figure 5. \code{"UTC"} shows them as stored.
+#'   the dawn/dusk times of the SM4 heatmap. \code{"UTC"} shows them as
+#'   stored.
 #' @param continue.missing Logical or \code{NULL} (default). What to do when
 #'   one or two of the three forms are missing: \code{NULL} asks (Y/N) in an
 #'   interactive session and stops otherwise; \code{TRUE} continues;
@@ -80,7 +112,7 @@
 #'   Details. \code{NULL} (and \code{data} not a folder with photos): the
 #'   photo cells read \code{"No photo folder given (photo.dir)"}.
 #' @param sm4.data Data frame, or the path to its \code{.csv}, default
-#'   \code{NULL}. Used for Figure 5. Either the plot frame from
+#'   \code{NULL}. Used for the SM4 heatmap. Either the plot frame from
 #'   \code{\link{batz.generate_plotframe.sm4}} (has \code{$mins.oper} and
 #'   \code{$mins2.noon.mon}: used as it is, so its scheduled intervals with
 #'   no checks show as 0), or a merged SM4 log (e.g. from
@@ -105,43 +137,43 @@
 #'   shown \code{photo.height} tall, keeping its shape (so narrower).
 #' @param photo.labels Logical, default \code{TRUE}. Writes the view in the
 #'   bottom right corner of each photo, on a small white box so it can be
-#'   read on light backgrounds: "North", "East", "South", "West" (Figure 3),
-#'   "Setup", "Microphone View" (Figure 4). The label uses the caption text
-#'   settings (\code{text.size_captions}, \code{text.font_captions},
-#'   \code{text.format_captions}) at the size the photo is shown.
-#' @param service.events Default \code{"TRUE"}. The Detector Servicing
-#'   Events section: \code{"TRUE"} (or \code{TRUE}) always shown (a
-#'   \code{"None"} row when there were no visits); \code{"FALSE"} (or
-#'   \code{FALSE}) left out of every report, with the Servicing Dates row of
-#'   Project Information; \code{"optional"} shown only for an ARU that had a
-#'   servicing event, else left out as with \code{"FALSE"}; \code{"note"}
-#'   shown for an ARU that had a servicing event, else the table is replaced
-#'   by the note "No servicing events occurred for this ARU within the
-#'   study period". A servicing event is a service-form visit that is not
-#'   the retrieval.
+#'   read on light backgrounds: "Setup", "Microphone View", "North", "East",
+#'   "South", "West". The label uses the caption text settings at the size
+#'   the photo is shown.
+#' @param service.events Default \code{"TRUE"}. The Servicing Events
+#'   section (when in \code{layout}): \code{"TRUE"} (or \code{TRUE}) always
+#'   shown (a \code{"None"} row when there were no visits); \code{"FALSE"}
+#'   (or \code{FALSE}) left out of every report, with the Servicing Dates row
+#'   of Project Information; \code{"optional"} shown only for an ARU that had
+#'   a servicing event, else left out as with \code{"FALSE"};
+#'   \code{"note"} shown for an ARU that had a servicing event, else the
+#'   table is replaced by the note "No servicing events occurred for this ARU
+#'   within the study period". A servicing event is a service-form visit
+#'   that is not the retrieval.
 #' @param text.size_data,text.font_data,text.format_data Report values
-#'   (table values, the servicing note): size in pt (default \code{10}),
-#'   font (default \code{"Arial"}) and format (default \code{""}).
+#'   (table values, the servicing note): size in pt, font and format.
+#'   Default \code{NULL}: \code{table.data.size}, \code{table.data.font},
+#'   \code{table.data.face} of \code{pltop}.
 #' @param text.size_labels,text.font_labels,text.format_labels Table labels
-#'   (left column, servicing table header): default \code{10},
-#'   \code{"Arial"}, \code{"bold"}. The section headings ("Project
-#'   Information", "Detector Deployment Information", "Detector Servicing
-#'   Events", "Detector Recovery Information", "ARU Photos", "Habitat
-#'   Assessment") use \code{text.size_labels} + 2 with the same font and
-#'   format.
+#'   (left column, servicing table header). Default \code{NULL}:
+#'   \code{table.header.*} of \code{pltop}. The section headings ("Project
+#'   Information", "Detector Info:", "Servicing Events", "ARU Photos",
+#'   "Habitat Assessment:") use \code{table.title.*} of \code{pltop}.
 #' @param text.size_captions,text.font_captions,text.format_captions Figure
-#'   captions: default \code{10}, \code{"Arial"}, \code{""}.
-#'   Formats: \code{""} (plain), \code{"bold"}, \code{"italic"},
+#'   captions. Default \code{NULL}: \code{table.caption.*} of \code{pltop}.
+#'   Formats: \code{""} or \code{"plain"}, \code{"bold"}, \code{"italic"},
 #'   \code{"underline"} or a combination, e.g. \code{"bold.italic"} or
-#'   \code{"bold;underline"}. The text settings work through the template's
+#'   \code{"bold;underline"}. A value given here is used before the
+#'   \code{pltop} value. The text settings work through the template's
 #'   paragraph styles Batz Heading, Batz Label, Batz Data and Caption; a
 #'   template without them keeps its own formatting (NOTE).
 #'
 #' @return Invisibly, a list:
 #' \describe{
 #'   \item{\code{$sites}}{One row per site with every value written into
-#'     the report (photo/figure fields hold the message shown when there is
-#'     no image, else \code{""}).}
+#'     the report, including the filled captions (\code{$caption.*}; photo
+#'     and figure fields hold the message shown when there is no image, else
+#'     \code{""}).}
 #'   \item{\code{$habitat}}{One row per Habitat Assessment table:
 #'     \code{$aru.name} and every value written into it.}
 #'   \item{\code{$files}}{Paths of the files written.}
@@ -151,6 +183,11 @@
 #'   \item{\code{$aru.habitat}, \code{$aru.quad}, \code{$aru.service}}{The
 #'     three forms with Batz headers, after the \code{project.name} subset
 #'     (\code{NULL} for a missing form).}
+#'   \item{\code{$layout}}{The layout used, as block names
+#'     (\code{project.info}, \code{detector.info}, \code{servicing.events},
+#'     \code{recovery.date}, \code{heatmap}, \code{bullseye},
+#'     \code{photo.setup}, \code{photo.northeast}, \code{photo.southwest},
+#'     \code{habitat.assessment}, \code{break}).}
 #' }
 #'
 #' @details
@@ -185,8 +222,9 @@
 #'     sites with no deployment are named in a NOTE and not reported. With
 #'     several deployment records for a site, the earliest is used for the
 #'     site values (NOTE), and each gets its own Habitat Assessment table.
-#'   \item Photos and figures are prepared, the template is filled and the
-#'     files are written; each saved file name is printed.
+#'   \item The photos and figures named in \code{layout} are prepared, the
+#'     template's blocks are put in the \code{layout} order and filled, and
+#'     the files are written; each saved file name is printed.
 #' }
 #'
 #' \strong{Report values.}
@@ -204,20 +242,18 @@
 #'     \code{$aru.name}, \code{$aru.label} (else \code{$aru.name}),
 #'     \code{$county}, \code{$state} (full name), coordinates
 #'     (\code{$latitude, $longitude}, 6 decimals).
-#'   \item Detector info: ARU make, model, serial; microphone make, model,
-#'     serial, height, direction (\code{$microphone.orientation_horizontal}),
-#'     vertical orientation, distance to water and to clutter (from the first
-#'     habitat record; \code{"None present"} when the water distance is blank
-#'     and Water Resources is "No water resources present at site"); power
-#'     make, model, serial (\code{"Internal power, 4 x D Batteries"} when all
-#'     blank); status checks; survey schedule (\code{$survey.schedule}, else
-#'     the \code{$recording.label} of the site's \code{aru.scheduals} rows -
-#'     the data's own \code{aru.scheduals} tab when it has
-#'     \code{$recording.label}, else the Batz_reference_db tab - matched by
-#'     the site's \code{$aru.schedule}, else by a \code{$header.name} column
-#'     of the deployment record holding \code{$header.value}, e.g.
-#'     \code{$survey.type} = "Summer - Acoustic"; else
-#'     \code{"Continuous -30min Dusk to +30min Dawn"}).
+#'   \item Detector info: deployment date; ARU make, model, serial;
+#'     power make, model, serial (\code{"Internal power, 4 x D Batteries"}
+#'     when all blank); microphone make, model, serial, height, direction
+#'     (\code{$microphone.orientation_horizontal}), vertical orientation;
+#'     status check timing and hardware; survey schedule
+#'     (\code{$survey.schedule}, else the \code{$recording.label} of the
+#'     site's \code{aru.scheduals} rows - the data's own
+#'     \code{aru.scheduals} tab when it has \code{$recording.label}, else the
+#'     Batz_reference_db tab - matched by the site's \code{$aru.schedule},
+#'     else by a \code{$header.name} column of the deployment record holding
+#'     \code{$header.value}, e.g. \code{$survey.type} = "Summer - Acoustic";
+#'     else \code{"Continuous -30min Dusk to +30min Dawn"}).
 #'   \item Servicing events: one row per non-retrieval visit, by date:
 #'     \code{$date}, \code{$personnel.bri}, \code{$actions.performed},
 #'     \code{$notes}.
@@ -225,15 +261,21 @@
 #'     \code{"retrieval"} (else \code{"No retrieval visit recorded"}):
 #'     date; ARU, power and microphone make/model/serial (the
 #'     \code{*.serial_new} value, else \code{*.serial}); microphone height
-#'     and orientations and survey schedule (blank values repeat the
-#'     deployment values); \code{$notes}.
+#'     and orientations (blank values repeat the deployment values). The
+#'     retrieval \code{$notes}, status checks and survey schedule are kept
+#'     in \code{$sites} (\code{$recovery.*}).
 #'   \item Habitat Assessment (one table per deployment record): assessment
-#'     date (\code{$date.deployment}), \code{$site.description_basic},
-#'     \code{$targeted.feature}, \code{$roosting.habitat_bats},
-#'     \code{$water.resources_site}, \code{$water.resources_type.nearestbody},
-#'     tree and understory species, \code{$vegetation.tree_estimated.dbh},
+#'     date (\code{$date.deployment}), habitat assessment area (template
+#'     text), \code{$site.description_basic}, \code{$targeted.feature},
+#'     \code{$roosting.habitat_bats}, \code{$water.resources_site},
+#'     microphone distance to water
+#'     (\code{$water.resources_distance.to.microphone}; \code{"None present"}
+#'     when blank and Water Resources is "No water resources present at
+#'     site"), \code{$water.resources_type.nearestbody}, tree and understory
+#'     species, \code{$vegetation.tree_estimated.dbh},
 #'     \code{$vegetation.tree_estimated.agerange},
-#'     \code{$vegetation.understory_clutter}, \code{$landcover}.
+#'     \code{$vegetation.understory_clutter}, microphone distance to clutter
+#'     (\code{$vegetation.understory_clutter.distance}), \code{$landcover}.
 #'   \item Species rows: \emph{Tree Species Dominant} =
 #'     \code{$vegetation.tree_dominant.species}; \emph{Tree Species All
 #'     Present} = that field, then \code{$vegetation.tree_all.species}, then
@@ -248,12 +290,48 @@
 #'     \code{Balsalm Fir} -> \code{Balsam Fir}); a NOTE lists each fix.
 #' }
 #'
+#' \strong{Layout and page breaks.} The template is cut into blocks at its
+#' \code{\{\{block:<name>\}\}} marker paragraphs (\code{header},
+#' \code{project.info}, \code{detector.info}, \code{servicing.events},
+#' \code{recovery.date}, \code{heatmap}, \code{bullseye},
+#' \code{photo.heading}, \code{photo.setup}, \code{photo.northeast},
+#' \code{photo.southwest}, \code{habitat.assessment}); the markers are not
+#' written. Each report is the \code{header} block followed by the
+#' \code{layout} blocks. The "ARU Photos" heading (\code{photo.heading})
+#' goes before whichever photo block comes first. A \code{"break"} starts
+#' the next block on a new page (\emph{page break before} on its first
+#' paragraph, or a page-break paragraph when it starts with a table); a
+#' break at the start or end of \code{layout}, or next to another break, is
+#' dropped, and so is a break left next to another when the Servicing
+#' Events block is left out (\code{service.events}). Two tables that would
+#' meet are kept apart by an empty paragraph. A template with no block
+#' markers is used whole, in its own order, and \code{layout} is ignored
+#' (NOTE).
+#'
+#' \strong{Captions and footnotes.} Captions are Word captions (a
+#' \code{SEQ Figure} field) in the Caption style: "Figure n: <caption>",
+#' with the caption text from \code{pltop}. In a caption, \code{<ARU.LABEL>},
+#' \code{<$date.deployment>} or any \code{<name>} / \code{<$name>} that is a
+#' \code{$sites} column (spaces, case and punctuation ignored) is replaced by
+#' the site's value; \code{<$date.recovery>} is the retrieval date, else the
+#' final recovery/last service date. A \code{<name>} that is not a
+#' \code{$sites} column is left as it is (NOTE). The figures are numbered in
+#' order through each file, so the numbers follow \code{layout} (the default
+#' layout: 1 SM4 heatmap, 2 bullseye, 3 setup and microphone view, 4 North
+#' and East, 5 South and West). In the collated file figure numbers run on
+#' from site to site; separate files start at Figure 1. The three
+#' footnotes (Status Check Timing, Status Check Hardware, Staff) take their
+#' text from \code{pltop}; they are marked with symbols (\code{*}, dagger,
+#' double dagger, section, pilcrow, double bar, then doubled) in order of
+#' first use, footnotes with the same text share a symbol, footnote text is
+#' not bold, and a footnote whose table is not in \code{layout} is left out.
+#'
 #' \strong{Formatting.} Coded answers are shown with their Survey123 labels
 #' (internal \code{survey123.ref.choices()}), e.g.
 #' \code{wildlife_acoustics} -> \code{Wildlife Acoustics}, \code{ME} ->
 #' \code{Maine}, \code{yes} -> \code{Yes}, \code{sdcard_swap,new_location}
 #' -> \code{SD cards swapped, Location Moved}. Personnel codes are kept
-#' (\code{BRF, ECG}); a footnote lists the names. Dates are
+#' (\code{BRF, ECG}); the Staff footnote lists the names. Dates are
 #' \code{m/d/yyyy} (\code{m/d/yyyy hh:mm} with \code{show.time = TRUE}).
 #' Heights and distances are meters with the unit (\code{"4 m"}), over
 #' 1000 m in km (\code{"1.5 km"}). \code{"NA"}, \code{"N/A"} (any case)
@@ -288,21 +366,25 @@
 #'     type is named in a NOTE.
 #' }
 #'
-#' \strong{Photos (Figures 3 and 4).} A photo (\code{.jpg}, \code{.png},
-#' \code{.heic}, \code{.heif}, \code{.tif}) belongs to a site when its folder
+#' \strong{Photos.} A photo (\code{.jpg}, \code{.png}, \code{.heic},
+#' \code{.heif}, \code{.tif}) belongs to a site when its folder
 #' is named after the site (\code{107802-NW1/ATT57_107802-_North_....HEIC})
 #' or one \code{_}-separated part of its file name is the site name
 #' (\code{ATT123_5175-SE1_North_...}), case and punctuation ignored. The
 #' view comes from the file name: \code{Detector_Setup},
 #' \code{Microphone_View}, \code{North}, \code{East}, \code{South},
-#' \code{West}. Files with a \code{New} part are used only when there is no
-#' other photo of that view; with several matches the first (sorted) is
-#' used (NOTE). Every photo is turned upright, shrunk to at most 1600 px and
-#' saved as JPEG (\pkg{magick}; HEIC photos are read too). A photo that
-#' cannot be read gets a message in the cell. A view with no photo reads
-#' \code{"No photo found"}.
+#' \code{West}. \code{photo setup} shows Detector Setup (left) and
+#' Microphone View (right), \code{photo.northeast} North and East,
+#' \code{photo.southwest} South and West. Files with a \code{New} part are
+#' used only when there is no other photo of that view; with several
+#' matches the first (sorted) is used (NOTE). Every photo is turned upright,
+#' shrunk to at most 1600 px and saved as JPEG (\pkg{magick}; HEIC photos
+#' are read too). A photo that cannot be read gets a message in the cell. A
+#' view with no photo reads \code{"No photo found"}. Photos are only looked
+#' for when a photo block is in \code{layout}.
 #'
-#' \strong{Figure 2} (\code{\link{batz.plot.bullseye_clutter.mic}}). Built from the
+#' \strong{Bullseye plot} (\code{bullseye_clutter.mic},
+#' \code{\link{batz.plot.bullseye_clutter.mic}}). Built from the
 #' quadrant form (\code{$quadrant}, \code{$canopy.cover},
 #' \code{$understory.cover}) and the deployment microphone height and
 #' orientations, with \code{sub.plots = c("mic.bar", "understory.bull",
@@ -313,9 +395,10 @@
 #' vertical orientation", "Direction and Understory Clutter" and "Canopy
 #' Cover". When \code{icon.dir} is not found, the icons in the package's
 #' \code{inst/img} are used. Half of the blank margin under the panels is
-#' cut. Shown at most 3.0 in tall.
+#' cut. Shown at most 3.0 in tall. Only made when in \code{layout}.
 #'
-#' \strong{Figure 1} (\code{\link{batz.plot.heatmap_aru.time}}). Each SM4 log line
+#' \strong{SM4 heatmap} (\code{heatmap_aru.time},
+#' \code{\link{batz.plot.heatmap_aru.time}}). Each SM4 log line
 #' is one minute of recording; lines are counted per 15-minute interval of
 #' the monitoring night (noon to noon; log times are taken as local time),
 #' giving \code{$aru.name}, \code{$date.monitoringnight},
@@ -326,32 +409,22 @@
 #' before the earliest dusk - 30 min to the even hour at or after the latest
 #' dawn + 30 min, widened if recorded minutes fall outside, with 2-hour
 #' labels and no title. Shown at most 3.6 in tall. A site with no log rows
-#' reads \code{"No SM4 log data for this site"} (NOTE).
+#' reads \code{"No SM4 log data for this site"} (NOTE). Only made when in
+#' \code{layout}.
 #'
-#' \strong{Template.} The built-in terrestrial template holds each value as
-#' a \code{\{\{placeholder\}\}} named like the \code{$sites} /
-#' \code{$habitat} columns; the servicing table has one template row that is
-#' repeated per visit, and the Habitat Assessment table is repeated per
-#' deployment record. To change wording or layout, edit a copy in Word,
-#' keeping each \code{\{\{...\}\}} as one unformatted piece of text, and
-#' pass its path as \code{template}. Unused placeholders are blanked.
-#' Page layout (built-in template): page 1 project and deployment
-#' information; page 2 servicing events and recovery; page 3 Figure 1 (SM4
-#' heatmap) and Figure 2 (bullseye); page 4 ARU photos, North / East /
-#' South / West (Figure 3); page 5 deployment setup and microphone view
-#' (Figure 4) and the Habitat Assessment.
-#' \strong{Figure numbers.} Captions are Word captions (Insert Caption: a
-#' \code{SEQ Figure} field) in the Caption style: "Figure n: <title>"
-#' followed by the description. The numbers are written in order through
-#' each file, so they are right when the file is opened (and stay right if
-#' Word updates the fields). A template with plain-text "Figure n:" captions
-#' is renumbered the same way.
-#' Footnotes are marked with symbols (\code{*}, dagger, double dagger,
-#' section, pilcrow, double bar, then doubled) in order of first use;
-#' footnotes with the same text share a symbol; footnote text is not bold.
-#' In the collated file each site starts on a new page and figure numbers
-#' run on from site to site (site 2 starts at Figure 5); separate files
-#' start at Figure 1.
+#' \strong{Template.} The built-in terrestrial template (from the model
+#' appendix) holds each value as a \code{\{\{placeholder\}\}} named like the
+#' \code{$sites} / \code{$habitat} columns, captions as
+#' \code{\{\{caption.<block>\}\}} and footnote text as
+#' \code{\{\{footnote.status.check.timing\}\}},
+#' \code{\{\{footnote.status.check.hardware\}\}},
+#' \code{\{\{footnote.personnel\}\}}; the servicing table has one template
+#' row that is repeated per visit, and the Habitat Assessment table is
+#' repeated per deployment record. To change wording or layout, edit a copy
+#' in Word, keeping each \code{\{\{...\}\}} (and each
+#' \code{\{\{block:...\}\}} marker paragraph) as one unformatted piece of
+#' text, and pass its path as \code{template}. Unused placeholders are
+#' blanked.
 #'
 #' \strong{PDF.} Converted with the \pkg{doconv} package if installed (uses
 #' Word), otherwise with LibreOffice (\code{soffice}) if found; otherwise
@@ -373,9 +446,10 @@
 #'   equipment.inventory = "survey123 equipment database.xlsx",
 #'   photo.dir = "ARU Photos", sm4.data = "mergedsm4.csv")
 #'
-#' # a folder holding the merged site-forms workbook and the photos
+#' # tables only, two pages, own captions/footnotes
 #' batz.generate_aru.appendix(data = "NABAT Test Data", project.name = "NA Bat",
-#'                            pdf = TRUE)
+#'   layout = c("project info", "detector info", "break", "recovery date", "Habitat Assessment"),
+#'   pltop = "pltop.generate_aru.appendix.csv")
 #' }
 #'
 #' @export
@@ -386,6 +460,8 @@ batz.generate_aru.appendix <- function(data,
                                        project.label = "",
                                        project.code = "",
                                        project.manager = "",
+                                       layout = NULL,
+                                       pltop = NULL,
                                        word = TRUE,
                                        pdf = FALSE,
                                        collate = TRUE,
@@ -403,20 +479,102 @@ batz.generate_aru.appendix <- function(data,
                                        plotopts.sm4heatmap = NULL,
                                        photo.width = 3.1, photo.height = 4, photo.labels = TRUE,
                                        service.events = c("TRUE", "FALSE", "optional", "note"),
-                                       text.size_data = 10, text.font_data = "Arial", text.format_data = "",
-                                       text.size_labels = 10, text.font_labels = "Arial", text.format_labels = "bold",
-                                       text.size_captions = 10, text.font_captions = "Arial", text.format_captions = "") {
-  sv <- util_saver(save.auto, "batz.generate_aru.appendix")   # TRUE save / FALSE / "print" / "generate <n>"
+                                       text.size_data = NULL, text.font_data = NULL, text.format_data = NULL,
+                                       text.size_labels = NULL, text.font_labels = NULL, text.format_labels = NULL,
+                                       text.size_captions = NULL, text.font_captions = NULL, text.format_captions = NULL) {
+  FN <- "batz.generate_aru.appendix"
+  sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "print" / "generate <n>"
+  is.blank <- function(x) is.na(x) | !nzchar(trimws(as.character(x))) |
+    tolower(trimws(as.character(x))) %in% c("na", "n/a")
+  clean <- function(x) { x <- trimws(as.character(x)); x[is.blank(x)] <- ""; x }
+  key <- function(x) tolower(gsub("[^A-Za-z0-9]+", "", as.character(x)))
+
   ## service.events: TRUE / FALSE (logical or text), "optional", "note"
   service.events <- if (is.logical(service.events)) as.character(service.events[1]) else as.character(service.events)[1]
   service.events <- switch(tolower(trimws(service.events)), "true" = "TRUE", "false" = "FALSE",
                            "optional" = "optional", "note" = "note",
                            stop('service.events must be "TRUE", "FALSE", "optional" or "note".', call. = FALSE))
+
+  ## --- layout: the blocks after the BRI header, in order --------------------
+  layout.alias <- list(project.info       = c("project info", "project information"),
+                       detector.info      = c("detector info", "detector information"),
+                       servicing.events   = c("servicing events", "service events"),
+                       recovery.date      = c("recovery date", "recovery"),
+                       heatmap            = c("heatmap_aru.time", "batz.plot.heatmap_aru.time", "plotsm4_heatmap"),
+                       bullseye           = c("bullseye_clutter.mic", "batz.plot.bullseye_clutter.mic", "plotcover_bullseye"),
+                       photo.setup        = c("photo setup"),
+                       photo.northeast    = c("photo.northeast"),
+                       photo.southwest    = c("photo.southwest"),
+                       habitat.assessment = c("habitat assessment"))
+  layout.default <- c("project info", "detector info", "break", "Servicing Events", "recovery date", "break",
+                      "heatmap_aru.time", "bullseye_clutter.mic", "break", "photo setup", "photo.northeast", "break",
+                      "photo.southwest", "Habitat Assessment")
+  layout.in <- if (is.null(layout)) character(0) else as.character(unlist(layout))
+  is.break <- function(x) !is.na(x) & (x %in% c("\n", "/n", "\\n") | tolower(trimws(x)) %in% "break")
+  if (!length(layout.in) || all(is.blank(layout.in) & !is.break(layout.in))) layout.in <- layout.default
+  lay <- character(0)
+  for (x in layout.in) {
+    if (is.break(x)) { lay <- c(lay, "break"); next }
+    if (is.blank(x)) next
+    hit <- names(layout.alias)[vapply(names(layout.alias), function(b) key(x) %in% key(c(b, layout.alias[[b]])), logical(1))]
+    if (!length(hit)) stop(FN, ': unknown layout item "', x, '" - use any of: ',
+                           paste0('"', vapply(layout.alias, `[`, "", 1), '"', collapse = ", "),
+                           ', "break" (or "/n").', call. = FALSE)
+    lay <- c(lay, hit[1])
+  }
+  need.heatmap  <- "heatmap" %in% lay
+  need.bullseye <- "bullseye" %in% lay
+  need.photos   <- any(grepl("^photo\\.", lay))
+  cat(FN, " layout: header, ", paste(lay, collapse = ", "), "\n", sep = "")
+
+  ## --- pltop: captions, text settings and footnotes -------------------------
+  pltop.tab <- "pltop.generate_aru.appendix"
+  if (is.null(pltop)) {
+    pltop <- tryCatch(batz.db(paste0("plotopts.", FN)), error = function(e) e)
+    if (inherits(pltop, "error"))
+      stop(FN, ": the built-in settings table ", pltop.tab, " is not in the package - add the ", pltop.tab,
+           " tab to Batz_reference_db with a database.names row (name.standard = plotopts.", FN, ", tab = ",
+           pltop.tab, "), run batz.util_refdb.sync() and reinstall; or pass pltop = the ", pltop.tab, ".csv.",
+           call. = FALSE)
+  } else if (is.character(pltop) && length(pltop) == 1) {
+    if (!file.exists(pltop)) stop(FN, ": pltop file not found: ", pltop, call. = FALSE)
+    pltop <- if (grepl("\\.csv$", pltop, ignore.case = TRUE)) {
+      utils::read.csv(pltop, stringsAsFactors = FALSE, check.names = FALSE, colClasses = "character", encoding = "UTF-8")
+    } else {
+      if (!requireNamespace("readxl", quietly = TRUE)) stop("Reading an .xlsx needs the 'readxl' package.", call. = FALSE)
+      sh <- readxl::excel_sheets(pltop)
+      s <- sh[key(sh) == key(pltop.tab)]; if (!length(s)) s <- sh[1]
+      as.data.frame(readxl::read_excel(pltop, s[1], col_types = "text", .name_repair = "minimal"), stringsAsFactors = FALSE)
+    }
+  }
+  if (!is.data.frame(pltop)) stop(FN, ": pltop must be a data frame or the path to the ", pltop.tab, " .csv/.xlsx.", call. = FALSE)
+  names(pltop) <- tolower(trimws(names(pltop)))
+  if (!all(c("parameter", "default.value") %in% names(pltop)))
+    stop(FN, ": pltop needs the columns parameter and default.value (and optional override.value).", call. = FALSE)
+  pl.key <- key(pltop$parameter)
+  pl.val <- clean(pltop$default.value)
+  ov <- intersect(c("override.value", "overide.value"), names(pltop))
+  if (length(ov)) { o <- clean(pltop[[ov[1]]]); pl.val[nzchar(o)] <- o[nzchar(o)] }
+  pl.get <- function(param, default = "") {
+    i <- match(key(param), pl.key); i <- i[!is.na(i)]
+    if (length(i) && nzchar(pl.val[i[1]])) pl.val[i[1]] else default
+  }
+  ## a value given in the call, else pltop, else the default
+  pl.setting <- function(arg, param, default) if (!is.null(arg)) arg else pl.get(param, default)
+  caption.text <- list(heatmap         = pl.get(layout.alias$heatmap),
+                       bullseye        = pl.get(layout.alias$bullseye),
+                       photo.setup     = pl.get(c("photo setup", "photo.setup")),
+                       photo.northeast = pl.get("photo.northeast"),
+                       photo.southwest = pl.get("photo.southwest"))
+  footnote.text <- list(footnote.status.check.timing   = pl.get("status.check.timing"),
+                        footnote.status.check.hardware = pl.get("status.check.hardware"),
+                        footnote.personnel             = pl.get(c("personnel", "personal")))
+
   text.fmt <- function(v, arg) {
     v <- tolower(trimws(paste(as.character(v), collapse = ";")))
     parts <- unlist(strsplit(v, "[.;, +]+")); parts <- parts[nzchar(parts) & parts != "plain"]
     bad <- setdiff(parts, c("bold", "italic", "underline"))
-    if (length(bad)) stop(sprintf('%s = "%s": use "", "bold", "italic", "underline" or a combination (e.g. "bold.italic").', arg, v),
+    if (length(bad)) stop(sprintf('%s = "%s": use "", "plain", "bold", "italic", "underline" or a combination (e.g. "bold.italic").', arg, v),
                           call. = FALSE)
     list(bold = "bold" %in% parts, italic = "italic" %in% parts, underline = "underline" %in% parts)
   }
@@ -425,15 +583,22 @@ batz.generate_aru.appendix <- function(data,
     if (is.na(v) || v <= 0) stop(arg, " must be a positive number (pt).", call. = FALSE)
     v
   }
+  font.name <- function(f) { f <- trimws(as.character(f)[1]); paste0(toupper(substr(f, 1, 1)), substring(f, 2)) }
+  text.style <- function(font, size, face, arg) {
+    c(list(font = font.name(font), size = text.num(size, paste0(arg, " size"))), text.fmt(face, paste0(arg, " format")))
+  }
   text.styles <- list(
-    BatzData    = c(list(font = text.font_data, size = text.num(text.size_data, "text.size_data")),
-                    text.fmt(text.format_data, "text.format_data")),
-    BatzLabel   = c(list(font = text.font_labels, size = text.num(text.size_labels, "text.size_labels")),
-                    text.fmt(text.format_labels, "text.format_labels")),
-    BatzHeading = c(list(font = text.font_labels, size = text.num(text.size_labels, "text.size_labels") + 2),
-                    text.fmt(text.format_labels, "text.format_labels")),
-    Caption     = c(list(font = text.font_captions, size = text.num(text.size_captions, "text.size_captions")),
-                    text.fmt(text.format_captions, "text.format_captions")))
+    BatzData    = text.style(pl.setting(text.font_data, "table.data.font", "Arial"),
+                             pl.setting(text.size_data, "table.data.size", 10),
+                             pl.setting(text.format_data, "table.data.face", ""), "text.*_data / table.data.*"),
+    BatzLabel   = text.style(pl.setting(text.font_labels, "table.header.font", "Arial"),
+                             pl.setting(text.size_labels, "table.header.size", 10),
+                             pl.setting(text.format_labels, "table.header.face", "bold"), "text.*_labels / table.header.*"),
+    BatzHeading = text.style(pl.get("table.title.font", "Arial"), pl.get("table.title.size", 12),
+                             pl.get("table.title.face", "bold"), "table.title.*"),
+    Caption     = text.style(pl.setting(text.font_captions, "table.caption.font", "Arial"),
+                             pl.setting(text.size_captions, "table.caption.size", 10),
+                             pl.setting(text.format_captions, "table.caption.face", ""), "text.*_captions / table.caption.*"))
 
   if (!requireNamespace("officer", quietly = TRUE) || !requireNamespace("xml2", quietly = TRUE)) {
     stop("batz.generate_aru.appendix() needs the 'officer' and 'xml2' packages: install.packages(\"officer\")",
@@ -446,8 +611,8 @@ batz.generate_aru.appendix <- function(data,
       stop("`", a, "` must be one number greater than 0 (inches).", call. = FALSE)
   }
   if (!isTRUE(collate) && !isTRUE(separate)) stop("At least one of `collate` and `separate` must be TRUE.", call. = FALSE)
-  ## 2026-10-27: the shipped template is the terrestrial appendix; other
-  ## survey types can be added later as their own named templates
+  ## the shipped template is the terrestrial appendix; other survey types can
+  ## be added later as their own named templates
   if (is.null(template)) template <- "terrestrial"
   if (length(template) == 1 && !grepl("\\.docx$", template, ignore.case = TRUE)) {
     tname <- paste0("batz.aru.appendix.", tolower(template), ".template.docx")
@@ -462,14 +627,9 @@ batz.generate_aru.appendix <- function(data,
   }
   if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
 
-  is.blank <- function(x) is.na(x) | !nzchar(trimws(as.character(x))) |
-    tolower(trimws(as.character(x))) %in% c("na", "n/a")
-  clean <- function(x) { x <- trimws(as.character(x)); x[is.blank(x)] <- ""; x }
-  key <- function(x) tolower(gsub("[^A-Za-z0-9]+", "", as.character(x)))
-
   ## --- 1. load the forms ----------------------------------------------------
-  ## 2026-10-30, per Josh: `data` may be a folder - the site-forms workbook is
-  ## found in it (and, when photo.dir = NULL, the photos are searched for in it)
+  ## `data` may be a folder - the site-forms workbook is found in it (and,
+  ## when photo.dir = NULL, the photos are searched for in it)
   if (is.character(data) && length(data) == 1 && dir.exists(data)) {
     data.dir <- data
     xl <- list.files(data.dir, pattern = "\\.xlsx$", recursive = TRUE, full.names = TRUE, ignore.case = TRUE)
@@ -510,7 +670,7 @@ batz.generate_aru.appendix <- function(data,
   } else if (is.list(data) && !is.data.frame(data) && length(data) > 0 && !is.null(names(data))) {
     ## only the data-frame elements are tabs: the list from
     ## batz.merge_sitevisit.acoustics() also holds $headers.db (a list of
-    ## tables), $file and others, which are skipped (2026-11-09)
+    ## tables), $file and others, which are skipped
     is.tab <- vapply(data, is.data.frame, logical(1))
     if (!any(is.tab)) stop("`data` is a list with no data frames - give the Survey123 .xlsx or a named list of data frames.", call. = FALSE)
     tabs.in <- lapply(data[is.tab], as.data.frame, stringsAsFactors = FALSE, check.names = FALSE)
@@ -533,7 +693,7 @@ batz.generate_aru.appendix <- function(data,
   for (t in required.tabs[is.na(found)]) {
     want <- key(ref$survey123.header[ref$tab == t])
     cand <- setdiff(names(tabs.in), found)
-    if (length(cand) == 0) next
+    if (length(cand) == 0 || length(want) == 0) next
     score <- vapply(cand, function(s) mean(want %in% key(names(tabs.in[[s]]))), numeric(1))
     if (max(score) >= 0.5) found[t] <- cand[which.max(score)]
   }
@@ -564,7 +724,7 @@ batz.generate_aru.appendix <- function(data,
     r <- ref[ref$tab == tab, ]
     src <- key(names(df))
     target <- r$batz.header[match(src, key(r$survey123.header))]
-    ## a Batz header with its earlier spelling (2026-10-28 corrections, e.g.
+    ## a Batz header with its earlier spelling (e.g.
     ## vegetation.understroy_clutter) is renamed to the corrected spelling
     renamed <- survey123.ref.renamed()
     hit <- is.na(target) & src %in% key(renamed$header.old)
@@ -652,8 +812,7 @@ batz.generate_aru.appendix <- function(data,
     } else clean(x)
   }
   people <- function(x) gsub("\\s*,\\s*", ", ", clean(x))
-  ## 2026-10-28, per Josh: no target recovery date in the data -> 28 days
-  ## after deployment (date only)
+  ## no target recovery date in the data -> 28 days after deployment (date only)
   target.recovery <- function(dep) {
     d <- if (inherits(dep, "POSIXct")) as.Date(format(dep, tz = time.zone, "%Y-%m-%d"))
          else if (inherits(dep, "Date")) dep
@@ -679,7 +838,7 @@ batz.generate_aru.appendix <- function(data,
   num6 <- function(x) { x <- suppressWarnings(as.numeric(x)); if (is.na(x)) "" else sprintf("%.6f", x) }
   newer <- function(df, new, old) { v <- clean(col(df, new)); if (nzchar(v)) v else clean(col(df, old)) }
 
-  ## --- equipment inventory (optional, 2026-10-27) -----------------------------
+  ## --- equipment inventory (optional) ------------------------------------------
   ## equipment.type of a serial field, from its Batz name (aru.serial,
   ## microphone.serial_new, ...) or from an inventory "type" value
   eq.of.field <- function(f) sub("\\..*$", "", f)
@@ -693,8 +852,8 @@ batz.generate_aru.appendix <- function(data,
            NA_character_)))))
   }
   inv <- NULL
-  ## 2026-11-13, per Josh: the equipment database is carried by the package
-  ## (Batz_reference_db tab DB_equipment.inventory) and is the default
+  ## the equipment database is carried by the package (Batz_reference_db tab
+  ## DB_equipment.inventory) and is the default
   if (is.null(equipment.inventory)) {
     equipment.inventory <- tryCatch(batz.db("equipment.inventory"), error = function(e) NULL)
     if (!is.null(equipment.inventory))
@@ -703,7 +862,7 @@ batz.generate_aru.appendix <- function(data,
     equipment.inventory <- NULL
   }
   if (!is.null(equipment.inventory)) {
-    ## 2026-10-28: a path to the equipment database (.xlsx/.csv) also works
+    ## a path to the equipment database (.xlsx/.csv) also works
     if (is.character(equipment.inventory) && length(equipment.inventory) == 1) {
       if (!file.exists(equipment.inventory)) stop("equipment.inventory file not found: ", equipment.inventory, call. = FALSE)
       equipment.inventory <- if (grepl("\\.csv$", equipment.inventory, ignore.case = TRUE)) {
@@ -717,8 +876,8 @@ batz.generate_aru.appendix <- function(data,
     }
     inv <- special.strip(as.data.frame(equipment.inventory, stringsAsFactors = FALSE), strip.special)$df
     names(inv) <- standardize.headers(names(inv))
-    ## 2026-10-28: Josh's equipment database uses batz.equipment_<field>
-    ## headers - the "batz.equipment_" / "equipment_" prefix is ignored here
+    ## the equipment database uses batz.equipment_<field> headers - the
+    ## "batz.equipment_" / "equipment_" prefix is ignored here
     short <- sub("^(batz_)?(equipment_)?", "", names(inv))
     pick <- function(cands) { h <- names(inv)[match(cands, short)]; h <- h[!is.na(h)]
                               if (length(h) > 0) h[1] else NA_character_ }
@@ -747,8 +906,7 @@ batz.generate_aru.appendix <- function(data,
     model <- clean(col(df, paste0(eq, ".model"))); if (!nzchar(model)) model <- inv.get(serial, "model")
     join(label(make, "aru_make"), if (eq == "aru") label(model, "aru_model") else model, serial)
   }
-  ## 2026-10-28, per Josh: no power make, model or serial at all = the ARU's
-  ## internal batteries
+  ## no power make, model or serial at all = the ARU's internal batteries
   power.default <- "Internal power, 4 x D Batteries"
   or.else <- function(a, b) { a <- clean(a); if (nzchar(a)) a else clean(b) }
   serial.issues <- list()
@@ -768,16 +926,12 @@ batz.generate_aru.appendix <- function(data,
     }
   }
 
-  ## 2026-10-28, per Josh: species lists - every unique species across the
-  ## fields, each listed once. Third revision the same day, per Josh: order
-  ## = the dominant species field, then the "all species" field, then the
-  ## quadrant species by names(sort(table(quad.species), decreasing = TRUE));
-  ## a species already listed from an earlier field is not repeated, and
-  ## spelling errors are fixed: a name one letter off another name used in
-  ## the project's forms (Balsalm Fir / Balsam Fir) is shown with whichever
-  ## spelling is recorded most often across all sites (a NOTE names them).
-  ## 2026-10-28, per Josh: heights and distances are meters - "4 m";
-  ## over 1000 m shown in km ("1.5 km"); non-numbers are left as they are
+  ## species lists - every unique species across the fields, each listed
+  ## once: the dominant species field, then the "all species" field, then the
+  ## quadrant species by frequency; spelling errors (one letter off another
+  ## name used in the project's forms) take the spelling recorded most often
+  ## heights and distances are meters - "4 m"; over 1000 m shown in km
+  ## ("1.5 km"); non-numbers are left as they are
   fmt.m <- function(x) {
     x <- clean(x); v <- suppressWarnings(as.numeric(x))
     if (length(x) != 1 || is.na(v)) return(x)
@@ -845,14 +999,18 @@ batz.generate_aru.appendix <- function(data,
   }
   qcol <- function(df, name) if (!is.null(df) && nrow(df) > 0 && name %in% names(df)) df[[name]] else character(0)
   habitat.values <- function(h, qd) {
+    water.site <- label(col(h, "water.resources_site"), "water_resources")
+    water.dist <- fmt.m(col(h, "water.resources_distance.to.microphone"))
+    ## no distance and "No water resources present at site" -> "None present"
+    if (!nzchar(water.dist) && tolower(trimws(water.site)) == "no water resources present at site") water.dist <- "None present"
     list(
       hab.assessment.date        = fmt.dt(col(h, "date.deployment")),
       site.description_basic     = clean(col(h, "site.description_basic")),
       targeted.feature           = clean(col(h, "targeted.feature")),
       roosting.habitat_bats      = species.list(label(col(h, "roosting.habitat_bats"), "roost_habitat"),
                                                 label(col(h, "roosting.habitat_bats_collated"), "roost_habitat")),
-      water.resources_site       = label(col(h, "water.resources_site"), "water_resources"),
-      water.resources_distance   = clean(col(h, "water.resources_distance.to.microphone")),
+      water.resources_site       = water.site,
+      water.resources_distance   = water.dist,
       water.resources_type       = label(col(h, "water.resources_type.nearestbody"), "water_type"),
       tree.species.dominant      = species.list(col(h, "vegetation.tree_dominant.species")),
       tree.species.all           = species.list(col(h, "vegetation.tree_dominant.species"), col(h, "vegetation.tree_all.species"),
@@ -869,7 +1027,7 @@ batz.generate_aru.appendix <- function(data,
       tree.dbh.stand             = label(col(h, "vegetation.tree_estimated.dbh"), "dbh_stand"),
       tree.stand.age             = label(col(h, "vegetation.tree_estimated.agerange"), "age_stand"),
       understory.clutter         = label(col(h, "vegetation.understory_clutter"), "understory"),
-      understory.clutter.distance = clean(col(h, "vegetation.understory_clutter.distance")),
+      understory.clutter.distance = fmt.m(col(h, "vegetation.understory_clutter.distance")),
       landcover                  = label(col(h, "landcover"), "land_cover")
     )
   }
@@ -894,9 +1052,9 @@ batz.generate_aru.appendix <- function(data,
     maint.dates <- if (!is.null(maint) && nrow(maint) > 0 && "date" %in% names(maint)) fmt.dt(maint$date) else character(0)
     final.rec <- if (length(svc.dates) > 0 && any(!is.na(svc.dates))) fmt.dt(svc.dates[which.max(svc.dates)]) else ""
 
-    ## 2026-10-27, per Josh: equipment replaced on a visit is added to that
-    ## visit's notes as "<old serial> -> <new serial>". The old serial is the
-    ## one on the service form, else the one deployed / last put in.
+    ## equipment replaced on a visit is added to that visit's notes as
+    ## "<old serial> -> <new serial>". The old serial is the one on the
+    ## service form, else the one deployed / last put in.
     eqs <- c("aru", "microphone", "power", "hobo")
     cur <- setNames(lapply(eqs, function(e) clean(col(hab, paste0(e, ".serial")))), eqs)
     repl.txt <- if (!is.null(svc)) rep("", nrow(svc)) else character(0)
@@ -947,7 +1105,7 @@ batz.generate_aru.appendix <- function(data,
       microphone.orientation_vertical  = clean(col(hab, "microphone.orientation_vertical")),
       system.check_timings    = label(col(hab, "system.check_timings"), "yes_no"),
       system.check_hardware   = label(col(hab, "system.check_hardware"), "yes_no"),
-      ## 2026-10-28, per Josh: blank = the standard NABat schedule
+      ## blank = the standard NABat schedule
       survey.schedule         = or.else(col(hab, "survey.schedule"), or.else(schedule.label(hab), survey.schedule.default)),
       recovery.date           = if (!is.null(retr)) fmt.dt(col(retr, "date")) else "No retrieval visit recorded",
       recovery.aru            = if (!is.null(retr)) mms(retr, "aru", newer(retr, "aru.serial_new", "aru.serial")) else "",
@@ -955,7 +1113,7 @@ batz.generate_aru.appendix <- function(data,
         x <- mms(retr, "power", newer(retr, "power.serial_new", "power.serial")); if (nzchar(x)) x else power.default
       } else "",
       recovery.microphone     = if (!is.null(retr)) mms(retr, "microphone", newer(retr, "microphone.serial_new", "microphone.serial")) else "",
-      ## 2026-10-28, per Josh: blank at recovery -> the deployment values
+      ## blank at recovery -> the deployment values
       recovery.microphone.height = if (is.null(retr)) "" else
         fmt.m(or.else(col(retr, "microphone.height"), col(hab, "microphone.height"))),
       recovery.microphone.orientation_horizontal = if (is.null(retr)) "" else
@@ -979,16 +1137,6 @@ batz.generate_aru.appendix <- function(data,
         habitat.values(hab[i, , drop = FALSE], qd.i)
       })
     } else list(habitat.values(NULL, qd))
-    ## 2026-10-28, per Josh: the two distances moved to the Detector Info
-    ## table (from the first habitat record)
-    site.values[[s]]$site.water.distance  <- fmt.m(habitat.rows[[s]][[1]]$water.resources_distance)
-    ## 2026-10-28, per Josh: no distance and "No water resources present at
-    ## site" -> "None present"
-    if (!nzchar(site.values[[s]]$site.water.distance) &&
-        tolower(trimws(habitat.rows[[s]][[1]]$water.resources_site)) == "no water resources present at site") {
-      site.values[[s]]$site.water.distance <- "None present"
-    }
-    site.values[[s]]$site.clutter.distance <- fmt.m(habitat.rows[[s]][[1]]$understory.clutter.distance)
     service.rows[[s]] <- if (!is.null(maint) && nrow(maint) > 0) {
       data.frame(service.date      = fmt.dt(if ("date" %in% names(maint)) maint$date else rep(NA, nrow(maint))),
                  service.personnel = people(if ("personnel.bri" %in% names(maint)) maint$personnel.bri else ""),
@@ -1005,11 +1153,37 @@ batz.generate_aru.appendix <- function(data,
     }
   }
 
-  ## --- serial-number check against the inventory (2026-10-27) ------------------
+  ## --- captions: pltop text with <ARU.LABEL>, <$date.deployment>, ... --------
+  unknown.tokens <- character(0)
+  token.value <- function(tok, v) {
+    k <- key(tok)
+    if (k == "daterecovery") {                        # retrieval date, else final recovery/last service
+      r <- clean(v$recovery.date)
+      return(if (nzchar(r) && r != "No retrieval visit recorded") r else clean(v$date.recovery_final))
+    }
+    i <- match(k, key(names(v)))
+    if (is.na(i)) { unknown.tokens <<- unique(c(unknown.tokens, tok)); return(NA_character_) }
+    clean(v[[i]])
+  }
+  fill.tokens <- function(txt, v) {
+    if (!nzchar(txt)) return("")
+    m <- gregexpr("<\\s*\\$?\\s*[A-Za-z0-9._]+\\s*>", txt)
+    regmatches(txt, m) <- lapply(regmatches(txt, m), function(tk) {
+      val <- vapply(tk, function(t1) token.value(gsub("[<>$[:space:]]", "", t1), v), character(1))
+      ifelse(is.na(val), tk, val)
+    })
+    gsub("\\s{2,}", " ", txt)
+  }
+  for (s in sites) for (b in names(caption.text))
+    site.values[[s]][[paste0("caption.", b)]] <- fill.tokens(caption.text[[b]], site.values[[s]])
+  if (length(unknown.tokens))
+    cat("NOTE: ", FN, " - caption field(s) not found in $sites, left as written: <",
+        paste(unknown.tokens, collapse = ">, <"), ">\n", sep = "")
+
+  ## --- serial-number check against the inventory -----------------------------
   if (!is.null(inv)) {
-    ## 2026-10-28, per Josh: a serial number must not appear under more than
-    ## one equipment type in the inventory (same-type repeats are only listed
-    ## in a NOTE)
+    ## a serial number must not appear under more than one equipment type in
+    ## the inventory (same-type repeats are only listed in a NOTE)
     by.serial <- split(inv$.type.label, inv$.key)
     multi <- by.serial[vapply(by.serial, function(t) length(unique(tolower(t))) > 1, logical(1))]
     for (k in names(multi)) {
@@ -1036,8 +1210,8 @@ batz.generate_aru.appendix <- function(data,
             add.issue(clean(df$aru.name[i]), form, f, vals[i],
                       paste0("listed in equipment.inventory as ", inv$.type[j]))
           }
-          ## 2026-10-28: equipment not marked working (Retired, Out of
-          ## Commission, Missing) in the database
+          ## equipment not marked working (Retired, Out of Commission,
+          ## Missing) in the database
           if (!is.na(j) && !is.na(inv.cols[["status"]])) {
             st <- clean(inv[[inv.cols[["status"]]]][j])
             if (nzchar(st) && tolower(st) != "working") {
@@ -1065,7 +1239,7 @@ batz.generate_aru.appendix <- function(data,
         paste(species.merged, collapse = "; "), "\n", sep = "")
   }
 
-  ## --- 4b. photos and figures (2026-10-28) --------------------------------------
+  ## --- 4b. photos and figures (only those named in layout) ---------------------
   img.keys <- c("photo.detector_setup", "photo.microphone_view", "photo.north", "photo.east",
                 "photo.south", "photo.west", "figure.bullseye", "figure.sm4")
   site.images <- setNames(lapply(sites, function(s) list()), sites)
@@ -1077,9 +1251,9 @@ batz.generate_aru.appendix <- function(data,
     ext <- tolower(tools::file_ext(f))
     if (has.magick) {
       out <- file.path(img.dir, paste0(sub("\\.[^.]*$", "", basename(f)), "_", sample.int(1e6, 1), ".jpg"))
-      ## 2026-10-28: full-size phone photos (12 MP) fill ImageMagick's
-      ## pixel cache over a long run ("cache resources exhausted"), so each
-      ## image is freed (gc) after use and a failed read is tried once more
+      ## full-size phone photos (12 MP) fill ImageMagick's pixel cache over a
+      ## long run ("cache resources exhausted"), so each image is freed (gc)
+      ## after use and a failed read is tried once more
       convert.one <- function() {
         im <- magick::image_read(f)
         ## image_auto_orient() is magick >= 2.8; image_orient() before that
@@ -1112,7 +1286,9 @@ batz.generate_aru.appendix <- function(data,
   }
 
   ## photos: <photo.dir>/<site>/..._<view>_... (any sub-folder; "Archive" skipped)
-  if (!is.null(photo.dir)) {
+  if (!need.photos) {
+    for (s in sites) for (v in img.keys[1:6]) site.values[[s]][[v]] <- "Not in layout"
+  } else if (!is.null(photo.dir)) {
     if (!dir.exists(photo.dir)) stop("photo.dir not found: ", photo.dir, call. = FALSE)
     pf <- list.files(photo.dir, recursive = TRUE, full.names = TRUE)
     pf <- pf[grepl("\\.(jpe?g|png|heic|heif|tiff?)$", pf, ignore.case = TRUE)]
@@ -1120,12 +1296,17 @@ batz.generate_aru.appendix <- function(data,
     views <- c(photo.detector_setup = "detector[ _-]*setup", photo.microphone_view = "mic(rophone)?[ _-]*view",
                photo.north = "(^|_)north(_|\\.|$)", photo.east = "(^|_)east(_|\\.|$)",
                photo.south = "(^|_)south(_|\\.|$)", photo.west = "(^|_)west(_|\\.|$)")
+    ## only the views of the photo blocks in layout
+    views.used <- c(if ("photo.setup" %in% lay) c("photo.detector_setup", "photo.microphone_view"),
+                    if ("photo.northeast" %in% lay) c("photo.north", "photo.east"),
+                    if ("photo.southwest" %in% lay) c("photo.south", "photo.west"))
     for (s in sites) {
       ## a file belongs to a site when its folder name, or one "_" part of
       ## its file name, is the site name (case/punctuation ignored)
       tok.hit <- vapply(strsplit(basename(pf), "_"), function(tk) key(s) %in% key(tk), logical(1))
       mine <- pf[key(basename(dirname(pf))) == key(s) | tok.hit]
       for (v in names(views)) {
+        if (!(v %in% views.used)) { site.values[[s]][[v]] <- "Not in layout"; next }
         cand <- mine[grepl(views[[v]], tolower(basename(mine)))]
         ## photos marked "New" are from a later move/re-setup - used only if nothing else
         if (any(!grepl("(^|_)new(_|$)", tolower(basename(cand))))) cand <- cand[!grepl("(^|_)new(_|$)", tolower(basename(cand)))]
@@ -1159,9 +1340,9 @@ batz.generate_aru.appendix <- function(data,
     res
   }
 
-  ## Figures 4 and 5 share one page (2026-10-28, per Josh)
-  fig4.max.height <- 3.0
-  fig5.max.height <- 3.6
+  ## the bullseye plot and the SM4 heatmap fit on one page together
+  bull.max.height <- 3.0
+  sm4.max.height  <- 3.6
   sm4.yaxis <- function(pp, g) {
     ref <- pp$y.start                               # noon at the start of the night
     half <- pp$bin.minutes * 30                     # half a tile, in seconds
@@ -1181,8 +1362,8 @@ batz.generate_aru.appendix <- function(data,
     h.hi <- min(24, ceiling(as.numeric(difftime(hi, ref, units = "hours")) / 2) * 2)
     lim <- ref + c(h.lo, h.hi) * 3600
     br <- seq(lim[1], lim[2], by = "2 hours")
-    ## 2026-11-13, per Josh: 30 min more before the start, so some white (not
-    ## scheduled) shows below the first recorded interval
+    ## 30 min more before the start, so some white (not scheduled) shows
+    ## below the first recorded interval
     lim[1] <- lim[1] - 30 * 60
     lab <- format(br, "%H:%M"); lab[lab == "00:00"] <- "Midnight"; lab[lab == "12:00"] <- "Noon"
     ## legend on one line: Dawn / Dusk / Midnight, then the colour scale with
@@ -1197,10 +1378,10 @@ batz.generate_aru.appendix <- function(data,
                                                                        barheight = grid::unit(0.4, "cm"))) +
                        ggplot2::theme(legend.position = "bottom", legend.box = "horizontal",
                                       legend.box.just = "center") +
-                       ggplot2::labs(title = NULL))   # 2026-10-28: no site name above the plot
+                       ggplot2::labs(title = NULL))   # no site name above the plot
   }
 
-  ## 2026-10-28, per Josh: halve the blank margin under the Figure 4 panels
+  ## halve the blank margin under the bullseye panels
   trim.bottom <- function(f) {
     tryCatch({
       im <- magick::image_read(f); info <- magick::image_info(im)
@@ -1220,8 +1401,8 @@ batz.generate_aru.appendix <- function(data,
     }, error = function(e) invisible(FALSE))
   }
 
-  ## Figure 4 - batz.plot.bullseye_clutter.mic() per site
-  aes.bull <- load.opts(plotopts.bullseye, "pltop.bullseye_clutter.mic.csv")
+  ## bullseye plot - batz.plot.bullseye_clutter.mic() per site
+  aes.bull <- if (need.bullseye) load.opts(plotopts.bullseye, "pltop.bullseye_clutter.mic.csv") else NULL
   if (!is.null(aes.bull)) {
     ## the mic icons ship in inst/img
     icon <- aes.bull$default.value[plotutil_param_key(aes.bull$parameter) == plotutil_param_key("icon.dir")]
@@ -1230,26 +1411,27 @@ batz.generate_aru.appendix <- function(data,
       if (!nzchar(inst.img)) inst.img <- system.file("img", package = "batz")
       if (nzchar(inst.img)) aes.bull$default.value[plotutil_param_key(aes.bull$parameter) == plotutil_param_key("icon.dir")] <- inst.img
     }
-    ## 2026-10-28: a shorter figure (2.5 in panels, unless plot.height has
-    ## its own override) so Figures 4 and 5 fit on one page
-    ov <- intersect(c("override.value", "overide.value"), names(aes.bull))
+    ## a shorter figure (2.5 in panels, unless plot.height has its own
+    ## override) so the bullseye plot and SM4 heatmap fit on one page
+    ov.b <- intersect(c("override.value", "overide.value"), names(aes.bull))
     i.h <- which(plotutil_param_key(aes.bull$parameter) == plotutil_param_key("plot.height"))
-    if (length(ov) > 0 && length(i.h) == 1 && (is.na(aes.bull[[ov[1]]][i.h]) || !nzchar(trimws(aes.bull[[ov[1]]][i.h])))) {
-      aes.bull[[ov[1]]][i.h] <- "2.5"
+    if (length(ov.b) > 0 && length(i.h) == 1 && (is.na(aes.bull[[ov.b[1]]][i.h]) || !nzchar(trimws(aes.bull[[ov.b[1]]][i.h])))) {
+      aes.bull[[ov.b[1]]][i.h] <- "2.5"
     }
-    ## 2026-10-28, per Josh: Figure 4 panel titles (unless overridden)
-    ## (second change the same day: shorter titles, two sizes smaller)
-    fig4.titles <- c(mic.panel.title  = "Height and vertical orientation",
+    ## panel titles (unless overridden)
+    bull.titles <- c(mic.panel.title  = "Height and vertical orientation",
                      understory.title = "Direction and Understory Clutter",
                      canopy.title     = "Canopy Cover")
-    for (tn in names(fig4.titles)) {
+    for (tn in names(bull.titles)) {
       i.t <- which(plotutil_param_key(aes.bull$parameter) == plotutil_param_key(tn))
-      if (length(ov) > 0 && length(i.t) == 1 && (is.na(aes.bull[[ov[1]]][i.t]) || !nzchar(trimws(aes.bull[[ov[1]]][i.t])))) {
-        aes.bull[[ov[1]]][i.t] <- fig4.titles[[tn]]
+      if (length(ov.b) > 0 && length(i.t) == 1 && (is.na(aes.bull[[ov.b[1]]][i.t]) || !nzchar(trimws(aes.bull[[ov.b[1]]][i.t])))) {
+        aes.bull[[ov.b[1]]][i.t] <- bull.titles[[tn]]
       }
     }
   }
-  if (!is.null(aru.quad) && !is.null(aru.habitat) && !is.null(aes.bull) &&
+  if (!need.bullseye) {
+    for (s in sites) site.values[[s]]$figure.bullseye <- "Not in layout"
+  } else if (!is.null(aru.quad) && !is.null(aru.habitat) && !is.null(aes.bull) &&
       all(c("aru.name", "quadrant", "canopy.cover", "understory.cover") %in% names(aru.quad))) {
     cover <- data.frame(aru.label = clean(aru.quad$aru.name), quadrant = clean(aru.quad$quadrant),
                         canopy = clean(aru.quad$canopy.cover), understory = clean(aru.quad$understory.cover),
@@ -1265,9 +1447,9 @@ batz.generate_aru.appendix <- function(data,
                         h3 = clean(col(h, "microphone.orientation_vertical")), stringsAsFactors = FALSE)
       names(mic) <- c("aru.label", "Microphone Height", "Horizontal Microphone Orientation", "Vertical Microphone Orientation")
       d.out <- file.path(img.dir, paste0("bull.", key(s))); dir.create(d.out, showWarnings = FALSE)
-      ## 2026-10-28, per Josh: bar, then Understory, then Canopy Cover; the
-      ## microphone-height bullseye panel is left out
-      res <- run.quiet(batz.plot.bullseye_clutter.mic(cv, mic, aes.bull, project.name = "fig4", dir.save = d.out,
+      ## bar, then Understory, then Canopy Cover; the microphone-height
+      ## bullseye panel is left out
+      res <- run.quiet(batz.plot.bullseye_clutter.mic(cv, mic, aes.bull, project.name = "fig.bullseye", dir.save = d.out,
                                                sub.plots = c("mic.bar", "understory.bull", "canopy.bull"),
                                                arrow.panel = "first", panel.labels = c("(a)", "(b)", "(c)"),
                                                title.size.adjust = -2))
@@ -1277,7 +1459,7 @@ batz.generate_aru.appendix <- function(data,
         cat("NOTE: ", s, " - bullseye plot not made\n", sep = "")
       } else {
         trim.bottom(png.f[1])
-        site.images[[s]]$figure.bullseye <- list(path = png.f[1], width = 6.5, max.height = fig4.max.height)
+        site.images[[s]]$figure.bullseye <- list(path = png.f[1], width = 6.5, max.height = bull.max.height)
         site.values[[s]]$figure.bullseye <- ""
       }
     }
@@ -1286,9 +1468,11 @@ batz.generate_aru.appendix <- function(data,
       "No pltop.bullseye_clutter.mic.csv found (plotopts.bullseye)" else "No quadrant cover data"
   }
 
-  ## Figure 5 - batz.plot.heatmap_aru.time() per site, from the merged SM4 log
-  aes.sm4 <- load.opts(plotopts.sm4heatmap, "pltop.heatmap_aru.time.csv")
-  if (!is.null(sm4.data) && !is.null(aes.sm4)) {
+  ## SM4 heatmap - batz.plot.heatmap_aru.time() per site, from the merged SM4 log
+  aes.sm4 <- if (need.heatmap) load.opts(plotopts.sm4heatmap, "pltop.heatmap_aru.time.csv") else NULL
+  if (!need.heatmap) {
+    for (s in sites) site.values[[s]]$figure.sm4 <- "Not in layout"
+  } else if (!is.null(sm4.data) && !is.null(aes.sm4)) {
     if (is.character(sm4.data)) sm4.data <- special.read.csv(sm4.data, stringsAsFactors = FALSE, check.names = FALSE)
     sm <- as.data.frame(sm4.data, stringsAsFactors = FALSE)
     names(sm) <- standardize.headers(names(sm))
@@ -1360,16 +1544,16 @@ batz.generate_aru.appendix <- function(data,
                        date.start = nts[1], date.end = nts[length(nts)], xaxe.interval = "6",
                        xaxe.title = "Monitoring Night", yaxe.title = "Time", stringsAsFactors = FALSE)
       d.out <- file.path(img.dir, paste0("sm4.", key(s))); dir.create(d.out, showWarnings = FALSE)
-      res <- run.quiet(batz.plot.heatmap_aru.time(sm4.sum, fl, st, aes.sm4, project.name = "fig5", dir.save = d.out))
+      res <- run.quiet(batz.plot.heatmap_aru.time(sm4.sum, fl, st, aes.sm4, project.name = "fig.sm4", dir.save = d.out))
       png.f <- list.files(d.out, pattern = "\\.png$", full.names = TRUE)
-      ## 2026-10-28, per Josh: the y axis runs from the even hour at or before
-      ## (dusk - 30 min) to the even hour at or after (dawn + 30 min) - the
-      ## survey schedule - widened if any recorded minutes fall outside it;
-      ## re-saved smaller so Figures 4 and 5 share a page
+      ## the y axis runs from the even hour at or before (dusk - 30 min) to
+      ## the even hour at or after (dawn + 30 min) - the survey schedule -
+      ## widened if any recorded minutes fall outside it; re-saved smaller so
+      ## the heatmap and the bullseye plot share a page
       if (!inherits(res, "error") && length(res$ggplots) > 0) {
         g5 <- tryCatch(sm4.yaxis(res$plots[[1]], res$ggplots[[1]]), error = function(e) NULL)
         if (!is.null(g5)) {
-          f5 <- file.path(d.out, paste0("fig5_", key(s), "_appendix.png"))
+          f5 <- file.path(d.out, paste0("fig.sm4_", key(s), "_appendix.png"))
           ok5 <- tryCatch({ ggplot2::ggsave(f5, g5, width = 9.5, height = 5.2, units = "in", dpi = 200); TRUE },
                           error = function(e) FALSE)
           if (ok5) png.f <- f5
@@ -1379,7 +1563,7 @@ batz.generate_aru.appendix <- function(data,
         site.values[[s]]$figure.sm4 <- paste0("Figure not made: ", if (inherits(res, "error")) conditionMessage(res) else "no plot")
         cat("NOTE: ", s, " - SM4 heatmap not made\n", sep = "")
       } else {
-        site.images[[s]]$figure.sm4 <- list(path = png.f[1], width = 6.5, max.height = fig5.max.height)
+        site.images[[s]]$figure.sm4 <- list(path = png.f[1], width = 6.5, max.height = sm4.max.height)
         site.values[[s]]$figure.sm4 <- ""
       }
     }
@@ -1525,16 +1709,16 @@ batz.generate_aru.appendix <- function(data,
     r <- service.rows[[s]]
     !(nrow(r) == 1 && identical(as.character(r$service.date), "None"))
   }
+  drop.service <- function(s) service.events == "FALSE" || (service.events == "optional" && !had.service(s))
   service.section <- function(nodes, s) {
-    mode <- service.events
-    if (mode == "TRUE" || (mode %in% c("optional", "note") && had.service(s))) return(invisible())
+    if (service.events == "TRUE" || had.service(s)) return(invisible())
     for (nd in nodes) {
-      ## the servicing table: header row "Date | Staff | Action | Notes"
+      ## the servicing table (when still there): header row "Date | Staff | Action | Notes"
       if (xml2::xml_name(nd) != "tbl" ||
           !grepl("^Date.*Staff.*Action", trimws(node.text(xml2::xml_find_first(nd, ".//w:tr", ns = W))))) next
       hdr <- xml2::xml_find_first(nd, "preceding-sibling::*[1][self::w:p]", ns = W)
       is.hdr <- !inherits(hdr, "xml_missing") && grepl("Servic", node.text(hdr))
-      if (mode == "note") {                            # table -> the note
+      if (service.events == "note") {                  # table -> the note
         note <- xml2::xml_add_sibling(nd, "w:p", .where = "before")
         ppr <- xml2::xml_add_child(note, "w:pPr")
         xml2::xml_set_attr(xml2::xml_add_child(ppr, "w:pStyle"), "w:val", "BatzData")
@@ -1543,28 +1727,17 @@ batz.generate_aru.appendix <- function(data,
         xml2::xml_remove(nd)
         next
       }
-      ## left out: heading, table and the empty paragraph after it; a page
-      ## break on the heading moves to the next heading
+      ## left out (a template with no block markers): heading, table and the
+      ## empty paragraph after it
       nxt <- xml2::xml_find_first(nd, "following-sibling::*[1][self::w:p]", ns = W)
-      if (is.hdr) {
-        pb <- xml2::xml_find_first(hdr, "./w:pPr/w:pageBreakBefore", ns = W)
-        if (!inherits(pb, "xml_missing")) {
-          nh <- xml2::xml_find_first(nd, "following-sibling::w:p[normalize-space(.) != ''][1]", ns = W)
-          if (!inherits(nh, "xml_missing")) {
-            ppr <- xml2::xml_find_first(nh, "./w:pPr", ns = W)
-            if (inherits(ppr, "xml_missing")) ppr <- xml2::xml_add_child(nh, "w:pPr", .where = 0)
-            xml2::xml_add_child(ppr, "w:pageBreakBefore")
-          }
-        }
-        xml2::xml_remove(hdr)
-      }
+      if (is.hdr) xml2::xml_remove(hdr)
       if (!inherits(nxt, "xml_missing") && !nzchar(trimws(node.text(nxt))) &&
           length(xml2::xml_find_all(nxt, ".//w:drawing", ns = W)) == 0) xml2::xml_remove(nxt)
       xml2::xml_remove(nd)
-      ## the Servicing Dates row of Project Information
-      for (nd2 in nodes) for (tr in xml2::xml_find_all(nd2, ".//w:tr", ns = W))
-        if (grepl("^\\s*Servicing Dates?", node.text(tr))) xml2::xml_remove(tr)
     }
+    ## left out: the Servicing Dates row of Project Information goes too
+    if (drop.service(s)) for (nd in nodes) for (tr in xml2::xml_find_all(nd, ".//w:tr", ns = W))
+      if (grepl("^\\s*Servicing Dates?", node.text(tr))) xml2::xml_remove(tr)
     invisible()
   }
   fill.site <- function(nodes, s) {
@@ -1574,7 +1747,7 @@ batz.generate_aru.appendix <- function(data,
     fill.text(nodes, site.values[[s]])
     service.section(nodes, s)
   }
-  ## text.* settings: written into the template's Batz styles and Caption
+  ## text settings: written into the template's Batz styles and Caption
   styles.warned <- FALSE
   apply.text.styles <- function(doc) {
     f <- file.path(doc$package_dir, "word", "styles.xml")
@@ -1632,6 +1805,96 @@ batz.generate_aru.appendix <- function(data,
     list(body = body, sect = kids[xml2::xml_name(kids) == "sectPr"][[1]],
          content = kids[xml2::xml_name(kids) != "sectPr"])
   }
+
+  ## --- template blocks, put together in the layout order ------------------------
+  ## the template is cut at its {{block:<name>}} marker paragraphs; a
+  ## template without markers is one block used whole (layout ignored)
+  block.split <- function(content) {
+    nm <- vapply(content, function(nd) {
+      if (xml2::xml_name(nd) != "p") return(NA_character_)
+      m <- regmatches(node.text(nd), regexec("^\\s*\\{\\{block:([^}]+)\\}\\}\\s*$", node.text(nd)))[[1]]
+      if (length(m) == 2) trimws(m[2]) else NA_character_
+    }, character(1))
+    if (all(is.na(nm))) return(list(.all = content))
+    if (is.na(nm[1])) nm[1] <- "header"               # anything before the first marker goes with the header
+    grp <- cumsum(!is.na(nm))
+    blocks <- list()
+    for (g in unique(grp)) {
+      i <- which(grp == g)
+      b <- nm[i[1]]
+      body.i <- if (grepl("^\\s*\\{\\{block:", node.text(content[[i[1]]]))) i[-1] else i
+      blocks[[b]] <- content[body.i]
+    }
+    blocks
+  }
+  pristine.blocks <- block.split(body.parts(officer::read_docx(template))$content)
+  if (identical(names(pristine.blocks), ".all")) {
+    cat("NOTE: ", FN, " - the template has no {{block:...}} markers: it is used whole and `layout` is ignored.\n", sep = "")
+  } else {
+    gone <- setdiff(c("header", unique(lay[lay != "break"])), names(pristine.blocks))
+    if (length(gone)) cat("NOTE: ", FN, " - not in the template, left out: ", paste(gone, collapse = ", "), "\n", sep = "")
+  }
+  site.layout <- function(s) {
+    if (identical(names(pristine.blocks), ".all")) return(".all")
+    l <- lay
+    if (drop.service(s)) l <- l[l != "servicing.events"]
+    ## the "ARU Photos" heading goes before the first photo block
+    ip <- which(grepl("^photo\\.", l))[1]
+    if (!is.na(ip) && "photo.heading" %in% names(pristine.blocks)) l <- append(l, "photo.heading", ip - 1)
+    ## no break at the start or end, none next to another
+    l <- l[!(l == "break" & c(TRUE, utils::head(l, -1) == "break"))]
+    while (length(l) && utils::tail(l, 1) == "break") l <- utils::head(l, -1)
+    c("header", l)
+  }
+  page.break.before <- function(nd) {
+    if (xml2::xml_name(nd) == "p") {
+      ppr <- xml2::xml_find_first(nd, "./w:pPr", ns = W)
+      if (inherits(ppr, "xml_missing")) ppr <- xml2::xml_add_child(nd, "w:pPr", .where = 0)
+      if (!inherits(xml2::xml_find_first(ppr, "./w:pageBreakBefore", ns = W), "xml_missing")) return(invisible())
+      ## w:pageBreakBefore goes after w:pStyle / w:keepNext / w:keepLines
+      prev <- xml2::xml_find_all(ppr, "./w:pStyle | ./w:keepNext | ./w:keepLines", ns = W)
+      if (length(prev)) xml2::xml_add_sibling(prev[[length(prev)]], "w:pageBreakBefore", .where = "after")
+      else xml2::xml_add_child(ppr, "w:pageBreakBefore", .where = 0)
+    } else {                                           # a table: a page-break paragraph before it
+      p <- xml2::xml_add_sibling(nd, "w:p", .where = "before")
+      br <- xml2::xml_add_child(xml2::xml_add_child(p, "w:r"), "w:br")
+      xml2::xml_set_attr(br, "w:type", "page")
+    }
+    invisible()
+  }
+  ## copies of the blocks of one site, before `sect`; returns the nodes added
+  add.blocks <- function(sect, l) {
+    added <- list(); pending.break <- FALSE
+    for (b in l) {
+      if (b == "break") { pending.break <- TRUE; next }
+      nodes <- pristine.blocks[[b]]
+      if (is.null(nodes) || !length(nodes)) next
+      prev <- xml2::xml_find_first(sect, "preceding-sibling::*[1]")
+      for (j in seq_along(nodes)) {
+        nd <- xml2::xml_add_sibling(sect, nodes[[j]], .where = "before", .copy = TRUE)
+        if (j == 1) {
+          if (pending.break) {
+            page.break.before(nd)
+          } else if (xml2::xml_name(nd) == "tbl" && !inherits(prev, "xml_missing") && xml2::xml_name(prev) == "tbl") {
+            xml2::xml_add_sibling(nd, "w:p", .where = "before")   # two tables would join into one
+          }
+          pending.break <- FALSE
+        }
+        added[[length(added) + 1]] <- nd
+      }
+    }
+    ## the body should not end on a table
+    last <- xml2::xml_find_first(sect, "preceding-sibling::*[1]")
+    if (!inherits(last, "xml_missing") && xml2::xml_name(last) == "tbl") xml2::xml_add_sibling(sect, "w:p", .where = "before")
+    added
+  }
+  ## footnote text from pltop (the same for every site)
+  fill.footnotes <- function(doc) {
+    fx <- doc$footnotes$get()
+    if (!is.null(fx)) fill.text(list(fx), footnote.text)
+    invisible(doc)
+  }
+
   safe <- function(x) gsub("^\\.+|\\.+$", "", gsub("[^A-Za-z0-9.-]+", ".", x))
   stamp <- format(Sys.time(), "%Y%m%d_%H%M%S")
   files <- character(0)
@@ -1675,25 +1938,23 @@ batz.generate_aru.appendix <- function(data,
             " - install the 'doconv' package (uses Word) or LibreOffice.", call. = FALSE)
     NA_character_
   }
-  ## 2026-10-27, per Josh: footnotes are marked with symbols instead of
-  ## numbers, and footnotes with the same text share the same symbol (e.g.
-  ## the staff list note on Personnel and on Staff). Symbols are given in
-  ## order of first use: * dagger double-dagger section pilcrow double-bar,
-  ## then doubled (** ...).
+  ## footnotes are marked with symbols instead of numbers, and footnotes with
+  ## the same text share the same symbol. Symbols are given in order of first
+  ## use: * dagger double-dagger section pilcrow double-bar, then doubled
+  ## (** ...).
   fn.symbols <- c("*", "\u2020", "\u2021", "\u00a7", "\u00b6", "\u2016")
   symbolize.footnotes <- function(doc) {
     body.xml <- officer::docx_body_xml(doc)
     fn.xml <- doc$footnotes$get()
     refs <- xml2::xml_find_all(body.xml, "//w:footnoteReference", ns = W)
-    ## drop footnotes nothing refers to (e.g. one left behind when a table was
-    ## deleted from the template) - LibreOffice pairs notes by order and
-    ## would shift every later note by one
+    ## drop footnotes nothing refers to (e.g. a table not in layout) -
+    ## LibreOffice pairs notes by order and would shift every later note by one
     used <- xml2::xml_attr(refs, "id")
     for (f in xml2::xml_find_all(fn.xml, "//w:footnote", ns = W)) {
       id <- suppressWarnings(as.integer(xml2::xml_attr(f, "id")))
       if (!is.na(id) && id > 0 && !(as.character(id) %in% used)) xml2::xml_remove(f)
     }
-    ## 2026-10-27, per Josh: no footnote text is bold
+    ## no footnote text is bold
     xml2::xml_remove(xml2::xml_find_all(fn.xml, "//w:footnote//w:rPr/w:b | //w:footnote//w:rPr/w:bCs", ns = W))
     if (length(refs) == 0) return(invisible(doc))
     fn.text <- function(id) {
@@ -1722,6 +1983,7 @@ batz.generate_aru.appendix <- function(data,
     invisible(doc)
   }
   write.out <- function(doc, base) {
+    fill.footnotes(doc)
     symbolize.footnotes(doc)
     number.figures(doc)
     apply.text.styles(doc)
@@ -1748,7 +2010,9 @@ batz.generate_aru.appendix <- function(data,
   if (isTRUE(separate)) {
     for (s in sites) {
       doc <- officer::read_docx(template)
-      fill.site(body.parts(doc)$content, s)
+      bp <- body.parts(doc)
+      xml2::xml_remove(bp$content)
+      fill.site(add.blocks(bp$sect, site.layout(s)), s)
       files <- c(files, write.out(doc, paste0(safe(proj.label.file), "_", safe(s), "_", stamp)))
     }
   }
@@ -1756,8 +2020,6 @@ batz.generate_aru.appendix <- function(data,
   if (isTRUE(collate)) {
     doc <- officer::read_docx(template)
     bp <- body.parts(doc)
-    ## a second, untouched copy of the template supplies fresh nodes per site
-    pristine <- body.parts(officer::read_docx(template))$content
     fn.xml <- doc$footnotes$get()
     xml2::xml_remove(bp$content)
     next.fn <- function() {
@@ -1766,16 +2028,16 @@ batz.generate_aru.appendix <- function(data,
     }
     for (i in seq_along(sites)) {
       if (i > 1) {
-        ## 2026-10-28: the page break goes at the end of the previous site's
-        ## last paragraph - a separate break paragraph could spill onto a
-        ## page of its own when Figure 5 fills the page (a blank page)
+        ## the page break goes at the end of the previous site's last
+        ## paragraph - a separate break paragraph could spill onto a page of
+        ## its own when a figure fills the page (a blank page)
         p <- xml2::xml_find_first(bp$sect, "preceding-sibling::w:p[1]", ns = W)
         if (inherits(p, "xml_missing")) p <- xml2::xml_add_sibling(bp$sect, "w:p", .where = "before")
         r <- xml2::xml_add_child(p, "w:r")
         br <- xml2::xml_add_child(r, "w:br")
         xml2::xml_set_attr(br, "w:type", "page")
       }
-      added <- lapply(pristine, function(n) xml2::xml_add_sibling(bp$sect, n, .where = "before", .copy = TRUE))
+      added <- add.blocks(bp$sect, site.layout(sites[i]))
       if (i > 1) {
         ## each copy gets its own footnotes and drawing ids, so Word sees unique ids
         for (nd in added) {
@@ -1807,5 +2069,5 @@ batz.generate_aru.appendix <- function(data,
     data.frame(aru.name = s, as.data.frame(h, stringsAsFactors = FALSE, check.names = FALSE),
                stringsAsFactors = FALSE, check.names = FALSE)))))
   invisible(list(sites = site.table, habitat = habitat.table, files = files, serial.check = serial.check,
-                 aru.habitat = aru.habitat, aru.quad = aru.quad, aru.service = aru.service))
+                 aru.habitat = aru.habitat, aru.quad = aru.quad, aru.service = aru.service, layout = lay))
 }

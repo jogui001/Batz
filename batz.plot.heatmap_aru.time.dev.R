@@ -174,7 +174,8 @@ ok(identical(gd(rsf)$title.position, "left"), "legend.scalebar read from the fig
 rsb <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl, project.name = "scalebar.bad", dir.save = dir.out, legend.scalebar = "above")   # NOTE
 ok(identical(gd(rsb)$title.position, "top"), "legend.scalebar not below/right: NOTE and below")
 ok(identical(r2$ggplots[[1]]$theme$text$family, "Arial"), "font.family default Arial")
-po <- read.csv(system.file("plotopts", "pltop.heatmap_aru.time.csv", package = "Batz"), check.names = FALSE, colClasses = "character")
+po <- Batz:::batz.db("plotopts.batz.plot.heatmap_aru.time")   # built-in settings (inst/plotopts CSVs removed 2026-12)
+po[] <- lapply(po, as.character)
 po <- po[!po$parameter %in% c("font.family", "legend.scalebar"), ]
 rold <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl, aes.plotopts = po, project.name = "oldplotopts", dir.save = dir.out)
 ok(identical(rold$ggplots[[1]]$theme$text$family, "Arial") && identical(gd(rold)$title.position, "top"),
