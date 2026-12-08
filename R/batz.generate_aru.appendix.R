@@ -52,13 +52,15 @@
 #'   Batz_reference_db, tab \code{pltop.generate_aru.appendix}. Columns
 #'   \code{category}, \code{parameter}, \code{default.value},
 #'   \code{override.value} (used instead of \code{default.value} when not
-#'   blank) and \code{notes}. Parameters (case, spaces and punctuation
-#'   ignored): the figure captions \code{heatmap_aru.time},
-#'   \code{bullseye_clutter.mic}, \code{photo setup}, \code{photo.northeast},
-#'   \code{photo.southwest}; the text settings
-#'   \code{table.<title|header|data|caption>.<font|size|face>}; the footnote
-#'   text \code{status check timing}, \code{status.check.hardware} and
-#'   \code{personal}. For an \code{.xlsx}, the tab named
+#'   blank) and \code{notes}. A project copy written by
+#'   \code{\link{batz.generate_plotopts}} (\code{functions =
+#'   "generate_aru.appendix"}) works too: its override column, named after
+#'   the project, is read as \code{override.value} (the column named
+#'   \code{project.name}, else the only extra column; NOTE). Parameters (case, spaces and punctuation
+#'   ignored), see Details (\strong{Settings in pltop}): the figure captions;
+#'   the table text settings; the footnote text; \code{service.events};
+#'   \code{sm4.data}; \code{pltop.bullseye_clutter.mic} and
+#'   \code{pltop.heatmap_aru.time}. For an \code{.xlsx}, the tab named
 #'   \code{pltop.generate_aru.appendix} is read, else the first tab.
 #' @param word Logical, default \code{TRUE}. Write Word (\code{.docx}) files.
 #' @param pdf Logical, default \code{FALSE}. Write PDF files (converted from
@@ -111,22 +113,6 @@
 #'   searched with its sub-folders (\code{Archive} folders skipped). See
 #'   Details. \code{NULL} (and \code{data} not a folder with photos): the
 #'   photo cells read \code{"No photo folder given (photo.dir)"}.
-#' @param sm4.data Data frame, or the path to its \code{.csv}, default
-#'   \code{NULL}. Used for the SM4 heatmap. Either the plot frame from
-#'   \code{\link{batz.generate_plotframe.sm4}} (has \code{$mins.oper} and
-#'   \code{$mins2.noon.mon}: used as it is, so its scheduled intervals with
-#'   no checks show as 0), or a merged SM4 log (e.g. from
-#'   \code{\link{batz.merge_sm.logfiles}}) with \code{aru.name} (or
-#'   \code{aru}), \code{date} and \code{time} columns (any
-#'   case/separator), whose lines are counted as minutes per 15-minute
-#'   interval.
-#' @param plotopts.bullseye,plotopts.sm4heatmap Data frame or path to the
-#'   \code{pltop.bullseye_clutter.mic.csv} / \code{pltop.heatmap_aru.time.csv} settings
-#'   table, default \code{NULL} (the built-in settings carried by the
-#'   package from Batz_reference_db, tabs \code{pltop.bullseye_clutter.mic}
-#'   and \code{pltop.heatmap_aru.time}). Passed to
-#'   \code{\link{batz.plot.bullseye_clutter.mic}} and
-#'   \code{\link{batz.plot.heatmap_aru.time}}.
 #' @param photo.width Numeric, default \code{3.1}. Largest photo width in
 #'   inches. Each photo keeps its own shape and is made as large as fits in
 #'   \code{photo.width} x \code{photo.height} in, with a black border
@@ -138,35 +124,12 @@
 #' @param photo.labels Logical, default \code{TRUE}. Writes the view in the
 #'   bottom right corner of each photo, on a small white box so it can be
 #'   read on light backgrounds: "Setup", "Microphone View", "North", "East",
-#'   "South", "West". The label uses the caption text settings at the size
-#'   the photo is shown.
-#' @param service.events Default \code{"TRUE"}. The Servicing Events
-#'   section (when in \code{layout}): \code{"TRUE"} (or \code{TRUE}) always
-#'   shown (a \code{"None"} row when there were no visits); \code{"FALSE"}
-#'   (or \code{FALSE}) left out of every report, with the Servicing Dates row
-#'   of Project Information; \code{"optional"} shown only for an ARU that had
-#'   a servicing event, else left out as with \code{"FALSE"};
-#'   \code{"note"} shown for an ARU that had a servicing event, else the
-#'   table is replaced by the note "No servicing events occurred for this ARU
-#'   within the study period". A servicing event is a service-form visit
-#'   that is not the retrieval.
-#' @param text.size_data,text.font_data,text.format_data Report values
-#'   (table values, the servicing note): size in pt, font and format.
-#'   Default \code{NULL}: \code{table.data.size}, \code{table.data.font},
-#'   \code{table.data.face} of \code{pltop}.
-#' @param text.size_labels,text.font_labels,text.format_labels Table labels
-#'   (left column, servicing table header). Default \code{NULL}:
-#'   \code{table.header.*} of \code{pltop}. The section headings ("Project
-#'   Information", "Detector Info:", "Servicing Events", "ARU Photos",
-#'   "Habitat Assessment:") use \code{table.title.*} of \code{pltop}.
-#' @param text.size_captions,text.font_captions,text.format_captions Figure
-#'   captions. Default \code{NULL}: \code{table.caption.*} of \code{pltop}.
-#'   Formats: \code{""} or \code{"plain"}, \code{"bold"}, \code{"italic"},
-#'   \code{"underline"} or a combination, e.g. \code{"bold.italic"} or
-#'   \code{"bold;underline"}. A value given here is used before the
-#'   \code{pltop} value. The text settings work through the template's
-#'   paragraph styles Batz Heading, Batz Label, Batz Data and Caption; a
-#'   template without them keeps its own formatting (NOTE).
+#'   "South", "West". The label uses the caption text settings
+#'   (\code{table.caption.*} in \code{pltop}) at the size the photo is shown.
+#' @param ... Not used. The old arguments \code{service.events},
+#'   \code{sm4.data}, \code{plotopts.bullseye}, \code{plotopts.sm4heatmap}
+#'   and \code{text.*} stop the function with a message naming the
+#'   \code{pltop} parameter to set instead; any other name stops as unknown.
 #'
 #' @return Invisibly, a list:
 #' \describe{
@@ -308,6 +271,55 @@
 #' markers is used whole, in its own order, and \code{layout} is ignored
 #' (NOTE).
 #'
+#' \strong{Settings in pltop.} Each value is the \code{override.value}
+#' when not blank, else the \code{default.value}, else the default below.
+#' \itemize{
+#'   \item Captions: \code{heatmap_aru.time}, \code{bullseye_clutter.mic},
+#'     \code{photo setup}, \code{photo.northeast}, \code{photo.southwest}
+#'     (see \strong{Captions and footnotes}).
+#'   \item Text: \code{table.title.*} (section headings "Project Information",
+#'     "Detector Info:", "Servicing Events", "ARU Photos", "Habitat
+#'     Assessment:"; default 12 pt Arial bold), \code{table.header.*} (table
+#'     labels and the servicing table header; 10 pt Arial bold),
+#'     \code{table.data.*} (table values and the servicing note; 10 pt Arial
+#'     plain), \code{table.caption.*} (figure captions and photo labels; 10
+#'     pt Arial plain); each \code{.font}, \code{.size} (pt) and \code{.face}:
+#'     \code{""} or \code{"plain"}, \code{"bold"}, \code{"italic"},
+#'     \code{"underline"} or a combination, e.g. \code{"bold.italic"}. The
+#'     text settings work through the template's paragraph styles Batz
+#'     Heading, Batz Label, Batz Data and Caption; a template without them
+#'     keeps its own formatting (NOTE).
+#'   \item Footnotes: \code{status check timing}, \code{status.check.hardware},
+#'     \code{personal}.
+#'   \item \code{service.events} (default \code{TRUE}): the Servicing Events
+#'     section (when in \code{layout}). \code{TRUE}: always shown (a
+#'     \code{"None"} row when there were no visits); \code{FALSE}: left out of
+#'     every report, with the Servicing Dates row of Project Information;
+#'     \code{optional}: shown only for an ARU that had a servicing event, else
+#'     left out as with \code{FALSE}; \code{note}: shown for an ARU that had a
+#'     servicing event, else the table is replaced by the note "No servicing
+#'     events occurred for this ARU within the study period". A servicing
+#'     event is a service-form visit that is not the retrieval.
+#'   \item \code{sm4.data} (default blank: no SM4 heatmap data): the path of
+#'     the \code{.csv} used for the SM4 heatmap. Either the plot frame from
+#'     \code{\link{batz.generate_plotframe.sm4}} (has \code{$mins.oper} and
+#'     \code{$mins2.noon.mon}: used as it is, so its scheduled intervals with
+#'     no checks show as 0), or a merged SM4 log (e.g. from
+#'     \code{\link{batz.merge_sm.logfiles}}) with \code{aru.name} (or
+#'     \code{aru}), \code{date} and \code{time} columns (any
+#'     case/separator), whose lines are counted as minutes per 15-minute
+#'     interval.
+#'   \item \code{pltop.bullseye_clutter.mic}, \code{pltop.heatmap_aru.time}
+#'     (default blank: the built-in settings carried by the package from
+#'     Batz_reference_db): the path of the settings \code{.csv} passed to
+#'     \code{\link{batz.plot.bullseye_clutter.mic}} /
+#'     \code{\link{batz.plot.heatmap_aru.time}}.
+#' }
+#' The old arguments \code{service.events}, \code{sm4.data},
+#' \code{plotopts.bullseye}, \code{plotopts.sm4heatmap} and \code{text.*}
+#' stop the function with a message naming the \code{pltop} parameter to set
+#' instead.
+#'
 #' \strong{Captions and footnotes.} Captions are Word captions (a
 #' \code{SEQ Figure} field) in the Caption style: "Figure n: <caption>",
 #' with the caption text from \code{pltop}. In a caption, \code{<ARU.LABEL>},
@@ -444,7 +456,7 @@
 #'   project.code = "MAMM-NG26-007", project.manager = "Joshua Guilbert",
 #'   word = TRUE, pdf = FALSE, collate = TRUE, separate = TRUE,
 #'   equipment.inventory = "survey123 equipment database.xlsx",
-#'   photo.dir = "ARU Photos", sm4.data = "mergedsm4.csv")
+#'   photo.dir = "ARU Photos")      # sm4.data: set in pltop
 #'
 #' # tables only, two pages, own captions/footnotes
 #' batz.generate_aru.appendix(data = "NABAT Test Data", project.name = "NA Bat",
@@ -474,26 +486,32 @@ batz.generate_aru.appendix <- function(data,
                                        show.time = FALSE,
                                        equipment.inventory = NULL,
                                        photo.dir = NULL,
-                                       sm4.data = NULL,
-                                       plotopts.bullseye = NULL,
-                                       plotopts.sm4heatmap = NULL,
                                        photo.width = 3.1, photo.height = 4, photo.labels = TRUE,
-                                       service.events = c("TRUE", "FALSE", "optional", "note"),
-                                       text.size_data = NULL, text.font_data = NULL, text.format_data = NULL,
-                                       text.size_labels = NULL, text.font_labels = NULL, text.format_labels = NULL,
-                                       text.size_captions = NULL, text.font_captions = NULL, text.format_captions = NULL) {
+                                       ...) {
   FN <- "batz.generate_aru.appendix"
+  ## settings that moved from the arguments to pltop (2026-12-08): an old
+  ## argument stops with the pltop parameter to set instead
+  dots <- list(...)
+  moved <- c(service.events = "service.events", sm4.data = "sm4.data",
+             plotopts.bullseye = "pltop.bullseye_clutter.mic", plotopts.sm4heatmap = "pltop.heatmap_aru.time",
+             text.size_data = "table.data.size", text.font_data = "table.data.font", text.format_data = "table.data.face",
+             text.size_labels = "table.header.size", text.font_labels = "table.header.font", text.format_labels = "table.header.face",
+             text.size_captions = "table.caption.size", text.font_captions = "table.caption.font",
+             text.format_captions = "table.caption.face")
+  if (length(dots)) {
+    nm <- names(dots); if (is.null(nm)) nm <- rep("", length(dots))
+    old <- intersect(nm, names(moved))
+    if (length(old)) stop(FN, ": ", paste(old, collapse = ", "), " moved to the pltop settings table (",
+                          paste0(old, " -> ", moved[old], collapse = "; "),
+                          "). Set the override.value of that parameter in pltop instead.", call. = FALSE)
+    stop(FN, ": unknown argument(s): ", paste(ifelse(nzchar(nm), nm, "(unnamed)"), collapse = ", "), call. = FALSE)
+  }
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "print" / "generate <n>"
   is.blank <- function(x) is.na(x) | !nzchar(trimws(as.character(x))) |
     tolower(trimws(as.character(x))) %in% c("na", "n/a")
   clean <- function(x) { x <- trimws(as.character(x)); x[is.blank(x)] <- ""; x }
   key <- function(x) tolower(gsub("[^A-Za-z0-9]+", "", as.character(x)))
 
-  ## service.events: TRUE / FALSE (logical or text), "optional", "note"
-  service.events <- if (is.logical(service.events)) as.character(service.events[1]) else as.character(service.events)[1]
-  service.events <- switch(tolower(trimws(service.events)), "true" = "TRUE", "false" = "FALSE",
-                           "optional" = "optional", "note" = "note",
-                           stop('service.events must be "TRUE", "FALSE", "optional" or "note".', call. = FALSE))
 
   ## --- layout: the blocks after the BRI header, in order --------------------
   layout.alias <- list(project.info       = c("project info", "project information"),
@@ -554,13 +572,35 @@ batz.generate_aru.appendix <- function(data,
   pl.key <- key(pltop$parameter)
   pl.val <- clean(pltop$default.value)
   ov <- intersect(c("override.value", "overide.value"), names(pltop))
+  if (!length(ov)) {
+    ## a project copy from batz.generate_plotopts(): the override column is named
+    ## after the project - the column named project.name, else the only extra column
+    extra <- setdiff(names(pltop), c("category", "parameter", "default.value", "notes"))
+    hit <- extra[key(extra) == key(project.name)]
+    ov <- if (length(hit)) hit[1] else if (length(extra) == 1) extra else character(0)
+    if (length(ov)) cat("NOTE: ", FN, " - pltop column \"", ov, "\" read as the override.value.\n", sep = "")
+    else if (length(extra)) cat("NOTE: ", FN, " - pltop has no override.value column and several other columns (",
+                                paste(extra, collapse = ", "), "): only default.value is used.\n", sep = "")
+  }
   if (length(ov)) { o <- clean(pltop[[ov[1]]]); pl.val[nzchar(o)] <- o[nzchar(o)] }
   pl.get <- function(param, default = "") {
     i <- match(key(param), pl.key); i <- i[!is.na(i)]
     if (length(i) && nzchar(pl.val[i[1]])) pl.val[i[1]] else default
   }
-  ## a value given in the call, else pltop, else the default
-  pl.setting <- function(arg, param, default) if (!is.null(arg)) arg else pl.get(param, default)
+  ## service.events: TRUE / FALSE, "optional", "note"
+  service.events <- switch(tolower(trimws(pl.get("service.events", "TRUE"))), "true" = "TRUE", "false" = "FALSE",
+                           "optional" = "optional", "note" = "note",
+                           stop(FN, ': pltop service.events must be TRUE, FALSE, optional or note.', call. = FALSE))
+  ## sm4.data and the two plot-settings files: paths, blank = none / built-in
+  pl.path <- function(param) {
+    v <- pl.get(param)
+    if (!nzchar(v)) return(NULL)
+    if (!file.exists(v)) stop(FN, ": pltop ", param, " file not found: ", v, call. = FALSE)
+    v
+  }
+  sm4.data          <- pl.path("sm4.data")
+  pltop.bullseye    <- pl.path("pltop.bullseye_clutter.mic")
+  pltop.sm4heatmap  <- pl.path("pltop.heatmap_aru.time")
   caption.text <- list(heatmap         = pl.get(layout.alias$heatmap),
                        bullseye        = pl.get(layout.alias$bullseye),
                        photo.setup     = pl.get(c("photo setup", "photo.setup")),
@@ -588,17 +628,14 @@ batz.generate_aru.appendix <- function(data,
     c(list(font = font.name(font), size = text.num(size, paste0(arg, " size"))), text.fmt(face, paste0(arg, " format")))
   }
   text.styles <- list(
-    BatzData    = text.style(pl.setting(text.font_data, "table.data.font", "Arial"),
-                             pl.setting(text.size_data, "table.data.size", 10),
-                             pl.setting(text.format_data, "table.data.face", ""), "text.*_data / table.data.*"),
-    BatzLabel   = text.style(pl.setting(text.font_labels, "table.header.font", "Arial"),
-                             pl.setting(text.size_labels, "table.header.size", 10),
-                             pl.setting(text.format_labels, "table.header.face", "bold"), "text.*_labels / table.header.*"),
+    BatzData    = text.style(pl.get("table.data.font", "Arial"), pl.get("table.data.size", 10),
+                             pl.get("table.data.face", ""), "pltop table.data.*"),
+    BatzLabel   = text.style(pl.get("table.header.font", "Arial"), pl.get("table.header.size", 10),
+                             pl.get("table.header.face", "bold"), "pltop table.header.*"),
     BatzHeading = text.style(pl.get("table.title.font", "Arial"), pl.get("table.title.size", 12),
-                             pl.get("table.title.face", "bold"), "table.title.*"),
-    Caption     = text.style(pl.setting(text.font_captions, "table.caption.font", "Arial"),
-                             pl.setting(text.size_captions, "table.caption.size", 10),
-                             pl.setting(text.format_captions, "table.caption.face", ""), "text.*_captions / table.caption.*"))
+                             pl.get("table.title.face", "bold"), "pltop table.title.*"),
+    Caption     = text.style(pl.get("table.caption.font", "Arial"), pl.get("table.caption.size", 10),
+                             pl.get("table.caption.face", ""), "pltop table.caption.*"))
 
   if (!requireNamespace("officer", quietly = TRUE) || !requireNamespace("xml2", quietly = TRUE)) {
     stop("batz.generate_aru.appendix() needs the 'officer' and 'xml2' packages: install.packages(\"officer\")",
@@ -1402,7 +1439,7 @@ batz.generate_aru.appendix <- function(data,
   }
 
   ## bullseye plot - batz.plot.bullseye_clutter.mic() per site
-  aes.bull <- if (need.bullseye) load.opts(plotopts.bullseye, "pltop.bullseye_clutter.mic.csv") else NULL
+  aes.bull <- if (need.bullseye) load.opts(pltop.bullseye, "pltop.bullseye_clutter.mic.csv") else NULL
   if (!is.null(aes.bull)) {
     ## the mic icons ship in inst/img
     icon <- aes.bull$default.value[plotutil_param_key(aes.bull$parameter) == plotutil_param_key("icon.dir")]
@@ -1465,11 +1502,11 @@ batz.generate_aru.appendix <- function(data,
     }
   } else {
     for (s in sites) site.values[[s]]$figure.bullseye <- if (is.null(aes.bull))
-      "No pltop.bullseye_clutter.mic.csv found (plotopts.bullseye)" else "No quadrant cover data"
+      "No pltop.bullseye_clutter.mic settings found (pltop parameter pltop.bullseye_clutter.mic)" else "No quadrant cover data"
   }
 
   ## SM4 heatmap - batz.plot.heatmap_aru.time() per site, from the merged SM4 log
-  aes.sm4 <- if (need.heatmap) load.opts(plotopts.sm4heatmap, "pltop.heatmap_aru.time.csv") else NULL
+  aes.sm4 <- if (need.heatmap) load.opts(pltop.sm4heatmap, "pltop.heatmap_aru.time.csv") else NULL
   if (!need.heatmap) {
     for (s in sites) site.values[[s]]$figure.sm4 <- "Not in layout"
   } else if (!is.null(sm4.data) && !is.null(aes.sm4)) {
@@ -1568,8 +1605,8 @@ batz.generate_aru.appendix <- function(data,
       }
     }
   } else {
-    for (s in sites) site.values[[s]]$figure.sm4 <- if (is.null(sm4.data)) "No SM4 log data given (sm4.data)" else
-      "No pltop.heatmap_aru.time.csv found (plotopts.sm4heatmap)"
+    for (s in sites) site.values[[s]]$figure.sm4 <- if (is.null(sm4.data)) "No SM4 log data given (pltop parameter sm4.data)" else
+      "No pltop.heatmap_aru.time settings found (pltop parameter pltop.heatmap_aru.time)"
   }
 
   ## --- 5. fill the template ----------------------------------------------------
@@ -1711,7 +1748,7 @@ batz.generate_aru.appendix <- function(data,
   }
   drop.service <- function(s) service.events == "FALSE" || (service.events == "optional" && !had.service(s))
   service.section <- function(nodes, s) {
-    if (service.events == "TRUE" || had.service(s)) return(invisible())
+    if (service.events == "TRUE" || (service.events %in% c("optional", "note") && had.service(s))) return(invisible())
     for (nd in nodes) {
       ## the servicing table (when still there): header row "Date | Staff | Action | Notes"
       if (xml2::xml_name(nd) != "tbl" ||

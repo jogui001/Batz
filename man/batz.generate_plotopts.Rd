@@ -16,8 +16,9 @@ batz.generate_plotopts(
 }
 \arguments{
 \item{functions}{Character, default \code{""} (or \code{NULL}): every
-Batz plot function (\code{batz.plot.*}). Plot functions to write
-settings for. \code{"batz."} or \code{"batz.plot."} may be left out
+Batz plot function (\code{batz.plot.*}) and every other function with
+built-in settings (\code{batz.generate_aru.appendix}). Functions to
+write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
 (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
 case and spaces are ignored, and a name that is part of exactly one plot
 function name is read as that function (NOTE).}
@@ -54,17 +55,21 @@ removes other non-ASCII characters in the copy.}
 }
 \value{
 Invisibly, a character vector of the file names written (names
-only, not full paths): the CSVs in the order of \code{functions},
-then the pooled workbook. Each saved file name is printed.
+  only, not full paths): the CSVs in the order of \code{functions},
+  then the pooled workbook. Each saved file name is printed.
 }
 \description{
-Writes the built-in plot settings of each requested plot function to
-project files: one CSV per function, named after the function's settings
-tab in Batz_reference_db,
+Writes the built-in settings of each requested function to project
+files: one CSV per function, named after the function's settings tab in
+Batz_reference_db,
 \verb{<project.name>_pltop.<function name without batz.plot.>.csv}
 (e.g. \verb{acme_pltop.heatmap_aru.time.csv}), and/or one pooled Excel
 workbook, \verb{<project.name>_pltop.pooled.xlsx}, with one
-\verb{pltop.<function name without batz.plot.>} tab per function.
+\verb{pltop.<function name without batz.plot.>} tab per function. Besides
+the plot functions, this covers \code{\link{batz.generate_aru.appendix}}
+(\verb{pltop.generate_aru.appendix}: captions, text settings, footnotes,
+\code{service.events}, \code{sm4.data} and the plot-settings files),
+which reads the file through its \code{pltop} argument.
 The \code{$override.value} column is named after the project
 (\code{project.name}). Edit that column of the copy to customise a
 project's plots, then pass the file as the function's
@@ -79,7 +84,8 @@ copy of the Batz tables: its \code{pltop.*} tabs, listed in the
 \code{database.names} tab as \code{plotopts.<function name>}. The package
 carries a copy of them (\code{\link{batz.util_refdb.sync}}), so the file
 written matches the installed version. They are the same settings each
-plot function uses when no \code{aes.plotopts} is given.
+plot function uses when no \code{aes.plotopts} is given (for
+\code{batz.generate_aru.appendix}: when no \code{pltop} is given).
 
 \strong{Copy.} Every column is written as text, as stored; no settings
 are added, removed or computed. Only the \code{$override.value} header is
@@ -114,6 +120,12 @@ batz.generate_plotopts(project.name = "acme.wetlands.2026", file.format = "xlsx"
 # One function only
 batz.generate_plotopts(functions = "bullseye_clutter.mic",
                        project.name = "acme.wetlands.2026")
+
+# The ARU appendix settings: edit the acme.wetlands.2026 column, then pass the file
+batz.generate_plotopts(functions = "generate_aru.appendix", project.name = "acme.wetlands.2026",
+                       file.format = "csv", dir.save = "acme_project")
+# batz.generate_aru.appendix(data, project.name = "acme.wetlands.2026",
+#   pltop = "acme_project/acme.wetlands.2026_pltop.generate_aru.appendix.csv")
 }
 
 }

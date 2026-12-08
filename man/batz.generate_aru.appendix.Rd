@@ -27,22 +27,10 @@ batz.generate_aru.appendix(
   show.time = FALSE,
   equipment.inventory = NULL,
   photo.dir = NULL,
-  sm4.data = NULL,
-  plotopts.bullseye = NULL,
-  plotopts.sm4heatmap = NULL,
   photo.width = 3.1,
   photo.height = 4,
   photo.labels = TRUE,
-  service.events = c("TRUE", "FALSE", "optional", "note"),
-  text.size_data = NULL,
-  text.font_data = NULL,
-  text.format_data = NULL,
-  text.size_labels = NULL,
-  text.font_labels = NULL,
-  text.format_labels = NULL,
-  text.size_captions = NULL,
-  text.font_captions = NULL,
-  text.format_captions = NULL
+  ...
 )
 }
 \arguments{
@@ -94,13 +82,15 @@ default \code{NULL}: the built-in settings carried by the package from
 Batz_reference_db, tab \code{pltop.generate_aru.appendix}. Columns
 \code{category}, \code{parameter}, \code{default.value},
 \code{override.value} (used instead of \code{default.value} when not
-blank) and \code{notes}. Parameters (case, spaces and punctuation
-ignored): the figure captions \code{heatmap_aru.time},
-\code{bullseye_clutter.mic}, \code{photo setup}, \code{photo.northeast},
-\code{photo.southwest}; the text settings
-\code{table.<title|header|data|caption>.<font|size|face>}; the footnote
-text \code{status check timing}, \code{status.check.hardware} and
-\code{personal}. For an \code{.xlsx}, the tab named
+blank) and \code{notes}. A project copy written by
+\code{\link{batz.generate_plotopts}} (\code{functions =
+"generate_aru.appendix"}) works too: its override column, named after
+the project, is read as \code{override.value} (the column named
+\code{project.name}, else the only extra column; NOTE). Parameters (case, spaces and punctuation
+ignored), see Details (\strong{Settings in pltop}): the figure captions;
+the table text settings; the footnote text; \code{service.events};
+\code{sm4.data}; \code{pltop.bullseye_clutter.mic} and
+\code{pltop.heatmap_aru.time}. For an \code{.xlsx}, the tab named
 \code{pltop.generate_aru.appendix} is read, else the first tab.}
 
 \item{word}{Logical, default \code{TRUE}. Write Word (\code{.docx}) files.}
@@ -167,24 +157,6 @@ searched with its sub-folders (\code{Archive} folders skipped). See
 Details. \code{NULL} (and \code{data} not a folder with photos): the
 photo cells read \code{"No photo folder given (photo.dir)"}.}
 
-\item{sm4.data}{Data frame, or the path to its \code{.csv}, default
-\code{NULL}. Used for the SM4 heatmap. Either the plot frame from
-\code{\link{batz.generate_plotframe.sm4}} (has \code{$mins.oper} and
-\code{$mins2.noon.mon}: used as it is, so its scheduled intervals with
-no checks show as 0), or a merged SM4 log (e.g. from
-\code{\link{batz.merge_sm.logfiles}}) with \code{aru.name} (or
-\code{aru}), \code{date} and \code{time} columns (any
-case/separator), whose lines are counted as minutes per 15-minute
-interval.}
-
-\item{plotopts.bullseye, plotopts.sm4heatmap}{Data frame or path to the
-\code{pltop.bullseye_clutter.mic.csv} / \code{pltop.heatmap_aru.time.csv} settings
-table, default \code{NULL} (the built-in settings carried by the
-package from Batz_reference_db, tabs \code{pltop.bullseye_clutter.mic}
-and \code{pltop.heatmap_aru.time}). Passed to
-\code{\link{batz.plot.bullseye_clutter.mic}} and
-\code{\link{batz.plot.heatmap_aru.time}}.}
-
 \item{photo.width}{Numeric, default \code{3.1}. Largest photo width in
 inches. Each photo keeps its own shape and is made as large as fits in
 \code{photo.width} x \code{photo.height} in, with a black border
@@ -198,39 +170,13 @@ shown \code{photo.height} tall, keeping its shape (so narrower).}
 \item{photo.labels}{Logical, default \code{TRUE}. Writes the view in the
 bottom right corner of each photo, on a small white box so it can be
 read on light backgrounds: "Setup", "Microphone View", "North", "East",
-"South", "West". The label uses the caption text settings at the size
-the photo is shown.}
+"South", "West". The label uses the caption text settings
+(\code{table.caption.*} in \code{pltop}) at the size the photo is shown.}
 
-\item{service.events}{Default \code{"TRUE"}. The Servicing Events
-section (when in \code{layout}): \code{"TRUE"} (or \code{TRUE}) always
-shown (a \code{"None"} row when there were no visits); \code{"FALSE"}
-(or \code{FALSE}) left out of every report, with the Servicing Dates row
-of Project Information; \code{"optional"} shown only for an ARU that had
-a servicing event, else left out as with \code{"FALSE"};
-\code{"note"} shown for an ARU that had a servicing event, else the
-table is replaced by the note "No servicing events occurred for this ARU
-within the study period". A servicing event is a service-form visit
-that is not the retrieval.}
-
-\item{text.size_data, text.font_data, text.format_data}{Report values
-(table values, the servicing note): size in pt, font and format.
-Default \code{NULL}: \code{table.data.size}, \code{table.data.font},
-\code{table.data.face} of \code{pltop}.}
-
-\item{text.size_labels, text.font_labels, text.format_labels}{Table labels
-(left column, servicing table header). Default \code{NULL}:
-\code{table.header.*} of \code{pltop}. The section headings ("Project
-Information", "Detector Info:", "Servicing Events", "ARU Photos",
-"Habitat Assessment:") use \code{table.title.*} of \code{pltop}.}
-
-\item{text.size_captions, text.font_captions, text.format_captions}{Figure
-captions. Default \code{NULL}: \code{table.caption.*} of \code{pltop}.
-Formats: \code{""} or \code{"plain"}, \code{"bold"}, \code{"italic"},
-\code{"underline"} or a combination, e.g. \code{"bold.italic"} or
-\code{"bold;underline"}. A value given here is used before the
-\code{pltop} value. The text settings work through the template's
-paragraph styles Batz Heading, Batz Label, Batz Data and Caption; a
-template without them keeps its own formatting (NOTE).}
+\item{...}{Not used. The old arguments \code{service.events},
+\code{sm4.data}, \code{plotopts.bullseye}, \code{plotopts.sm4heatmap}
+and \code{text.*} stop the function with a message naming the
+\code{pltop} parameter to set instead; any other name stops as unknown.}
 }
 \value{
 Invisibly, a list:
@@ -383,6 +329,55 @@ meet are kept apart by an empty paragraph. A template with no block
 markers is used whole, in its own order, and \code{layout} is ignored
 (NOTE).
 
+\strong{Settings in pltop.} Each value is the \code{override.value}
+when not blank, else the \code{default.value}, else the default below.
+\itemize{
+  \item Captions: \code{heatmap_aru.time}, \code{bullseye_clutter.mic},
+    \code{photo setup}, \code{photo.northeast}, \code{photo.southwest}
+    (see \strong{Captions and footnotes}).
+  \item Text: \code{table.title.*} (section headings "Project Information",
+    "Detector Info:", "Servicing Events", "ARU Photos", "Habitat
+    Assessment:"; default 12 pt Arial bold), \code{table.header.*} (table
+    labels and the servicing table header; 10 pt Arial bold),
+    \code{table.data.*} (table values and the servicing note; 10 pt Arial
+    plain), \code{table.caption.*} (figure captions and photo labels; 10
+    pt Arial plain); each \code{.font}, \code{.size} (pt) and \code{.face}:
+    \code{""} or \code{"plain"}, \code{"bold"}, \code{"italic"},
+    \code{"underline"} or a combination, e.g. \code{"bold.italic"}. The
+    text settings work through the template's paragraph styles Batz
+    Heading, Batz Label, Batz Data and Caption; a template without them
+    keeps its own formatting (NOTE).
+  \item Footnotes: \code{status check timing}, \code{status.check.hardware},
+    \code{personal}.
+  \item \code{service.events} (default \code{TRUE}): the Servicing Events
+    section (when in \code{layout}). \code{TRUE}: always shown (a
+    \code{"None"} row when there were no visits); \code{FALSE}: left out of
+    every report, with the Servicing Dates row of Project Information;
+    \code{optional}: shown only for an ARU that had a servicing event, else
+    left out as with \code{FALSE}; \code{note}: shown for an ARU that had a
+    servicing event, else the table is replaced by the note "No servicing
+    events occurred for this ARU within the study period". A servicing
+    event is a service-form visit that is not the retrieval.
+  \item \code{sm4.data} (default blank: no SM4 heatmap data): the path of
+    the \code{.csv} used for the SM4 heatmap. Either the plot frame from
+    \code{\link{batz.generate_plotframe.sm4}} (has \code{$mins.oper} and
+    \code{$mins2.noon.mon}: used as it is, so its scheduled intervals with
+    no checks show as 0), or a merged SM4 log (e.g. from
+    \code{\link{batz.merge_sm.logfiles}}) with \code{aru.name} (or
+    \code{aru}), \code{date} and \code{time} columns (any
+    case/separator), whose lines are counted as minutes per 15-minute
+    interval.
+  \item \code{pltop.bullseye_clutter.mic}, \code{pltop.heatmap_aru.time}
+    (default blank: the built-in settings carried by the package from
+    Batz_reference_db): the path of the settings \code{.csv} passed to
+    \code{\link{batz.plot.bullseye_clutter.mic}} /
+    \code{\link{batz.plot.heatmap_aru.time}}.
+}
+The old arguments \code{service.events}, \code{sm4.data},
+\code{plotopts.bullseye}, \code{plotopts.sm4heatmap} and \code{text.*}
+stop the function with a message naming the \code{pltop} parameter to set
+instead.
+
 \strong{Captions and footnotes.} Captions are Word captions (a
 \code{SEQ Figure} field) in the Caption style: "Figure n: <caption>",
 with the caption text from \code{pltop}. In a caption, \code{<ARU.LABEL>},
@@ -515,7 +510,7 @@ batz.generate_aru.appendix(
   project.code = "MAMM-NG26-007", project.manager = "Joshua Guilbert",
   word = TRUE, pdf = FALSE, collate = TRUE, separate = TRUE,
   equipment.inventory = "survey123 equipment database.xlsx",
-  photo.dir = "ARU Photos", sm4.data = "mergedsm4.csv")
+  photo.dir = "ARU Photos")      # sm4.data: set in pltop
 
 # tables only, two pages, own captions/footnotes
 batz.generate_aru.appendix(data = "NABAT Test Data", project.name = "NA Bat",

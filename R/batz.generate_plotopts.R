@@ -1,12 +1,16 @@
 #' Generate project settings ("plotopts") files for Batz plot functions
 #'
-#' Writes the built-in plot settings of each requested plot function to
-#' project files: one CSV per function, named after the function's settings
-#' tab in Batz_reference_db,
+#' Writes the built-in settings of each requested function to project
+#' files: one CSV per function, named after the function's settings tab in
+#' Batz_reference_db,
 #' \verb{<project.name>_pltop.<function name without batz.plot.>.csv}
 #' (e.g. \verb{acme_pltop.heatmap_aru.time.csv}), and/or one pooled Excel
 #' workbook, \verb{<project.name>_pltop.pooled.xlsx}, with one
-#' \verb{pltop.<function name without batz.plot.>} tab per function.
+#' \verb{pltop.<function name without batz.plot.>} tab per function. Besides
+#' the plot functions, this covers \code{\link{batz.generate_aru.appendix}}
+#' (\verb{pltop.generate_aru.appendix}: captions, text settings, footnotes,
+#' \code{service.events}, \code{sm4.data} and the plot-settings files),
+#' which reads the file through its \code{pltop} argument.
 #' The \code{$override.value} column is named after the project
 #' (\code{project.name}). Edit that column of the copy to customise a
 #' project's plots, then pass the file as the function's
@@ -16,8 +20,9 @@
 #' the pooled workbook (it reads its own \verb{pltop.*} tab).
 #'
 #' @param functions Character, default \code{""} (or \code{NULL}): every
-#'   Batz plot function (\code{batz.plot.*}). Plot functions to write
-#'   settings for. \code{"batz."} or \code{"batz.plot."} may be left out
+#'   Batz plot function (\code{batz.plot.*}) and every other function with
+#'   built-in settings (\code{batz.generate_aru.appendix}). Functions to
+#'   write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
 #'   (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
 #'   case and spaces are ignored, and a name that is part of exactly one plot
 #'   function name is read as that function (NOTE).
@@ -53,7 +58,8 @@
 #' \code{database.names} tab as \code{plotopts.<function name>}. The package
 #' carries a copy of them (\code{\link{batz.util_refdb.sync}}), so the file
 #' written matches the installed version. They are the same settings each
-#' plot function uses when no \code{aes.plotopts} is given.
+#' plot function uses when no \code{aes.plotopts} is given (for
+#' \code{batz.generate_aru.appendix}: when no \code{pltop} is given).
 #'
 #' \strong{Copy.} Every column is written as text, as stored; no settings
 #' are added, removed or computed. Only the \code{$override.value} header is
@@ -92,6 +98,12 @@
 #' # One function only
 #' batz.generate_plotopts(functions = "bullseye_clutter.mic",
 #'                        project.name = "acme.wetlands.2026")
+#'
+#' # The ARU appendix settings: edit the acme.wetlands.2026 column, then pass the file
+#' batz.generate_plotopts(functions = "generate_aru.appendix", project.name = "acme.wetlands.2026",
+#'                        file.format = "csv", dir.save = "acme_project")
+#' # batz.generate_aru.appendix(data, project.name = "acme.wetlands.2026",
+#' #   pltop = "acme_project/acme.wetlands.2026_pltop.generate_aru.appendix.csv")
 #' }
 #'
 #' @seealso \code{\link{batz.util_refdb.sync}}, \code{\link{batz.generate_figlist}}
@@ -114,11 +126,14 @@ batz.generate_plotopts <- function(functions = "",
   if (length(dots)) stop(FN, ": unknown argument(s): ", paste(names(dots), collapse = ", "), call. = FALSE)
   db <- get0(".batz.db", envir = asNamespace("Batz"), inherits = FALSE)
   known <- sub("^plotopts\\.", "", grep("^plotopts\\.", names(db), value = TRUE))
-  functions <- plotutil_match_functions(functions, plotutil_all_plots(), FN)
+  ## every batz.plot function, plus the other exported functions with built-in
+  ## settings (batz.generate_aru.appendix, 2026-12-08)
+  candidates <- sort(unique(c(plotutil_all_plots(), intersect(known, getNamespaceExports("Batz")))))
+  functions <- plotutil_match_functions(functions, candidates, FN, what = "settings function")
   unknown <- setdiff(functions, known)
   if (length(unknown) > 0)
     stop(FN, ": no built-in settings for: ", paste(unknown, collapse = ", "),
-         ". Plot functions with built-in settings: ", paste(known, collapse = ", "), ".", call. = FALSE)
+         ". Functions with built-in settings: ", paste(known, collapse = ", "), ".", call. = FALSE)
   ff <- unique(tolower(trimws(as.character(file.format))))
   bad.ff <- setdiff(ff, c("csv", "xlsx"))
   if (!length(ff) || length(bad.ff))
@@ -135,7 +150,7 @@ batz.generate_plotopts <- function(functions = "",
     for (h in names(opts)) opts[[h]] <- as.character(opts[[h]])
     ## $override.value is named after the project (2026-11-10); blank project.name keeps override.value
     if (!is.null(pj.col) && "override.value" %in% names(opts)) names(opts)[names(opts) == "override.value"] <- pj.col
-    tab.name <- paste0("pltop.", sub("^batz\\.plot\\.", "", fn.name))   # same name as the Batz_reference_db tab
+    tab.name <- paste0("pltop.", sub("^batz\\.(plot\\.)?", "", fn.name))   # same name as the Batz_reference_db tab
     pooled[[tab.name]] <- opts
     if ("csv" %in% ff) {
       out.name <- if (nzchar(pj)) sprintf("%s_%s.csv", pj, tab.name) else sprintf("%s.csv", tab.name)
