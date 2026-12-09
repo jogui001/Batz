@@ -1,6 +1,8 @@
 #' Excel template of every fig.list heading, with descriptions
 #'
-#' Writes one Excel workbook with two tabs:
+#' Writes one Excel workbook with three tabs (the third,
+#' \code{function.setting}, has one row per argument: \code{$setting},
+#' \code{$value.entered}, \code{$value.used}):
 #' \describe{
 #'   \item{\code{fig.list}}{Every fig.list heading used by the Batz plot
 #'     functions, as columns in the same order for every plot type, with one
@@ -234,7 +236,9 @@ batz.generate_figlist <- function(functions = "",
     openxlsx::setColWidths(wb, "descriptions", 1:4, widths = c(20, 34, 34, 100))
     openxlsx::addStyle(wb, "descriptions", wrap, rows = 2:(nrow(desc) + 1), cols = 1:4, gridExpand = TRUE)
     openxlsx::freezePane(wb, "descriptions", firstRow = TRUE)
-    file <- sv$out(list(fig.list = fl, descriptions = desc), file, function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE))
+    fs <- sv$setting()
+    util_save_setting_tab(wb, fs)
+    file <- sv$out(list(fig.list = fl, descriptions = desc, function.setting = fs), file, function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE))
   }
   cat(sprintf("%d fig.list heading(s) from %d plot function(s).\n", length(all.h), length(functions)))
   invisible(list(fig.list = fl, descriptions = desc, file = file))

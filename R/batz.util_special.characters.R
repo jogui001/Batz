@@ -70,6 +70,7 @@
 #' @noRd
 special.read.csv <- function(file, ...) {
   if (!is.character(file) || length(file) != 1) return(utils::read.csv(file, ...))
+  if (grepl("\\.xlsx?$", file, ignore.case = TRUE)) return(special.read.xlsx(file, ...))
   bad.encoding <- FALSE
   x <- tryCatch(
     withCallingHandlers(
@@ -89,6 +90,39 @@ special.read.csv <- function(file, ...) {
     })
   if (is.null(x) || bad.encoding) x <- utils::read.csv(file, fileEncoding = "latin1", ...)
   x
+}
+
+
+#' Read a Batz Excel output like the CSV it replaces (internal)
+#'
+#' Used by \code{special.read.csv()} for an \code{.xlsx} / \code{.xls} path.
+#' Reads the first tab that is not \code{function.setting}, \code{log} or
+#' \code{settings} (or the tab named in \code{sheet}) as text, then, like
+#' \code{read.csv()}, converts the columns with \code{type.convert()} unless
+#' \code{colClasses = "character"}; blank cells are \code{""} in text
+#' columns and \code{NA} in number columns. \code{check.names} is honoured;
+#' the other \code{read.csv()} arguments are ignored.
+#' @keywords internal
+#' @noRd
+special.read.xlsx <- function(file, ..., sheet = NULL) {
+  a <- list(...)
+  sh <- readxl::excel_sheets(file)
+  if (is.null(sheet)) {
+    keep <- sh[!tolower(sh) %in% c("function.setting", "log", "settings")]
+    sheet <- if (length(keep)) keep[1] else sh[1]
+  }
+  d <- as.data.frame(readxl::read_excel(file, sheet = sheet, col_types = "text", .name_repair = "minimal"),
+                     stringsAsFactors = FALSE)
+  names(d)[!nzchar(names(d))] <- "X"
+  if (isTRUE(a$check.names) || is.null(a$check.names)) names(d) <- make.names(names(d), unique = TRUE)
+  cc <- a$colClasses
+  for (h in seq_along(d)) {
+    v <- d[[h]]; v[is.na(v)] <- ""
+    d[[h]] <- if (!is.null(cc) && all(cc == "character")) v else
+      utils::type.convert(v, as.is = !isTRUE(a$stringsAsFactors), na.strings = c("NA", ""))
+    if (is.character(d[[h]])) d[[h]][is.na(d[[h]])] <- ""
+  }
+  d
 }
 
 #' @keywords internal

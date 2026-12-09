@@ -10,6 +10,7 @@
 #'     \code{dir.sub = TRUE}). A file found more than once (e.g. one folder
 #'     is inside another and \code{dir.sub = TRUE}, or a folder is given
 #'     twice) is kept once, and a NOTE gives how many were dropped.
+#'   \item Excel / Word lock files (names starting \code{~$}) are skipped.
 #' }
 #' @param dir.load Character vector of folders.
 #' @param pattern Regular expression for the file names (as in
@@ -28,6 +29,7 @@ util_files.list <- function(dir.load, pattern = NULL, dir.sub = FALSE, ignore.ca
   if (length(miss)) stop(FN, ": dir.load folder(s) not found: ", paste(miss, collapse = "; "), call. = FALSE)
   f <- unlist(lapply(d, function(x) list.files(x, pattern = pattern, recursive = isTRUE(dir.sub),
                                                 full.names = TRUE, ignore.case = isTRUE(ignore.case))))
+  f <- f[!startsWith(basename(f), "~$")]                    # Excel / Word lock files of open workbooks
   if (!length(f)) return(character(0))
   k <- tolower(normalizePath(f, winslash = "/", mustWork = FALSE))
   dup <- duplicated(k)

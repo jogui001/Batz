@@ -76,8 +76,8 @@ not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a character vector of the file names written (names
-  only, not full paths): the CSVs in the order of \code{functions},
-  then the pooled workbook. Each saved file name is printed.
+only, not full paths): the CSVs in the order of \code{functions},
+then the pooled workbook. Each saved file name is printed.
 }
 \description{
 Writes the built-in settings of each requested function to project
@@ -86,11 +86,14 @@ Batz_reference_db,
 \verb{<project.name>_pltop.<function name without batz.plot.>.csv}
 (e.g. \verb{acme_pltop.heatmap_aru.time.csv}), and/or one pooled Excel
 workbook, \verb{<project.name>_pltop.pooled.xlsx}, with one
-\verb{pltop.<function name without batz.plot.>} tab per function. Besides
+\verb{pltop.<function name without batz.plot.>} tab per function (and a
+\code{function.setting} tab: one row per argument, \code{$setting},
+\code{$value.entered}, \code{$value.used}). Besides
 the plot functions, this covers \code{\link{batz.generate_aru.appendix}}
 (\verb{pltop.generate_aru.appendix}: captions, text settings, footnotes,
-\code{service.events}, \code{sm4.data} and the plot-settings files),
-which reads the file through its \code{pltop} argument.
+\code{service.events}, \code{sm4.data}), which reads the pooled workbook
+(with its \verb{pltop.bullseye_clutter.mic} and \verb{pltop.heatmap_aru.time}
+tabs) through its \code{aes.plotopts} argument.
 The \code{$override.value} column is named after the project
 (\code{project.name}). Edit that column of the copy to customise a
 project's plots, then pass the file as the function's
@@ -106,7 +109,7 @@ copy of the Batz tables: its \code{pltop.*} tabs, listed in the
 carries a copy of them (\code{\link{batz.util_refdb.sync}}), so the file
 written matches the installed version. They are the same settings each
 plot function uses when no \code{aes.plotopts} is given (for
-\code{batz.generate_aru.appendix}: when no \code{pltop} is given).
+\code{batz.generate_aru.appendix} too).
 
 \strong{Copy.} Every column is written as text, as stored; no settings
 are added, removed or computed. Only the \code{$override.value} header is

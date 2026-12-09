@@ -79,8 +79,8 @@ ok(identical(made, "acme_Test.AYERS_20260626to20260629") && inherits(get(made), 
 ## ---- 5. a workbook: batz.generate_figlist -------------------------------------
 d <- new.dir("figlist")
 x <- batz.generate_figlist(dir.save = d, save.auto = "generate 1", project.name = "acme")
-ok(exists("acme_fig.list_template", globalenv()) && identical(names(acme_fig.list_template), c("fig.list", "descriptions")) && !dir.exists(d),
-   "figlist \"generate 1\": list(fig.list, descriptions), nothing saved")
+ok(exists("acme_fig.list_template", globalenv()) && identical(names(acme_fig.list_template), c("fig.list", "descriptions", "function.setting")) && !dir.exists(d),
+   "figlist \"generate 1\": list(fig.list, descriptions, function.setting), nothing saved")
 
 ## ---- 6. vegetation plots: plot and table ---------------------------------------
 q <- data.frame(project.name = "Falmouth", aru.name = rep(c("Falmouth1", "Falmouth2"), each = 5), measurement.units = "in",
@@ -89,7 +89,7 @@ q <- data.frame(project.name = "Falmouth", aru.name = rep(c("Falmouth1", "Falmou
 d <- new.dir("dbh")
 r <- batz.plot.box_vegetation.dbh(q, project.name = "Falmouth", dir.save = d, save.auto = "generate",
                                   tree.columns = "vegetation.tree_tree1.dbh", snag.columns = "vegetation.snag_snag1.dbh")
-ok(exists("Falmouth_vegetation.dbh", globalenv()) && is.data.frame(get("Falmouth_vegetation.dbh_table", globalenv())) && !dir.exists(d),
-   "box_vegetation.dbh \"generate\": the plot and the table as objects")
+ok(exists("Falmouth_vegetation.dbh", globalenv()) && is.data.frame(get("Falmouth_vegetation.dbh_table", globalenv())$vegetation.dbh_table) && !dir.exists(d),
+   "box_vegetation.dbh \"generate\": the plot and the table workbook (list of tabs) as objects")
 
 cat("\nALL TESTS PASSED\n")

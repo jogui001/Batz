@@ -21,7 +21,8 @@ batz.generate_aru.mean(
 )
 }
 \arguments{
-\item{data}{Data frame, or the path of a CSV file, of vetted detections,
+\item{data}{Data frame, or the path of a .csv or .xlsx file (Excel: its
+first tab that is not \code{function.setting} or \code{log}), of vetted detections,
 one row per file (pass), e.g. the merged acoustics made by
 \code{\link{batz.merge_vetted.acoustics}}. Needs the \code{aru.id} and
 \code{vet.type} columns, \code{$date.monitoringnight} (or
@@ -29,8 +30,8 @@ one row per file (pass), e.g. the merged acoustics made by
 \code{$call.datetime}). Headers are matched ignoring case and "." /
 "_" / spaces.}
 
-\item{aru.list}{Optional data frame, or the path of a CSV file, of the
-project's ARUs (e.g. an \verb{*arulist.csv}): a column with the same
+\item{aru.list}{Optional data frame, or the path of a .csv or .xlsx file,
+of the project's ARUs (e.g. an \verb{*arulist.xlsx}): a column with the same
 name as the \code{aru.id} column used, \code{$date.start} and
 \code{$date.end}. When an ARU of the set is listed, its rows' dates
 (both days included; several rows are added together) say which nights

@@ -8,15 +8,16 @@
 #' file with the tabs \code{aru.means}, \code{function.setting} and
 #' \code{log}.
 #'
-#' @param data Data frame, or the path of a CSV file, of vetted detections,
+#' @param data Data frame, or the path of a .csv or .xlsx file (Excel: its
+#'   first tab that is not \code{function.setting} or \code{log}), of vetted detections,
 #'   one row per file (pass), e.g. the merged acoustics made by
 #'   \code{\link{batz.merge_vetted.acoustics}}. Needs the \code{aru.id} and
 #'   \code{vet.type} columns, \code{$date.monitoringnight} (or
 #'   \code{$call.datetime}) and \code{$filename} (or
 #'   \code{$call.datetime}). Headers are matched ignoring case and "." /
 #'   "_" / spaces.
-#' @param aru.list Optional data frame, or the path of a CSV file, of the
-#'   project's ARUs (e.g. an \verb{*arulist.csv}): a column with the same
+#' @param aru.list Optional data frame, or the path of a .csv or .xlsx file,
+#'   of the project's ARUs (e.g. an \verb{*arulist.xlsx}): a column with the same
 #'   name as the \code{aru.id} column used, \code{$date.start} and
 #'   \code{$date.end}. When an ARU of the set is listed, its rows' dates
 #'   (both days included; several rows are added together) say which nights
@@ -151,9 +152,6 @@ batz.generate_aru.mean <- function(data,
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.generate_aru.mean"
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "BOTH" / "print" / "generate <n>"
-  call.names <- list(data = paste(deparse(substitute(data)), collapse = ""),
-                     aru.list = paste(deparse(substitute(aru.list)), collapse = ""),
-                     aru.set = paste(deparse(substitute(aru.set)), collapse = ""))
   blank <- function(v) is.null(v) || !length(v) || all(is.na(v) | !nzchar(trimws(as.character(v))))
   txt <- function(v) { v <- trimws(as.character(v)); v[is.na(v)] <- ""; v }
   key <- function(v) tolower(txt(v))
@@ -168,7 +166,7 @@ batz.generate_aru.mean <- function(data,
   read.any <- function(x, what) {
     if (is.character(x) && length(x) == 1 && !is.na(x) && grepl("\\.(csv|xlsx?)$", x, ignore.case = TRUE)) {
       if (!file.exists(x)) stop(FN, ": ", what, " file not found: ", x, call. = FALSE)
-      if (grepl("\\.csv$", x, ignore.case = TRUE))
+      if (grepl("\\.csv$", x, ignore.case = TRUE) || what != "aru.set")    # data / aru.list: first data tab, like a CSV
         return(special.read.csv(x, stringsAsFactors = FALSE, check.names = FALSE, colClasses = "character"))
       return(as.data.frame(readxl::read_excel(x, col_names = FALSE, col_types = "text", .name_repair = "minimal"),
                            stringsAsFactors = FALSE))
@@ -178,7 +176,7 @@ batz.generate_aru.mean <- function(data,
 
   ## ---- data --------------------------------------------------------------
   data <- read.any(data, "data")
-  if (!is.data.frame(data) || !nrow(data)) stop(FN, ": data must be a data frame (or CSV path) with at least one row.", call. = FALSE)
+  if (!is.data.frame(data) || !nrow(data)) stop(FN, ": data must be a data frame (or a .csv / .xlsx path) with at least one row.", call. = FALSE)
   names(data)[!nzchar(names(data))] <- paste0(".blank", which(!nzchar(names(data))))
   std <- standardize.headers(names(data))
   col.of <- function(v) { i <- match(standardize.headers(v), std); if (is.na(i)) NA_character_ else names(data)[i] }
@@ -374,43 +372,23 @@ batz.generate_aru.mean <- function(data,
   rownames(aru.means) <- NULL
 
   ## ---- function.setting -----------------------------------------------------
-  show <- function(v) if (is.null(v)) "NULL" else if (is.data.frame(v)) sprintf("data frame, %d row(s) x %d column(s)", nrow(v), ncol(v)) else
-    paste(as.character(v), collapse = "; ")
-  setting <- data.frame(
-    setting = c("function", "date.run", "Batz.version", "data", "aru.list", "aru.id", "vet.type", "aru.set", "dir.save", "save.auto",
-                "project.name", "set.name"),
-    value.entered = c(FN, "", "", call.names$data, if (blank(aru.list)) "" else call.names$aru.list, show(aru.id), show(vet.type),
-                      if (is.data.frame(aru.set)) call.names$aru.set else show(aru.set), show(dir.save), show(save.auto),
-                      show(project.name), show(set.name)),
-    value.used = c(FN, format(Sys.time(), "%Y-%m-%d %H:%M:%S"), as.character(tryCatch(utils::packageVersion("Batz"), error = function(e) "")),
-                   sprintf("%d row(s), %d used", nrow(data), nrow(rec)),
-                   if (blank(aru.list)) "not given - deployment from the data" else sprintf("%d row(s)", NROW(aru.list)),
-                   id.name, vt.name, sprintf("%d set(s)", length(sets)), show(dir.save), show(save.auto), one(project.name),
-                   if (is.data.frame(aru.set)) "(from aru.set)" else one(set.name)),
-    stringsAsFactors = FALSE)
-  setting <- rbind(setting, data.frame(setting = sprintf("aru.set: %s", vapply(sets, `[[`, "", "name")),
-                                       value.entered = vapply(sets, function(s) join(s$arus), ""), value.used = "",
-                                       stringsAsFactors = FALSE))
+  setting <- sv$setting(data.frame(setting = sprintf("aru.set: %s", vapply(sets, `[[`, "", "name")),
+                                   value.entered = vapply(sets, function(s) join(s$arus), ""), value.used = "",
+                                   stringsAsFactors = FALSE))
+  use <- c(data = sprintf("%d row(s), %d used", nrow(data), nrow(rec)),
+           aru.list = if (blank(aru.list)) "not given - deployment from the data" else sprintf("%d row(s)", NROW(aru.list)),
+           aru.id = id.name, vet.type = vt.name, aru.set = sprintf("%d set(s)", length(sets)),
+           project.name = one(project.name), set.name = if (is.data.frame(aru.set)) "(from aru.set)" else one(set.name))
+  k <- match(names(use), setting$setting)
+  setting$value.used[k[!is.na(k)]] <- use[!is.na(k)]
 
   ## ---- save --------------------------------------------------------------------
-  tabs <- list(aru.means = aru.means, function.setting = setting, log = log)
   pj <- if (nzchar(one(project.name))) paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", one(project.name))), "_") else ""
   out.file <- NA_character_
   if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
   f.out <- file.path(dir.save, paste0(pj, "aru.mean_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
-  sv$out(tabs, f.out, function(.f) {
-    wb <- openxlsx::createWorkbook()
-    hs <- openxlsx::createStyle(textDecoration = "bold")
-    for (tb in names(tabs)) {
-      x <- tabs[[tb]]
-      if ("date.monitoringnight" %in% names(x)) x$date.monitoringnight <- format(x$date.monitoringnight)
-      openxlsx::addWorksheet(wb, tb)
-      openxlsx::writeData(wb, tb, x, headerStyle = hs)
-      openxlsx::freezePane(wb, tb, firstRow = TRUE)
-      openxlsx::setColWidths(wb, tb, cols = seq_along(x), widths = "auto")
-    }
-    openxlsx::saveWorkbook(wb, .f, overwrite = TRUE)
-  })
+  tabs <- list(aru.means = aru.means, function.setting = setting, log = log)
+  sv$out(tabs, f.out, function(.f) util_save_xlsx(tabs, .f))
   if (sv$save && file.exists(f.out)) out.file <- f.out
   assign("aru.means", aru.means, envir = parent.frame())
   invisible(list(aru.means = aru.means, function.setting = setting, log = log, file = out.file))

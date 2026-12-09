@@ -34,7 +34,7 @@ element with these headers is used, the others are skipped with a NOTE
 (SM5 logs have no \code{$mic0.type}).}
 
 \item{dir.save}{Character, default \code{getwd()}. Folder the plot frame
-CSV is written to (created if needed). \code{NULL} writes no file.}
+Excel file is written to (created if needed). \code{NULL} writes no file.}
 
 \item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
@@ -47,8 +47,9 @@ time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
 \item{project.name}{Character, default \code{""}. First part of the file
-name: \verb{<project.name>_plotframe.sm4_<YYYYMMDDHHMMSS>.csv}
-(\verb{plotframe.sm4_<YYYYMMDDHHMMSS>.csv} when blank).}
+name: \verb{<project.name>_plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx}
+(\verb{plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx} when blank), with the tabs
+\code{plotframe.sm4} and a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).}
 
 \item{mic.type}{Character, default \code{c("U2")}. Microphone types that
 count as connected and working. A check whose \code{$mic0.type} is one

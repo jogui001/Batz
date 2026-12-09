@@ -6,7 +6,7 @@
 \usage{
 batz.generate_suntimes.arulist(
   dir.load = getwd(),
-  load.pattern = "*arulist.csv",
+  load.pattern = c("*arulist.csv", "*arulist.xlsx"),
   dir.sub = FALSE,
   write.output = TRUE,
   dir.save = getwd(),
@@ -29,17 +29,19 @@ file is found.
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 every folder must exist, and a file found more than once is read once.}
 
-\item{load.pattern}{Character, default \code{"*arulist.csv"}. Wildcard
-(glob) file-name pattern of the ARU deployment list(s). All matching
-files are stacked.}
+\item{load.pattern}{Character, default \code{c("*arulist.csv",
+  "*arulist.xlsx")}. Wildcard (glob) file-name pattern of the ARU
+deployment list(s). All matching files are stacked; an Excel file is
+read from its first tab that is not \code{function.setting} or
+\code{log}.}
 
 \item{dir.sub}{Logical, default \code{FALSE}. If \code{TRUE}, also
 search subfolders of \code{dir.load}.}
 
 \item{write.output}{Logical, default \code{TRUE}. If \code{TRUE}, write
-\code{aru.suntimes} to a CSV in \code{dir.save} (see Details).}
+\code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).}
 
-\item{dir.save}{Directory for the output CSV. Default \code{getwd()}.}
+\item{dir.save}{Directory for the output Excel file. Default \code{getwd()}.}
 
 \item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
@@ -52,15 +54,15 @@ time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
 \item{project.name}{Character, default \code{""}. Base name of the
-output CSV; \code{""} uses \code{"aru"}. If the value ends with a
+output file; \code{""} uses \code{"aru"}. If the value ends with a
 suffix this function adds (\code{_suntimes}, date range, timestamp,
-\code{.csv}), e.g. a previous output file name, that suffix is removed
+\code{.csv} / \code{.xlsx}), e.g. a previous output file name, that suffix is removed
 first so the file gets a fresh stamp.}
 
 \item{snake_case}{Logical, default \code{FALSE}. If \code{TRUE}, every
 \code{"."} in the \code{aru.suntimes} column names is replaced by
 \code{"_"} (\code{snake.headers()}), in both the returned data frame and
-the CSV (e.g. \code{$date.monitoringnight} becomes
+the saved file (e.g. \code{$date.monitoringnight} becomes
 \code{$date_monitoringnight}). The \code{efficiency} table is not
 changed.}
 
@@ -245,12 +247,13 @@ the next day where needed for \code{$sunrise.monitoringnight}). The
 calculation runs once per combination, so ARUs sharing a sun region and
 dates reuse one result.
 
-\strong{Output file.} With \code{write.output = TRUE}, a CSV named
-\verb{<base>_suntimes_<DATE1>to<DATE2>_<timestamp>.csv} is written to
+\strong{Output file.} With \code{write.output = TRUE}, an Excel file named
+\verb{<base>_suntimes_<DATE1>to<DATE2>_<timestamp>.xlsx} is written to
 \code{dir.save}, where \code{DATE1}/\code{DATE2} are the first/last
 \code{$date} (\code{YYYYMMDD}) and \verb{<timestamp>} is the save time
 (\code{YYYYMMDDHHMMSS}). The \verb{*.unix} columns are rounded to whole
-seconds in the CSV only.
+seconds in the file only. Tabs: \code{aru.suntimes} and
+a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
 }
 \examples{
 \dontrun{

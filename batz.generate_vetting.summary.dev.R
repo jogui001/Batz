@@ -39,7 +39,14 @@ ok(sum(s2$manid_count) == sum(s1$manid_count), "same totals by label as by name"
 ## from the CSV path, saved with the project name; object also made in the calling environment
 s3 <- batz.generate_vetting.summary(f.in, aru.name = "aru.label", dir.save = file.path(dir.t, "out"), project.name = "Test Proj")
 f <- list.files(file.path(dir.t, "out"))
-ok(length(f) == 1 && grepl("^Test-Proj_vetted\\.merged_summary\\.updated_[0-9]{14}\\.csv$", f), "saved as <project.name>_vetted.merged_summary.updated_<stamp>.csv")
+ok(length(f) == 1 && grepl("^Test-Proj_vetted\\.merged_summary\\.updated_[0-9]{14}\\.xlsx$", f), "saved as <project.name>_vetted.merged_summary.updated_<stamp>.xlsx")
+ok(identical(readxl::excel_sheets(file.path(dir.t, "out", f)), c("vetted.merged_summary.updated", "function.setting")),
+   "tabs: vetted.merged_summary.updated, function.setting")
+## data as an .xlsx path (a Batz output: data tab first, then function.setting)
+f.x <- file.path(dir.t, "x_vetted.merged.xlsx")
+openxlsx::write.xlsx(list(vetted.merged = vm, function.setting = data.frame(setting = "function", value.entered = "", value.used = "x")), f.x)
+s4 <- batz.generate_vetting.summary(f.x, aru.name = "aru.label", save.auto = FALSE)
+ok(isTRUE(all.equal(s4, s2, check.attributes = FALSE)), ".xlsx path read from its data tab = the data frame")
 ok(identical(s3, vetted.merged_summary.updated), "vetted.merged_summary.updated in the calling environment")
 ok(identical(s3, s2), "CSV with a row-number column = the data frame")
 

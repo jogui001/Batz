@@ -17,9 +17,11 @@ batz.generate_unique.sunregion(
 }
 \arguments{
 \item{data}{The ARU list: a data frame (e.g. a loaded
-\verb{*arulist.csv}) or the path of an \verb{*arulist.csv} file.}
+\verb{*arulist.csv}) or the path of an \verb{*arulist.csv} or
+\verb{*arulist.xlsx} file (Excel: its first tab that is not
+\code{function.setting} or \code{log}).}
 
-\item{dir.save}{Directory for the output CSV. Default \code{getwd()}.
+\item{dir.save}{Directory for the output Excel file. Default \code{getwd()}.
 \code{NULL}: no file is written.}
 
 \item{save.auto}{Default \code{TRUE}: the file is saved in \code{dir.save}.
@@ -87,10 +89,11 @@ decimals. A NOTE lists each sun region and how many pairs it had;
 \item no readable pair: \code{NA} coordinates, with a NOTE.
 }
 
-\strong{Output file.} A CSV named
-\verb{<project.name>_unique.sunregion_<YYYYMMDDHHMMSS>.csv} (without
+\strong{Output file.} An Excel file named
+\verb{<project.name>_unique.sunregion_<YYYYMMDDHHMMSS>.xlsx} (without
 \verb{<project.name>_} when \code{project.name} is blank) is written to
-\code{dir.save}. \code{dir.save = NULL} writes no file.
+\code{dir.save}, with the tabs \code{unique.sunregion} and
+a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). \code{dir.save = NULL} writes no file.
 }
 \examples{
 \dontrun{

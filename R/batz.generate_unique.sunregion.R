@@ -30,14 +30,17 @@
 #'   \item no readable pair: \code{NA} coordinates, with a NOTE.
 #' }
 #'
-#' \strong{Output file.} A CSV named
-#' \verb{<project.name>_unique.sunregion_<YYYYMMDDHHMMSS>.csv} (without
+#' \strong{Output file.} An Excel file named
+#' \verb{<project.name>_unique.sunregion_<YYYYMMDDHHMMSS>.xlsx} (without
 #' \verb{<project.name>_} when \code{project.name} is blank) is written to
-#' \code{dir.save}. \code{dir.save = NULL} writes no file.
+#' \code{dir.save}, with the tabs \code{unique.sunregion} and
+#' a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). \code{dir.save = NULL} writes no file.
 #'
 #' @param data The ARU list: a data frame (e.g. a loaded
-#'   \verb{*arulist.csv}) or the path of an \verb{*arulist.csv} file.
-#' @param dir.save Directory for the output CSV. Default \code{getwd()}.
+#'   \verb{*arulist.csv}) or the path of an \verb{*arulist.csv} or
+#'   \verb{*arulist.xlsx} file (Excel: its first tab that is not
+#'   \code{function.setting} or \code{log}).
+#' @param dir.save Directory for the output Excel file. Default \code{getwd()}.
 #'   \code{NULL}: no file is written.
 #' @param save.auto Default \code{TRUE}: the file is saved in \code{dir.save}.
 #'   \code{FALSE}: no file is saved. \code{"BOTH"}: saved and printed.
@@ -94,7 +97,7 @@ batz.generate_unique.sunregion <- function(data,
   ## ---- input: data frame or the path of a CSV ------------------------------
   if (is.character(data) && length(data) == 1 && !is.na(data)) {
     if (!file.exists(data)) stop(FN, ": file not found: ", data, call. = FALSE)
-    data <- utils::read.csv(data, colClasses = "character", check.names = FALSE, na.strings = "")
+    data <- special.read.csv(data, colClasses = "character", check.names = FALSE, na.strings = "")
   }
   if (!is.data.frame(data)) stop(FN, ": data must be a data frame or the path of an arulist CSV file", call. = FALSE)
 
@@ -144,8 +147,8 @@ batz.generate_unique.sunregion <- function(data,
     if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
     pj <- if (is.null(project.name) || !length(project.name) || is.na(project.name[1]) || !nzchar(trimws(project.name[1]))) "" else
       paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(project.name[1]))), "_")
-    path <- file.path(dir.save, paste0(pj, "unique.sunregion_", format(Sys.time(), "%Y%m%d%H%M%S"), ".csv"))
-    sv$out(out, path, function(.f) utils::write.csv(out, .f, row.names = FALSE))
+    path <- file.path(dir.save, paste0(pj, "unique.sunregion_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
+    sv$xlsx(list(unique.sunregion = out), path)
   }
   invisible(out)
   })

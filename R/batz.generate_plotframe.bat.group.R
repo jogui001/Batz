@@ -20,7 +20,7 @@
 #' @param duplicates.remove Logical, default \code{TRUE}. Drop exact
 #'   duplicate rows from \code{data} before counting; the number dropped is
 #'   reported with \code{message()}.
-#' @param dir.save Character, default \code{getwd()}. Folder the output CSV is
+#' @param dir.save Character, default \code{getwd()}. Folder the output Excel file is
 #'   written to when \code{write.output = TRUE}.
 #' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
@@ -31,12 +31,13 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param write.output Logical, default \code{TRUE}. Write the output CSV
+#' @param write.output Logical, default \code{TRUE}. Write the output Excel file
 #'   to \code{dir.save} as
-#'   \verb{<project.name>_bat.group_<DATE1>to<DATE2>_<timestamp>.csv}
+#'   \verb{<project.name>_bat.group_<DATE1>to<DATE2>_<timestamp>.xlsx}
 #'   (dates = first/last monitoring night, \code{YYYYMMDD}, or \code{nodata}
 #'   when the nights can't be read as dates; timestamp = save time,
-#'   \code{YYYYMMDDHHMMSS}). The saved name is printed.
+#'   \code{YYYYMMDDHHMMSS}), with the tabs \code{bat.group} and
+#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). The saved name is printed.
 #' @param project.name Character, default \code{""}: start of the output
 #'   file name. \code{""} uses \code{"plotframe"}.
 #' @param family.ref Data frame, default \code{NULL}. Used to fill
@@ -71,7 +72,7 @@
 #'   \code{$date.monitoringnight_detected}, \code{$project} (snake_case if
 #'   \code{snake_case = TRUE}), sorted by project, year (numeric, \code{"all"}
 #'   last), community and \code{species.list} order. With
-#'   \code{write.output = TRUE} it is also saved as a CSV.
+#'   \code{write.output = TRUE} it is also saved as an Excel file.
 #'
 #' @details
 #' \strong{Required input columns} (matched with \code{canonicalize.headers()},
@@ -294,9 +295,9 @@ batz.generate_plotframe.bat.group <- function(data,
       sprintf("%sto%s", format(min(parsed), "%Y%m%d"), format(max(parsed), "%Y%m%d"))
     } else "nodata"
     base.name <- if (identical(project.name, "")) "plotframe" else project.name
-    file.name <- sprintf("%s_bat.group_%s_%s.csv", base.name, daterange.token,
+    file.name <- sprintf("%s_bat.group_%s_%s.xlsx", base.name, daterange.token,
                          format(Sys.time(), "%Y%m%d%H%M%S"))
-    sv$out(out, file.path(dir.save, file.name), function(.f) utils::write.csv(out, .f, row.names = FALSE))
+    sv$xlsx(list(bat.group = out), file.path(dir.save, file.name))
   }
 
   out

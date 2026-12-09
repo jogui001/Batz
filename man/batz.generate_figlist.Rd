@@ -64,7 +64,9 @@ Invisibly, a list: \code{$fig.list} (the template data frame),
 workbook, or \code{NA}).
 }
 \description{
-Writes one Excel workbook with two tabs:
+Writes one Excel workbook with three tabs (the third,
+\code{function.setting}, has one row per argument: \code{$setting},
+\code{$value.entered}, \code{$value.used}):
 \describe{
 \item{\code{fig.list}}{Every fig.list heading used by the Batz plot
 functions, as columns in the same order for every plot type, with one

@@ -91,7 +91,7 @@ file keeps every record; \code{\link{batz.generate_plotframe.bat.group}}
 and \code{\link{batz.plot.heatmap_activity.site}} remove duplicates
 themselves.}
 
-\item{dir.save}{Character, default \code{getwd()}. Folder the CSV is
+\item{dir.save}{Character, default \code{getwd()}. Folder the Excel file is
 written to (created if needed).}
 
 \item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
@@ -105,12 +105,13 @@ time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
 \item{write.output}{Logical, default \code{TRUE}. Write the result as
-\verb{<project.name>_vetted.format_<DATE1>to<DATE2>_<timestamp>.csv}
+\verb{<project.name>_vetted.format_<DATE1>to<DATE2>_<timestamp>.xlsx}
 (dates = earliest/latest value of \code{$date-12} or, failing that,
 \code{$date.monitoringnight}, read as \code{m/d/Y}, \code{Y-m-d},
 \code{m/d/y} or \code{Y/m/d}; \code{nodata} when there is no such
 column or the dates can't be read; timestamp = \code{YYYYMMDDHHMMSS}).
-The saved name is printed.}
+The workbook has the tabs \code{vetted.format} (the data), a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}) and
+\code{log} (the format log). The saved name is printed.}
 
 \item{project.name}{Character, default \code{""}: start of the file
 name. \code{""} uses \code{project} if given, otherwise \code{"vetted"}.}
@@ -148,7 +149,7 @@ and \code{$project} (straight after \code{$community}, else
 one-row-per-step summary is attached as \code{attr(result,
   "format.log")} with columns \code{$step}, \code{$rows.changed},
 \code{$note}; each entry is also printed. With \code{write.output =
-  TRUE} the data frame is also saved as a CSV (without the log).
+  TRUE} the data frame is also saved (see \code{write.output}).
 }
 \description{
 Applies the usual clean-up steps for vetted detection files: lower-case
@@ -157,7 +158,7 @@ headers, rename the site and manual-ID columns to \code{$aru.name} and
 from the letters at the start of each ARU name) and a \code{$project}
 column, and force the sign of the latitude/longitude (e.g. all latitudes
 south of the equator). Each step can be switched off. Returns the tidied
-data frame and, by default, writes it to a CSV.
+data frame and, by default, writes it to an Excel file.
 }
 \details{
 Steps run in this order: special characters, lower-case headers,

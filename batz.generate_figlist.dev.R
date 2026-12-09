@@ -19,7 +19,7 @@ print(basename(f$file))                                   # fig.list_template_<t
 print(names(f$fig.list))
 print(f$fig.list$plot.type)                               # one starter row per plot function
 # View(f$descriptions)
-ok(identical(openxlsx::getSheetNames(f$file), c("fig.list", "descriptions")), "two tabs: fig.list, descriptions")
+ok(identical(openxlsx::getSheetNames(f$file), c("fig.list", "descriptions", "function.setting")), "three tabs: fig.list, descriptions, function.setting")
 ok(all(nzchar(f$descriptions$description)), "every heading has a description")
 ok(identical(names(f$descriptions), c("header", "required.in", "optional.in", "description")), "descriptions headers")
 ## $plot first, every starter row FALSE (a model row), headings grouped as in Batz_reference_db FIGLIST_all (2026-11-09)

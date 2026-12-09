@@ -58,7 +58,8 @@ half page 6 x 4, powerpoint 12 x 6, half powerpoint 6 x 6.}
 \item{table}{Logical, default \code{TRUE}. TRUE also saves the summary
 table (one row per site and type: \code{$site}, \code{$type},
 \code{$n}, \code{$min}, \code{$median}, \code{$mean}, \code{$max})
-as a CSV next to the PNG.}
+as an Excel file next to the PNG (tabs \code{vegetation.dbh_table} and
+a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})).}
 
 \item{dir.save}{Character, default \code{getwd()}. Folder the PNG (and
 table) is saved in (created if needed). \code{NULL} = nothing saved.
@@ -133,7 +134,7 @@ row per tree or snag: \code{$site}, \code{$type}, \code{$column},
 \code{$min}, \code{$median}, \code{$mean}, \code{$max}), \code{$settings}
 (the value used for every setting and where it came from:
 \code{"input"}, \code{"plotopts"} or \code{"default"}), \code{$file}
-(the PNG, or \code{NA}) and \code{$file.table} (the CSV, or \code{NA}).
+(the PNG, or \code{NA}) and \code{$file.table} (the Excel file, or \code{NA}).
 }
 \description{
 Draws the diameter at breast height (DBH) of the trees and snags measured
@@ -182,7 +183,7 @@ centred on the site. The Y axis starts at 0.
 
 \strong{File name.}
 \verb{[<project.name>_]vegetation.dbh_<YYYYMMDDHHMMSS>.png}; the table
-\verb{[<project.name>_]vegetation.dbh_table_<YYYYMMDDHHMMSS>.csv}.
+\verb{[<project.name>_]vegetation.dbh_table_<YYYYMMDDHHMMSS>.xlsx}.
 }
 \section{Axis labels}{
 

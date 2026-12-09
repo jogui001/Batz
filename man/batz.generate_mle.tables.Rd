@@ -129,8 +129,9 @@ Reads every Kaleidoscope Pro "by site, by night" summary (MLE presence
 test) file in a folder, merges them into one table
 (\code{mle.merged}), and writes an Excel workbook of the standard MLE
 tables: \code{Raw} (every column as read), \code{P-values} (passes and
-species p-values) and \code{Numbers} (number of files and species
-passes).
+species p-values), \code{Numbers} (number of files and species
+passes) and \code{function.setting} (one row per argument:
+\code{$setting}, \code{$value.entered}, \code{$value.used}).
 }
 \details{
 \strong{Input files.} Kaleidoscope's \verb{*_bySite_byNight*.csv}

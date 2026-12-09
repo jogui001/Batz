@@ -16,9 +16,10 @@
 #'   found.
 #'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 #'   every folder must exist, and a file found more than once is read once.
-#' @param load.pattern Character, default \code{"*arulist.csv"}. Wildcard
-#'   (glob) file-name pattern of the ARU list(s). All matching files are
-#'   stacked.
+#' @param load.pattern Character, default \code{c("*arulist.csv",
+#'   "*arulist.xlsx")}. Wildcard (glob) file-name pattern of the ARU list(s).
+#'   All matching files are stacked; an Excel file is read from its first tab
+#'   that is not \code{function.setting} or \code{log}.
 #' @param dir.sub Logical, default \code{FALSE}. \code{TRUE}: also search
 #'   sub-folders of \code{dir.load}.
 #' @param data \code{NULL} (default) or a data frame: an ARU list already in
@@ -98,7 +99,7 @@
 #' @return Invisibly, a list: \code{$weatherstation.list},
 #'   \code{$weatherstation.data}, \code{$arulist}, \code{$settings},
 #'   \code{$log} and \code{$file} (the workbook saved, or \code{NA}). The
-#'   workbook has three tabs: \code{"Weatherdata"}
+#'   workbook has four tabs: \code{"Weatherdata"}
 #'   (\code{$weatherstation.data}), \code{"settings"} (\code{$settings}: the
 #'   ARU list as used (\code{$arulist}) with the columns \code{$sunregion}
 #'   (TRUE/FALSE; \code{$sunregion_setting} when the ARU list has its own
@@ -106,7 +107,9 @@
 #'   \code{$station.type}, \code{$query.max}, \code{$sample.interval_min},
 #'   \code{$weather.type}, \code{$weather.patched}, \code{$date.start_weather}
 #'   and \code{$date.end_weather} added; lists joined with ";"; the API key is
-#'   never written) and \code{"log"} (\code{$log}: one row per ARU-list row -
+#'   never written), \code{"function.setting"} (one row per argument:
+#'   \code{$setting}, \code{$value.entered}, \code{$value.used}; the API key
+#'   is written as \code{"(not written)"}) and \code{"log"} (\code{$log}: one row per ARU-list row -
 #'   \code{$aru.name}, \code{$aru.label}, \code{$site} (the \code{$sunregion}
 #'   or \code{$aru.name} the stations were found for), \code{$site.latitude},
 #'   \code{$site.longitude}, \code{$date.start_weather},
@@ -264,7 +267,7 @@
 #'
 #' @export
 batz.generate_weatherunderground.arulist <- function(dir.load = getwd(),
-                                                     load.pattern = "*arulist.csv",
+                                                     load.pattern = c("*arulist.csv", "*arulist.xlsx"),
                                                      dir.sub = FALSE,
                                                      data = NULL,
                                                      strip.special = TRUE,
@@ -472,16 +475,7 @@ batz.generate_weatherunderground.arulist <- function(dir.load = getwd(),
     if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
     file <- file.path(dir.save, sprintf("%sweatherdata_%sto%s_%s.xlsx", pj, format(d.all0, "%Y%m%d"), format(d.all1, "%Y%m%d"),
                                         format(Sys.time(), "%Y%m%d%H%M%S")))
-    tabs <- list(Weatherdata = wd, settings = st, log = lg)
-    file <- sv$out(tabs, file, function(.f) {
-      wb <- openxlsx::createWorkbook()
-      for (tb in names(tabs)) {
-        openxlsx::addWorksheet(wb, tb)
-        openxlsx::writeData(wb, tb, tabs[[tb]], headerStyle = openxlsx::createStyle(textDecoration = "bold"))
-        openxlsx::freezePane(wb, tb, firstRow = TRUE)
-      }
-      openxlsx::saveWorkbook(wb, .f, overwrite = TRUE)
-    })
+    file <- sv$xlsx(list(Weatherdata = wd, settings = st, log = lg), file)
   }
   invisible(list(weatherstation.list = wl, weatherstation.data = wd, arulist = arulist, settings = st, log = lg, file = file))
   })

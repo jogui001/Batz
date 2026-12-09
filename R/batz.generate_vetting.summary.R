@@ -7,16 +7,17 @@
 #' added \code{$aru.label}. The ARU column is \code{$aru.name} or
 #' \code{$aru.label}.
 #'
-#' @param data A data frame, or the path of a CSV file, e.g.
+#' @param data A data frame, or the path of a .csv or .xlsx file, e.g.
 #'   \code{vetted.merged} from \code{\link{batz.merge_vetted.acoustics}} or
-#'   the saved \verb{*vetted.merged_*.csv}. Needs the column chosen in
+#'   the saved \verb{*vetted.merged_*.xlsx} (its first tab that is not
+#'   \code{function.setting} or \code{log}). Needs the column chosen in
 #'   \code{aru.name} and at least one of \code{$manid}, \code{$autoid.kp},
 #'   \code{$autoid.sb}. Headers are matched ignoring case and "." / "_" /
 #'   spaces (so snake_case files work); a blank or \code{X} column of row
 #'   numbers left by \code{write.csv()} is ignored.
 #' @param aru.name Character, \code{"aru.name"} (default) or
 #'   \code{"aru.label"}: the column used as the ARU in the summary.
-#' @param dir.save Character, default \code{getwd()}. Folder the CSV is saved
+#' @param dir.save Character, default \code{getwd()}. Folder the Excel file is saved
 #'   in (created if needed).
 #' @param save.auto Default \code{TRUE}: the file is saved in \code{dir.save}.
 #'   \code{FALSE}: no file is saved. \code{"BOTH"}: saved and printed.
@@ -26,8 +27,9 @@
 #'   after the file it would have been saved as, without the extension and
 #'   the time stamp; \code{"generate"} alone does the same.
 #' @param project.name Character, default \code{""}. First part of the file
-#'   name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.csv}
-#'   (blank: no prefix).
+#'   name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.xlsx}
+#'   (blank: no prefix). Tabs: \code{vetted.merged_summary.updated} and
+#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
 #' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
@@ -124,8 +126,8 @@ batz.generate_vetting.summary <- function(data,
   pj <- if (is.null(project.name) || !length(project.name) || is.na(project.name[1]) || !nzchar(trimws(project.name[1]))) "" else
     paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(project.name[1]))), "_")
   if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
-  sv$out(out, file.path(dir.save, paste0(pj, "vetted.merged_summary.updated_", format(Sys.time(), "%Y%m%d%H%M%S"), ".csv")),
-         function(.f) utils::write.csv(out, .f, row.names = FALSE))
+  sv$xlsx(list(vetted.merged_summary.updated = out),
+          file.path(dir.save, paste0(pj, "vetted.merged_summary.updated_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx")))
 
   assign("vetted.merged_summary.updated", vetted.merged_summary.updated, envir = parent.frame())
   invisible(vetted.merged_summary.updated)

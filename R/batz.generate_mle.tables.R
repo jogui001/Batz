@@ -4,8 +4,9 @@
 #' test) file in a folder, merges them into one table
 #' (\code{mle.merged}), and writes an Excel workbook of the standard MLE
 #' tables: \code{Raw} (every column as read), \code{P-values} (passes and
-#' species p-values) and \code{Numbers} (number of files and species
-#' passes).
+#' species p-values), \code{Numbers} (number of files and species
+#' passes) and \code{function.setting} (one row per argument:
+#' \code{$setting}, \code{$value.entered}, \code{$value.used}).
 #'
 #' @param dir.load Character, default \code{getwd()}. Folder(s) to search.
 #' @param load.pattern Character vector, default
@@ -390,6 +391,8 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
     for (nm in names(groups)) write.sheet(wb, nm, groups[[nm]], table.style)
     f.out <- file.path(dir.save, paste0(pj, "mle.tables_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
     tbls <- lapply(groups, function(g) g$df[!startsWith(names(g$df), ".gap")])
+    tbls$function.setting <- sv$setting()
+    util_save_setting_tab(wb, tbls$function.setting)
     res <- sv$out(tbls, f.out, function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE))
     if (sv$save && file.exists(f.out)) out.file <- f.out
   }

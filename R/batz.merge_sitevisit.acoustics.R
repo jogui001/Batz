@@ -66,11 +66,12 @@
 #'   \code{batz.datawrangler_consolidate.globalID()}: date headers used to find
 #'   each site's earliest record (also for the deployment date, Details).
 #' @param generate.arulist Logical, default \code{FALSE}. \code{TRUE} also
-#'   writes an ARU list (\verb{*.arulist.csv}) of the sites kept (Details,
+#'   writes an ARU list (\verb{*.arulist.xlsx}; tabs \code{arulist} and
+#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})) of the sites kept (Details,
 #'   "ARU list"), following \code{project.merged}:
-#'   \verb{<project.name>_<YYYYMMDDHHMMSS>.arulist.csv} for each project and
-#'   \verb{Multipleprojects_<YYYYMMDDHHMMSS>.arulist.csv} for all of them
-#'   (with \code{save.name}: \verb{<project.name>_<save.name>.arulist.csv}).
+#'   \verb{<project.name>_<YYYYMMDDHHMMSS>.arulist.xlsx} for each project and
+#'   \verb{Multipleprojects_<YYYYMMDDHHMMSS>.arulist.xlsx} for all of them
+#'   (with \code{save.name}: \verb{<project.name>_<save.name>.arulist.xlsx}).
 #' @param sunregion \code{"discrete"} (default) or \code{"pooled"}. The ARU
 #'   list's sun regions. \code{"discrete"}: \code{$sunregion},
 #'   \code{$sunregion.longitude} and \code{$sunregion.latitude} are the
@@ -807,7 +808,7 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
   write.one <- function(tabs.out, lead) {
     path <- file.path(dir.save, paste0(clean(lead), "_", tail.name))
     sheets <- tabs.out; names(sheets)[names(sheets) == "deployment.history"] <- "deployment history"
-    path <- sv$out(sheets, path, function(.f) openxlsx::write.xlsx(sheets, .f, overwrite = TRUE))
+    path <- sv$xlsx(sheets, path)
     if (sv$save) for (t in names(sheets)) cat("  ", t, ": ", nrow(sheets[[t]]), " row(s)\n", sep = "")
     path
   }
@@ -832,11 +833,11 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
   if (!isTRUE(generate.arulist)) return(invisible(c(out, list(log = log, headers.db = db, file = path))))
   al <- sitevisit.arulist(out, sunregion = sunregion, date.buffer = date.buffer, time.zone = time.zone)
   al.tail <- if (is.null(save.name) || !length(save.name) || is.na(save.name[1]) || !nzchar(trimws(save.name[1])))
-    paste0(stamp, ".arulist.csv") else paste0(sub("\\.[^.]*$", "", trimws(save.name[1])), ".arulist.csv")
+    paste0(stamp, ".arulist.xlsx") else paste0(sub("\\.[^.]*$", "", trimws(save.name[1])), ".arulist.xlsx")
   write.al <- function(d, lead) {
     f <- file.path(dir.save, paste0(clean(lead), "_", al.tail))
     d <- d[, setdiff(names(d), "project.name"), drop = FALSE]
-    f <- sv$out(d, f, function(.f) utils::write.csv(d, .f, row.names = FALSE, na = ""))
+    f <- sv$xlsx(list(arulist = d), f)
     if (sv$save) cat("  ", nrow(d), " site(s)\n", sep = "")
     f
   }

@@ -6,7 +6,7 @@
 #' from the letters at the start of each ARU name) and a \code{$project}
 #' column, and force the sign of the latitude/longitude (e.g. all latitudes
 #' south of the equator). Each step can be switched off. Returns the tidied
-#' data frame and, by default, writes it to a CSV.
+#' data frame and, by default, writes it to an Excel file.
 #'
 #' @param data Data frame of vetted detections, one row per recording.
 #' @param headers.lower Logical, default \code{TRUE}. Lower-case every
@@ -55,7 +55,7 @@
 #'   file keeps every record; \code{\link{batz.generate_plotframe.bat.group}}
 #'   and \code{\link{batz.plot.heatmap_activity.site}} remove duplicates
 #'   themselves.
-#' @param dir.save Character, default \code{getwd()}. Folder the CSV is
+#' @param dir.save Character, default \code{getwd()}. Folder the Excel file is
 #'   written to (created if needed).
 #' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
@@ -67,12 +67,13 @@
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
 #' @param write.output Logical, default \code{TRUE}. Write the result as
-#'   \verb{<project.name>_vetted.format_<DATE1>to<DATE2>_<timestamp>.csv}
+#'   \verb{<project.name>_vetted.format_<DATE1>to<DATE2>_<timestamp>.xlsx}
 #'   (dates = earliest/latest value of \code{$date-12} or, failing that,
 #'   \code{$date.monitoringnight}, read as \code{m/d/Y}, \code{Y-m-d},
 #'   \code{m/d/y} or \code{Y/m/d}; \code{nodata} when there is no such
 #'   column or the dates can't be read; timestamp = \code{YYYYMMDDHHMMSS}).
-#'   The saved name is printed.
+#'   The workbook has the tabs \code{vetted.format} (the data), a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}) and
+#'   \code{log} (the format log). The saved name is printed.
 #' @param project.name Character, default \code{""}: start of the file
 #'   name. \code{""} uses \code{project} if given, otherwise \code{"vetted"}.
 #' @param snake_case Logical, default \code{FALSE}. \code{TRUE} replaces every
@@ -102,7 +103,7 @@
 #'   one-row-per-step summary is attached as \code{attr(result,
 #'   "format.log")} with columns \code{$step}, \code{$rows.changed},
 #'   \code{$note}; each entry is also printed. With \code{write.output =
-#'   TRUE} the data frame is also saved as a CSV (without the log).
+#'   TRUE} the data frame is also saved (see \code{write.output}).
 #'
 #' @details
 #' Steps run in this order: special characters, lower-case headers,
@@ -342,9 +343,9 @@ batz.datawrangler_format.vetted <- function(data,
       }
     }
     base <- if (nzchar(project.name)) project.name else if (nzchar(trimws(project))) trimws(project) else "vetted"
-    fname <- sprintf("%s_vetted.format_%s_%s.csv", base, token, format(Sys.time(), "%Y%m%d%H%M%S"))
+    fname <- sprintf("%s_vetted.format_%s_%s.xlsx", base, token, format(Sys.time(), "%Y%m%d%H%M%S"))
     if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
-    sv$out(data, file.path(dir.save, fname), function(.f) utils::write.csv(data, .f, row.names = FALSE))
+    sv$xlsx(list(vetted.format = data, log = log), file.path(dir.save, fname))
   }
 
   attr(data, "format.log") <- log

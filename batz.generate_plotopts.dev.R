@@ -48,7 +48,7 @@ print(Batz:::weather.daily.plotopts(w, "acme.2026", given = character(0), "batz.
 f7 <- batz.generate_plotopts(project.name = "acme.2026", file.format = "xlsx", dir.save = dir.out)
 stopifnot(identical(f7, "acme.2026_pltop.pooled.xlsx"))
 tabs <- readxl::excel_sheets(file.path(dir.out, f7)); print(tabs)
-stopifnot(length(tabs) == 14, all(grepl("^pltop\\.", tabs)), all(nchar(tabs) <= 31))
+stopifnot(length(tabs) == 15, all(grepl("^pltop\\.", tabs[-15])), tabs[15] == "function.setting", all(nchar(tabs) <= 31))
 xl <- as.data.frame(readxl::read_excel(file.path(dir.out, f7), "pltop.heatmap_aru.time", col_types = "text"))
 xl[is.na(xl)] <- ""
 cs <- read.csv(file.path(dir.out, "acme.2026_pltop.heatmap_aru.time.csv"), check.names = FALSE, colClasses = "character", na.strings = character(0))
@@ -73,9 +73,10 @@ f10 <- batz.generate_plotopts(functions = "generate_aru.appendix", project.name 
 stopifnot(identical(f10, "acme.2026_pltop.generate_aru.appendix.csv"))
 ap <- read.csv(file.path(dir.out, f10), check.names = FALSE, colClasses = "character", na.strings = character(0))
 stopifnot(identical(names(ap), c("category", "parameter", "default.value", "acme.2026", "notes")),
-          all(c("service.events", "sm4.data", "pltop.bullseye_clutter.mic", "table.data.size") %in% ap$parameter),
+          all(c("service.events", "sm4.data", "table.data.size") %in% ap$parameter) &&
+          !any(c("pltop.bullseye_clutter.mic", "pltop.heatmap_aru.time") %in% ap$parameter),   # plot tables are tabs of aes.plotopts
           identical(ap$parameter, Batz:::batz.db("plotopts.batz.generate_aru.appendix")$parameter))
-## edit the project column, then pass the file (or the pooled workbook) as pltop:
+## edit the project column, then pass the pooled workbook (or this file) as aes.plotopts, with aes.style = "acme.2026":
 # ap$acme.2026[ap$parameter == "service.events"] <- "note"
 # ap$acme.2026[ap$parameter == "sm4.data"] <- "C:/.../acme_plfr.sm4.csv"
 # write.csv(ap, file.path(dir.out, f10), row.names = FALSE)

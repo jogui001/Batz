@@ -29,8 +29,9 @@ ok(is.na(sr$sunregion.longitude[4]) && is.na(sr$sunregion.latitude[4]), "E: no c
 ok(any(grepl("central point.*B \\(2 pairs\\)", out)) && any(grepl("1 row\\(s\\) with a blank", out)) && any(grepl("\\(NA\\) for: E", out)),
    "NOTEs: central point, blank sunregion, NA")
 f <- list.files(d.out, full.names = TRUE)
-ok(length(f) == 1 && grepl("^acme_unique\\.sunregion_[0-9]{14}\\.csv$", basename(f)), "file acme_unique.sunregion_<timestamp>.csv")
-ok(nrow(read.csv(f)) == 4, "CSV has the 4 sun regions")
+ok(length(f) == 1 && grepl("^acme_unique\\.sunregion_[0-9]{14}\\.xlsx$", basename(f)), "file acme_unique.sunregion_<timestamp>.xlsx")
+ok(nrow(readxl::read_excel(f, "unique.sunregion")) == 4, "unique.sunregion tab has the 4 sun regions")
+ok(identical(readxl::excel_sheets(f), c("unique.sunregion", "function.setting")), "tabs: unique.sunregion, function.setting")
 
 e <- try(batz.generate_unique.sunregion(arulist["aru.name"], dir.save = NULL), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("missing these headers: sunregion, sunregion.longitude, sunregion.latitude", e), "missing headers: error")

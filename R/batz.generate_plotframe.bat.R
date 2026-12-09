@@ -47,7 +47,9 @@
 #'   the \verb{*arulist.csv} file(s) used to look up \code{$sunregion}.
 #'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 #'   every folder must exist, and a file found more than once is read once.
-#' @param load.pattern Character vector, default \code{c("*.arulist.csv")}.
+#' @param load.pattern Character vector, default \code{c("*.arulist.csv",
+#'   "*.arulist.xlsx")} (an Excel file is read from its first tab that is not
+#'   \code{function.setting} or \code{log}).
 #'   Wildcard (glob) pattern(s) for the arulist file(s), converted with
 #'   \code{utils::glob2rx()}. Matching ignores case. All matching files are
 #'   used.
@@ -248,7 +250,7 @@ batz.generate_plotframe.bat <- function(data,
                                          trim.noise = TRUE,
                                          trim.noid = FALSE,
                                          dir.load = getwd(),
-                                         load.pattern = c("*.arulist.csv"),
+                                         load.pattern = c("*.arulist.csv", "*.arulist.xlsx"),
                                          dir.sub = FALSE,
                                          snake_case = FALSE,
                                          strip.special = TRUE,

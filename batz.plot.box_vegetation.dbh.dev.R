@@ -28,11 +28,12 @@ ok(isTRUE(all.equal(max(r1$dbh$dbh[r1$dbh$site == "Falmouth2" & r1$dbh$type == "
    "a two-trunk tree (10;9.3) uses sqrt(10^2 + 9.3^2) = 13.656")
 
 ## 1b. table = TRUE (default): the summary is saved as a CSV next to the PNG
-print(read.csv(r1$file.table))
-ok(identical(names(read.csv(r1$file.table)), c("site", "type", "n", "min", "median", "mean", "max")), "table CSV headers")
+print(readxl::read_excel(r1$file.table, "vegetation.dbh_table"))
+ok(identical(names(readxl::read_excel(r1$file.table, "vegetation.dbh_table")), c("site", "type", "n", "min", "median", "mean", "max")), "table headers")
+ok(identical(readxl::excel_sheets(r1$file.table), c("vegetation.dbh_table", "function.setting")), "table .xlsx tabs: vegetation.dbh_table, function.setting")
 r1b <- batz.plot.box_vegetation.dbh(q, table = FALSE, dir.save = dir.out,
                                 tree.columns = "vegetation.tree_tree1.dbh", snag.columns = "vegetation.snag_snag1.dbh")
-ok(is.na(r1b$file.table), "table = FALSE: no CSV")
+ok(is.na(r1b$file.table), "table = FALSE: no table file")
 
 ## 2. Same as the example plot: powerpoint size (12 x 6 in)
 r2 <- batz.plot.box_vegetation.dbh(q, project.name = "Falmouth", size = "powerpoint", dir.save = dir.out,

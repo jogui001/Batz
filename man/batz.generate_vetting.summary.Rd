@@ -17,9 +17,10 @@ batz.generate_vetting.summary(
 )
 }
 \arguments{
-\item{data}{A data frame, or the path of a CSV file, e.g.
+\item{data}{A data frame, or the path of a .csv or .xlsx file, e.g.
 \code{vetted.merged} from \code{\link{batz.merge_vetted.acoustics}} or
-the saved \verb{*vetted.merged_*.csv}. Needs the column chosen in
+the saved \verb{*vetted.merged_*.xlsx} (its first tab that is not
+\code{function.setting} or \code{log}). Needs the column chosen in
 \code{aru.name} and at least one of \code{$manid}, \code{$autoid.kp},
 \code{$autoid.sb}. Headers are matched ignoring case and "." / "_" /
 spaces (so snake_case files work); a blank or \code{X} column of row
@@ -28,7 +29,7 @@ numbers left by \code{write.csv()} is ignored.}
 \item{aru.name}{Character, \code{"aru.name"} (default) or
 \code{"aru.label"}: the column used as the ARU in the summary.}
 
-\item{dir.save}{Character, default \code{getwd()}. Folder the CSV is saved
+\item{dir.save}{Character, default \code{getwd()}. Folder the Excel file is saved
 in (created if needed).}
 
 \item{save.auto}{Default \code{TRUE}: the file is saved in \code{dir.save}.
@@ -40,8 +41,9 @@ after the file it would have been saved as, without the extension and
 the time stamp; \code{"generate"} alone does the same.}
 
 \item{project.name}{Character, default \code{""}. First part of the file
-name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.csv}
-(blank: no prefix).}
+name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.xlsx}
+(blank: no prefix). Tabs: \code{vetted.merged_summary.updated} and
+a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).}
 
 \item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
@@ -62,7 +64,7 @@ not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, \code{vetted.merged_summary.updated} (data frame), also
-  assigned in the calling environment.
+assigned in the calling environment.
 }
 \description{
 Makes \code{vetted.merged_summary.updated}: the same ARU x species
@@ -78,15 +80,15 @@ One row per unique ARU (the \code{aru.name} column) and \code{$species}.
 or \code{$autoid.sb}; blanks, \code{"NOISE"} and \code{"NoID"} are not
 species and are not counted. Columns:
 \itemize{
-  \item The ARU column, named as chosen in \code{aru.name}
-    (\code{$aru.name} or \code{$aru.label}), then \code{$species}.
-  \item \code{$autoid.kp_count}: number of rows with that species in
-    \code{$autoid.kp} - only when \code{data} has \code{$manid.kp} (made
-    by \code{batz.merge_vetted.acoustics} with \code{manid.kp = TRUE}).
-  \item \code{$manid_count}: number of rows with that species in
-    \code{$manid}.
-  \item \code{$autoid.sb_count}: number of rows with that species in
-    \code{$autoid.sb} - only when \code{data} has \code{$manid.sb}.
+\item The ARU column, named as chosen in \code{aru.name}
+(\code{$aru.name} or \code{$aru.label}), then \code{$species}.
+\item \code{$autoid.kp_count}: number of rows with that species in
+\code{$autoid.kp} - only when \code{data} has \code{$manid.kp} (made
+by \code{batz.merge_vetted.acoustics} with \code{manid.kp = TRUE}).
+\item \code{$manid_count}: number of rows with that species in
+\code{$manid}.
+\item \code{$autoid.sb_count}: number of rows with that species in
+\code{$autoid.sb} - only when \code{data} has \code{$manid.sb}.
 }
 Rows are sorted by ARU then species. Records with a blank ARU are
 counted under \code{NA} (NOTE). Snake_case input gives snake_case output
@@ -103,5 +105,5 @@ head(vetted.merged_summary.updated)
 }
 \seealso{
 \code{\link{batz.merge_vetted.acoustics}},
-  \code{\link{batz.datawrangler_rename_arulist}}
+\code{\link{batz.datawrangler_rename_arulist}}
 }

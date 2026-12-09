@@ -103,11 +103,12 @@ deployment date (Details) and passed to
 each site's earliest record (also for the deployment date, Details).}
 
 \item{generate.arulist}{Logical, default \code{FALSE}. \code{TRUE} also
-writes an ARU list (\verb{*.arulist.csv}) of the sites kept (Details,
+writes an ARU list (\verb{*.arulist.xlsx}; tabs \code{arulist} and
+a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})) of the sites kept (Details,
 "ARU list"), following \code{project.merged}:
-\verb{<project.name>_<YYYYMMDDHHMMSS>.arulist.csv} for each project and
-\verb{Multipleprojects_<YYYYMMDDHHMMSS>.arulist.csv} for all of them
-(with \code{save.name}: \verb{<project.name>_<save.name>.arulist.csv}).}
+\verb{<project.name>_<YYYYMMDDHHMMSS>.arulist.xlsx} for each project and
+\verb{Multipleprojects_<YYYYMMDDHHMMSS>.arulist.xlsx} for all of them
+(with \code{save.name}: \verb{<project.name>_<save.name>.arulist.xlsx}).}
 
 \item{sunregion}{\code{"discrete"} (default) or \code{"pooled"}. The ARU
 list's sun regions. \code{"discrete"}: \code{$sunregion},

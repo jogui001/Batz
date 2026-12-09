@@ -5,7 +5,8 @@
 #' from a Word template. Every report starts with the BRI header and the
 #' project client information; \code{layout} then sets which tables, plots
 #' and photos follow, in what order, and where pages break. Captions, table
-#' text settings and footnotes come from the \code{pltop} settings table.
+#' text settings and footnotes come from the settings tables in
+#' \code{aes.plotopts}.
 #' Reports can be collated into one file and/or written one per site, as
 #' Word and/or PDF.
 #'
@@ -47,21 +48,32 @@
 #'   "recovery date", "break", "heatmap_aru.time", "bullseye_clutter.mic",
 #'   "break", "photo setup", "photo.northeast", "break", "photo.southwest",
 #'   "Habitat Assessment")}. An unknown item stops the function.
-#' @param pltop Data frame, or the path to its \code{.csv} or \code{.xlsx},
-#'   default \code{NULL}: the built-in settings carried by the package from
-#'   Batz_reference_db, tab \code{pltop.generate_aru.appendix}. Columns
-#'   \code{category}, \code{parameter}, \code{default.value},
-#'   \code{override.value} (used instead of \code{default.value} when not
-#'   blank) and \code{notes}. A project copy written by
-#'   \code{\link{batz.generate_plotopts}} (\code{functions =
-#'   "generate_aru.appendix"}) works too: its override column, named after
-#'   the project, is read as \code{override.value} (the column named
-#'   \code{project.name}, else the only extra column; NOTE). Parameters (case, spaces and punctuation
-#'   ignored), see Details (\strong{Settings in pltop}): the figure captions;
-#'   the table text settings; the footnote text; \code{service.events};
-#'   \code{sm4.data}; \code{pltop.bullseye_clutter.mic} and
-#'   \code{pltop.heatmap_aru.time}. For an \code{.xlsx}, the tab named
-#'   \code{pltop.generate_aru.appendix} is read, else the first tab.
+#' @param aes.plotopts The plot-settings (plotopts) tables used to lay out
+#'   the appendix, as one object: the path of an \code{.xlsx} or a named
+#'   list of data frames, e.g. the pooled workbook from
+#'   \code{\link{batz.generate_plotopts}} (\verb{<project.name>_pltop.pooled.xlsx})
+#'   or its tabs read into R. Three tables (tabs) are read:
+#'   \code{pltop.generate_aru.appendix} (captions, table text settings,
+#'   footnotes, \code{service.events}, \code{sm4.data}; see Details,
+#'   \strong{Settings in pltop.generate_aru.appendix}),
+#'   \code{pltop.bullseye_clutter.mic} (passed to
+#'   \code{\link{batz.plot.bullseye_clutter.mic}}) and
+#'   \code{pltop.heatmap_aru.time} (passed to
+#'   \code{\link{batz.plot.heatmap_aru.time}}). A table that is not there
+#'   gives the built-in one (NOTE). One data frame or \code{.csv} is read as
+#'   the \code{pltop.generate_aru.appendix} table, and the two plots use
+#'   their built-in tables (NOTE). Default \code{NULL}: every table built in
+#'   (Batz_reference_db, carried by the package). Columns of each table:
+#'   \code{category}, \code{parameter}, \code{default.value}, the
+#'   \code{aes.style} column and \code{notes}; parameters are matched
+#'   ignoring case, spaces and punctuation.
+#' @param aes.style Character, default \code{"override.value"}. Name of the
+#'   column in the \code{aes.plotopts} tables that holds the values to use;
+#'   where its cell is blank, \code{default.value} is used. For a project
+#'   copy from \code{\link{batz.generate_plotopts}} this is the project's
+#'   column (e.g. \code{aes.style = "Norcross"}). A table without that
+#'   column uses its column named \code{project.name}, else its only extra
+#'   column (NOTE).
 #' @param word Logical, default \code{TRUE}. Write Word (\code{.docx}) files.
 #' @param pdf Logical, default \code{FALSE}. Write PDF files (converted from
 #'   the Word file, see Details). At least one of \code{word}/\code{pdf}
@@ -125,11 +137,14 @@
 #'   bottom right corner of each photo, on a small white box so it can be
 #'   read on light backgrounds: "Setup", "Microphone View", "North", "East",
 #'   "South", "West". The label uses the caption text settings
-#'   (\code{table.caption.*} in \code{pltop}) at the size the photo is shown.
-#' @param ... Not used. The old arguments \code{service.events},
-#'   \code{sm4.data}, \code{plotopts.bullseye}, \code{plotopts.sm4heatmap}
-#'   and \code{text.*} stop the function with a message naming the
-#'   \code{pltop} parameter to set instead; any other name stops as unknown.
+#'   (\code{table.caption.*} in \code{pltop.generate_aru.appendix}) at the
+#'   size the photo is shown.
+#' @param ... Not used. The old argument \code{pltop} is read as
+#'   \code{aes.plotopts} (WARNING). The old arguments \code{service.events},
+#'   \code{sm4.data} and \code{text.*} stop the function with the
+#'   \code{pltop.generate_aru.appendix} parameter to set instead;
+#'   \code{plotopts.bullseye} and \code{plotopts.sm4heatmap} stop (their
+#'   tables go in \code{aes.plotopts}); any other name stops as unknown.
 #' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
@@ -284,8 +299,9 @@
 #' markers is used whole, in its own order, and \code{layout} is ignored
 #' (NOTE).
 #'
-#' \strong{Settings in pltop.} Each value is the \code{override.value}
-#' when not blank, else the \code{default.value}, else the default below.
+#' \strong{Settings in pltop.generate_aru.appendix} (a table of
+#' \code{aes.plotopts}). Each value is the \code{aes.style} column when not
+#' blank, else the \code{default.value}, else the default below.
 #' \itemize{
 #'   \item Captions: \code{heatmap_aru.time}, \code{bullseye_clutter.mic},
 #'     \code{photo setup}, \code{photo.northeast}, \code{photo.southwest}
@@ -322,20 +338,16 @@
 #'     \code{aru}), \code{date} and \code{time} columns (any
 #'     case/separator), whose lines are counted as minutes per 15-minute
 #'     interval.
-#'   \item \code{pltop.bullseye_clutter.mic}, \code{pltop.heatmap_aru.time}
-#'     (default blank: the built-in settings carried by the package from
-#'     Batz_reference_db): the path of the settings \code{.csv} passed to
-#'     \code{\link{batz.plot.bullseye_clutter.mic}} /
-#'     \code{\link{batz.plot.heatmap_aru.time}}.
 #' }
-#' The old arguments \code{service.events}, \code{sm4.data},
-#' \code{plotopts.bullseye}, \code{plotopts.sm4heatmap} and \code{text.*}
-#' stop the function with a message naming the \code{pltop} parameter to set
-#' instead.
+#' The bullseye and SM4 heatmap settings are their own tables in
+#' \code{aes.plotopts} (\code{pltop.bullseye_clutter.mic},
+#' \code{pltop.heatmap_aru.time}); old \code{pltop.bullseye_clutter.mic} /
+#' \code{pltop.heatmap_aru.time} rows holding a file path are not used
+#' (WARNING).
 #'
 #' \strong{Captions and footnotes.} Captions are Word captions (a
 #' \code{SEQ Figure} field) in the Caption style: "Figure n: <caption>",
-#' with the caption text from \code{pltop}. In a caption, \code{<ARU.LABEL>},
+#' with the caption text from \code{pltop.generate_aru.appendix}. In a caption, \code{<ARU.LABEL>},
 #' \code{<$date.deployment>} or any \code{<name>} / \code{<$name>} that is a
 #' \code{$sites} column (spaces, case and punctuation ignored) is replaced by
 #' the site's value; \code{<$date.recovery>} is the retrieval date, else the
@@ -346,7 +358,7 @@
 #' and East, 5 South and West). In the collated file figure numbers run on
 #' from site to site; separate files start at Figure 1. The three
 #' footnotes (Status Check Timing, Status Check Hardware, Staff) take their
-#' text from \code{pltop}; they are marked with symbols (\code{*}, dagger,
+#' text from \code{pltop.generate_aru.appendix}; they are marked with symbols (\code{*}, dagger,
 #' double dagger, section, pilcrow, double bar, then doubled) in order of
 #' first use, footnotes with the same text share a symbol, footnote text is
 #' not bold, and a footnote whose table is not in \code{layout} is left out.
@@ -469,12 +481,14 @@
 #'   project.code = "MAMM-NG26-007", project.manager = "Joshua Guilbert",
 #'   word = TRUE, pdf = FALSE, collate = TRUE, separate = TRUE,
 #'   equipment.inventory = "survey123 equipment database.xlsx",
-#'   photo.dir = "ARU Photos")      # sm4.data: set in pltop
+#'   photo.dir = "ARU Photos",
+#'   aes.plotopts = "NA Bat_pltop.pooled.xlsx",   # from batz.generate_plotopts(); sm4.data set there
+#'   aes.style = "NA Bat")
 #'
 #' # tables only, two pages, own captions/footnotes
 #' batz.generate_aru.appendix(data = "NABAT Test Data", project.name = "NA Bat",
 #'   layout = c("project info", "detector info", "break", "recovery date", "Habitat Assessment"),
-#'   pltop = "pltop.generate_aru.appendix.csv")
+#'   aes.plotopts = "pltop.generate_aru.appendix.csv")   # one table: the plots use their built-in settings
 #' }
 #'
 #' @export
@@ -486,7 +500,8 @@ batz.generate_aru.appendix <- function(data,
                                        project.code = "",
                                        project.manager = "",
                                        layout = NULL,
-                                       pltop = NULL,
+                                       aes.plotopts = NULL,
+                                       aes.style = "override.value",
                                        word = TRUE,
                                        pdf = FALSE,
                                        collate = TRUE,
@@ -507,11 +522,20 @@ batz.generate_aru.appendix <- function(data,
                                        beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.generate_aru.appendix"
-  ## settings that moved from the arguments to pltop (2026-12-08): an old
-  ## argument stops with the pltop parameter to set instead
+  ## old arguments: pltop (renamed aes.plotopts) is still read (WARNING); the
+  ## settings that moved to the pltop.generate_aru.appendix table, and the two
+  ## removed plot-settings arguments, stop with what to do instead
   dots <- list(...)
+  if ("pltop" %in% names(dots)) {
+    cat("WARNING: ", FN, " - argument 'pltop' is now called aes.plotopts - used as aes.plotopts.\n", sep = "")
+    if (is.null(aes.plotopts)) aes.plotopts <- dots$pltop
+    dots$pltop <- NULL
+  }
+  gone <- intersect(names(dots), c("plotopts.bullseye", "plotopts.sm4heatmap"))
+  if (length(gone)) stop(FN, ": ", paste(gone, collapse = ", "), " removed - the bullseye and SM4 heatmap settings are the ",
+                         "pltop.bullseye_clutter.mic and pltop.heatmap_aru.time tables in aes.plotopts (one object with ",
+                         "every settings table, e.g. the pooled workbook from batz.generate_plotopts()).", call. = FALSE)
   moved <- c(service.events = "service.events", sm4.data = "sm4.data",
-             plotopts.bullseye = "pltop.bullseye_clutter.mic", plotopts.sm4heatmap = "pltop.heatmap_aru.time",
              text.size_data = "table.data.size", text.font_data = "table.data.font", text.format_data = "table.data.face",
              text.size_labels = "table.header.size", text.font_labels = "table.header.font", text.format_labels = "table.header.face",
              text.size_captions = "table.caption.size", text.font_captions = "table.caption.font",
@@ -519,9 +543,9 @@ batz.generate_aru.appendix <- function(data,
   if (length(dots)) {
     nm <- names(dots); if (is.null(nm)) nm <- rep("", length(dots))
     old <- intersect(nm, names(moved))
-    if (length(old)) stop(FN, ": ", paste(old, collapse = ", "), " moved to the pltop settings table (",
+    if (length(old)) stop(FN, ": ", paste(old, collapse = ", "), " moved to the pltop.generate_aru.appendix settings table (",
                           paste0(old, " -> ", moved[old], collapse = "; "),
-                          "). Set the override.value of that parameter in pltop instead.", call. = FALSE)
+                          "). Set that parameter in the aes.style column of that table in aes.plotopts instead.", call. = FALSE)
     stop(FN, ": unknown argument(s): ", paste(ifelse(nzchar(nm), nm, "(unnamed)"), collapse = ", "), call. = FALSE)
   }
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "print" / "generate <n>"
@@ -563,43 +587,66 @@ batz.generate_aru.appendix <- function(data,
   need.photos   <- any(grepl("^photo\\.", lay))
   cat(FN, " layout: header, ", paste(lay, collapse = ", "), "\n", sep = "")
 
-  ## --- pltop: captions, text settings and footnotes -------------------------
+  ## --- aes.plotopts: one object with every settings table the appendix uses -----
+  ## pltop.generate_aru.appendix (captions, text settings, footnotes, service.events,
+  ## sm4.data), pltop.bullseye_clutter.mic and pltop.heatmap_aru.time. A workbook path
+  ## or a named list of tables (e.g. the pooled workbook from batz.generate_plotopts()):
+  ## each table read from its tab; a tab that is not there gives the built-in table
+  ## (NOTE). One data frame or .csv: the pltop.generate_aru.appendix table only.
   pltop.tab <- "pltop.generate_aru.appendix"
+  ao <- aes.plotopts
+  ao.multi <- (is.list(ao) && !is.data.frame(ao)) ||
+    (is.character(ao) && length(ao) >= 1 && !is.na(ao[1]) && grepl("\\.xlsx?$", ao[1], ignore.case = TRUE))
+  if (is.character(ao) && length(ao) >= 1 && !is.na(ao[1]) && !file.exists(ao[1]))
+    stop(FN, ": aes.plotopts file not found: ", ao[1], call. = FALSE)
+  ao.tabs <- if (!ao.multi) character(0) else if (is.list(ao)) names(ao) else readxl::excel_sheets(ao[1])
+  ao.read <- function(tab, fn) {                   # one table of aes.plotopts, NULL when not there
+    if (is.null(ao)) return(NULL)
+    if (!ao.multi) return(if (fn == FN) plotutil_read_plotopts(ao, fn) else NULL)
+    if (!tolower(tab) %in% tolower(ao.tabs)) {
+      cat("NOTE: ", FN, " - aes.plotopts has no ", tab, " table - the built-in settings are used for it.\n", sep = "")
+      return(NULL)
+    }
+    plotutil_read_plotopts(if (is.list(ao)) ao else ao[1], fn)
+  }
+  if (!is.null(ao) && !ao.multi)
+    cat("NOTE: ", FN, " - aes.plotopts is one table: used as ", pltop.tab,
+        "; the bullseye and SM4 heatmap use their built-in settings.\n", sep = "")
+  pltop <- ao.read(pltop.tab, FN)
   if (is.null(pltop)) {
     pltop <- tryCatch(batz.db(paste0("plotopts.", FN)), error = function(e) e)
     if (inherits(pltop, "error"))
       stop(FN, ": the built-in settings table ", pltop.tab, " is not in the package - add the ", pltop.tab,
-           " tab to Batz_reference_db with a database.names row (name.standard = plotopts.", FN, ", tab = ",
-           pltop.tab, "), run batz.util_refdb.sync() and reinstall; or pass pltop = the ", pltop.tab, ".csv.",
+           " tab to Batz_reference_db (and a row in database.names: plotopts.", FN, " -> ",
+           pltop.tab, "), run batz.util_refdb.sync() and reinstall; or pass aes.plotopts = the ", pltop.tab, ".csv.",
            call. = FALSE)
-  } else if (is.character(pltop) && length(pltop) == 1) {
-    if (!file.exists(pltop)) stop(FN, ": pltop file not found: ", pltop, call. = FALSE)
-    pltop <- if (grepl("\\.csv$", pltop, ignore.case = TRUE)) {
-      utils::read.csv(pltop, stringsAsFactors = FALSE, check.names = FALSE, colClasses = "character", encoding = "UTF-8")
-    } else {
-      if (!requireNamespace("readxl", quietly = TRUE)) stop("Reading an .xlsx needs the 'readxl' package.", call. = FALSE)
-      sh <- readxl::excel_sheets(pltop)
-      s <- sh[key(sh) == key(pltop.tab)]; if (!length(s)) s <- sh[1]
-      as.data.frame(readxl::read_excel(pltop, s[1], col_types = "text", .name_repair = "minimal"), stringsAsFactors = FALSE)
-    }
   }
-  if (!is.data.frame(pltop)) stop(FN, ": pltop must be a data frame or the path to the ", pltop.tab, " .csv/.xlsx.", call. = FALSE)
+  if (!is.data.frame(pltop)) stop(FN, ": the ", pltop.tab, " table in aes.plotopts must be a data frame.", call. = FALSE)
   names(pltop) <- tolower(trimws(names(pltop)))
   if (!all(c("parameter", "default.value") %in% names(pltop)))
-    stop(FN, ": pltop needs the columns parameter and default.value (and optional override.value).", call. = FALSE)
+    stop(FN, ": the ", pltop.tab, " table in aes.plotopts needs the columns parameter and default.value.", call. = FALSE)
+  ## the aes.style column (else, for a project copy from batz.generate_plotopts(), the
+  ## column named project.name, else the only extra column) is read before default.value
+  style.col <- function(tb, label) {
+    col <- plotutil_aes_style_col(tb, aes.style)
+    if (!is.na(col)) return(col)
+    extra <- setdiff(names(tb), c("category", "parameter", "default.value", "notes", "override.value", "overide.value"))
+    hit <- extra[key(extra) == key(project.name)]
+    col <- if (length(hit)) hit[1] else if (length(extra) == 1) extra else
+      intersect(c("override.value", "overide.value"), names(tb))[1]
+    if (!is.na(col) && length(col)) {
+      if (!identical(aes.style, "override.value") || !col %in% c("override.value", "overide.value"))
+        cat("NOTE: ", FN, " - ", label, " has no \"", aes.style, "\" column (aes.style) - column \"", col,
+            "\" read instead.\n", sep = "")
+      return(col)
+    }
+    if (length(extra)) cat("NOTE: ", FN, " - ", label, " has no \"", aes.style, "\" column (aes.style) and several other columns (",
+                           paste(extra, collapse = ", "), "): only default.value is used.\n", sep = "")
+    NA_character_
+  }
   pl.key <- key(pltop$parameter)
   pl.val <- clean(pltop$default.value)
-  ov <- intersect(c("override.value", "overide.value"), names(pltop))
-  if (!length(ov)) {
-    ## a project copy from batz.generate_plotopts(): the override column is named
-    ## after the project - the column named project.name, else the only extra column
-    extra <- setdiff(names(pltop), c("category", "parameter", "default.value", "notes"))
-    hit <- extra[key(extra) == key(project.name)]
-    ov <- if (length(hit)) hit[1] else if (length(extra) == 1) extra else character(0)
-    if (length(ov)) cat("NOTE: ", FN, " - pltop column \"", ov, "\" read as the override.value.\n", sep = "")
-    else if (length(extra)) cat("NOTE: ", FN, " - pltop has no override.value column and several other columns (",
-                                paste(extra, collapse = ", "), "): only default.value is used.\n", sep = "")
-  }
+  ov <- style.col(pltop, pltop.tab); ov <- ov[!is.na(ov)]
   if (length(ov)) { o <- clean(pltop[[ov[1]]]); pl.val[nzchar(o)] <- o[nzchar(o)] }
   pl.get <- function(param, default = "") {
     i <- match(key(param), pl.key); i <- i[!is.na(i)]
@@ -608,17 +655,20 @@ batz.generate_aru.appendix <- function(data,
   ## service.events: TRUE / FALSE, "optional", "note"
   service.events <- switch(tolower(trimws(pl.get("service.events", "TRUE"))), "true" = "TRUE", "false" = "FALSE",
                            "optional" = "optional", "note" = "note",
-                           stop(FN, ': pltop service.events must be TRUE, FALSE, optional or note.', call. = FALSE))
-  ## sm4.data and the two plot-settings files: paths, blank = none / built-in
+                           stop(FN, ': ', pltop.tab, ' service.events must be TRUE, FALSE, optional or note.', call. = FALSE))
+  ## sm4.data: path, blank = no SM4 heatmap data
   pl.path <- function(param) {
     v <- pl.get(param)
     if (!nzchar(v)) return(NULL)
-    if (!file.exists(v)) stop(FN, ": pltop ", param, " file not found: ", v, call. = FALSE)
+    if (!file.exists(v)) stop(FN, ": ", pltop.tab, " ", param, " file not found: ", v, call. = FALSE)
     v
   }
-  sm4.data          <- pl.path("sm4.data")
-  pltop.bullseye    <- pl.path("pltop.bullseye_clutter.mic")
-  pltop.sm4heatmap  <- pl.path("pltop.heatmap_aru.time")
+  sm4.data <- pl.path("sm4.data")
+  ## old rows that held the paths of the bullseye / heatmap settings files
+  for (p.old in c("pltop.bullseye_clutter.mic", "pltop.heatmap_aru.time"))
+    if (nzchar(pl.get(p.old)))
+      cat("WARNING: ", FN, " - ", pltop.tab, " parameter ", p.old, " is no longer used - put the ", p.old,
+          " table in aes.plotopts (e.g. the pooled workbook from batz.generate_plotopts()).\n", sep = "")
   caption.text <- list(heatmap         = pl.get(layout.alias$heatmap),
                        bullseye        = pl.get(layout.alias$bullseye),
                        photo.setup     = pl.get(c("photo setup", "photo.setup")),
@@ -647,13 +697,13 @@ batz.generate_aru.appendix <- function(data,
   }
   text.styles <- list(
     BatzData    = text.style(pl.get("table.data.font", "Arial"), pl.get("table.data.size", 10),
-                             pl.get("table.data.face", ""), "pltop table.data.*"),
+                             pl.get("table.data.face", ""), "table.data.*"),
     BatzLabel   = text.style(pl.get("table.header.font", "Arial"), pl.get("table.header.size", 10),
-                             pl.get("table.header.face", "bold"), "pltop table.header.*"),
+                             pl.get("table.header.face", "bold"), "table.header.*"),
     BatzHeading = text.style(pl.get("table.title.font", "Arial"), pl.get("table.title.size", 12),
-                             pl.get("table.title.face", "bold"), "pltop table.title.*"),
+                             pl.get("table.title.face", "bold"), "table.title.*"),
     Caption     = text.style(pl.get("table.caption.font", "Arial"), pl.get("table.caption.size", 10),
-                             pl.get("table.caption.face", ""), "pltop table.caption.*"))
+                             pl.get("table.caption.face", ""), "table.caption.*"))
 
   if (!requireNamespace("officer", quietly = TRUE) || !requireNamespace("xml2", quietly = TRUE)) {
     stop("batz.generate_aru.appendix() needs the 'officer' and 'xml2' packages: install.packages(\"officer\")",
@@ -1381,12 +1431,16 @@ batz.generate_aru.appendix <- function(data,
 
   ## settings tables for the two plot functions: a data frame or a path;
   ## default = the built-in settings (Batz_reference_db, carried in R/sysdata.rda)
-  load.opts <- function(x, file) {
-    if (is.null(x))                                         # built-in settings (Batz_reference_db)
-      return(tryCatch(batz.db(paste0("plotopts.", c(pltop.bullseye_clutter.mic.csv = "batz.plot.bullseye_clutter.mic",
-                                                     pltop.heatmap_aru.time.csv = "batz.plot.heatmap_aru.time")[[file]])),
-                      error = function(e) NULL))
-    if (is.character(x)) x <- utils::read.csv(x, check.names = FALSE, stringsAsFactors = FALSE, encoding = "UTF-8")
+  ## a plot's settings table: from aes.plotopts, else the built-in table; its aes.style
+  ## column (else the project column) becomes $override.value for the plot function
+  load.opts <- function(tab, fn) {
+    x <- ao.read(tab, fn)
+    if (is.null(x)) x <- tryCatch(batz.db(paste0("plotopts.", fn)), error = function(e) NULL)
+    if (is.null(x)) return(NULL)
+    x <- as.data.frame(x, stringsAsFactors = FALSE, check.names = FALSE)
+    col <- style.col(x, tab)
+    if (!is.na(col) && col != "override.value") x$override.value <- x[[col]]
+    if (!"override.value" %in% names(x)) x$override.value <- ""
     x
   }
   run.quiet <- function(expr) {
@@ -1457,7 +1511,7 @@ batz.generate_aru.appendix <- function(data,
   }
 
   ## bullseye plot - batz.plot.bullseye_clutter.mic() per site
-  aes.bull <- if (need.bullseye) load.opts(pltop.bullseye, "pltop.bullseye_clutter.mic.csv") else NULL
+  aes.bull <- if (need.bullseye) load.opts("pltop.bullseye_clutter.mic", "batz.plot.bullseye_clutter.mic") else NULL
   if (!is.null(aes.bull)) {
     ## the mic icons ship in inst/img
     icon <- aes.bull$default.value[plotutil_param_key(aes.bull$parameter) == plotutil_param_key("icon.dir")]
@@ -1520,11 +1574,11 @@ batz.generate_aru.appendix <- function(data,
     }
   } else {
     for (s in sites) site.values[[s]]$figure.bullseye <- if (is.null(aes.bull))
-      "No pltop.bullseye_clutter.mic settings found (pltop parameter pltop.bullseye_clutter.mic)" else "No quadrant cover data"
+      "No pltop.bullseye_clutter.mic settings found (aes.plotopts or built-in)" else "No quadrant cover data"
   }
 
   ## SM4 heatmap - batz.plot.heatmap_aru.time() per site, from the merged SM4 log
-  aes.sm4 <- if (need.heatmap) load.opts(pltop.sm4heatmap, "pltop.heatmap_aru.time.csv") else NULL
+  aes.sm4 <- if (need.heatmap) load.opts("pltop.heatmap_aru.time", "batz.plot.heatmap_aru.time") else NULL
   if (!need.heatmap) {
     for (s in sites) site.values[[s]]$figure.sm4 <- "Not in layout"
   } else if (!is.null(sm4.data) && !is.null(aes.sm4)) {
@@ -1623,8 +1677,8 @@ batz.generate_aru.appendix <- function(data,
       }
     }
   } else {
-    for (s in sites) site.values[[s]]$figure.sm4 <- if (is.null(sm4.data)) "No SM4 log data given (pltop parameter sm4.data)" else
-      "No pltop.heatmap_aru.time settings found (pltop parameter pltop.heatmap_aru.time)"
+    for (s in sites) site.values[[s]]$figure.sm4 <- if (is.null(sm4.data)) "No SM4 log data given (sm4.data in pltop.generate_aru.appendix)" else
+      "No pltop.heatmap_aru.time settings found (aes.plotopts or built-in)"
   }
 
   ## --- 5. fill the template ----------------------------------------------------

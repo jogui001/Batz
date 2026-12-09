@@ -7,7 +7,7 @@
 #' species IDs to one format and (optionally) fills blank manual IDs from
 #' the auto IDs. Noise/NoID rows are kept; filter them downstream if needed.
 #' Optionally makes a summary with one row per ARU and species, and saves
-#' the merged table and the summary as CSV files.
+#' the merged table and the summary as Excel files.
 #'
 #' @details
 #' \strong{Loading.} Files matching \code{load.pattern} (case-insensitive)
@@ -107,10 +107,11 @@
 #' \code{\link{batz.generate_vetting.summary}}.
 #'
 #' \strong{Saving.} With \code{save.auto = TRUE}, \code{vetted.merged} is
-#' saved as \verb{[<project.name>_]vetted.merged_<YYYYMMDDHHMMSS>.csv} and,
+#' saved as \verb{[<project.name>_]vetted.merged_<YYYYMMDDHHMMSS>.xlsx} and,
 #' with \code{vetting.summary = TRUE}, the summary as
-#' \verb{[<project.name>_]vetted.merged_summary_<YYYYMMDDHHMMSS>.csv}, both in
-#' \code{dir.save}. Nothing is saved when no file was merged (NOTE).
+#' \verb{[<project.name>_]vetted.merged_summary_<YYYYMMDDHHMMSS>.xlsx}, both in
+#' \code{dir.save}, each with its table's tab (\code{vetted.merged} /
+#' \code{vetted.merged_summary}) and a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). Nothing is saved when no file was merged (NOTE).
 #'
 #' \strong{Log.} With \code{log.file = TRUE}, \code{vetted.merged_log.file}
 #' lists the skipped files only. If nothing was skipped, no log is created
@@ -174,7 +175,7 @@
 #'   \code{vetted.merged_summary}, one row per \code{$aru.name} and
 #'   \code{$species} with the number of files per ID column (see Details);
 #'   saved when \code{save.auto = TRUE}.
-#' @param dir.save Character, default \code{getwd()}. Folder the CSV files
+#' @param dir.save Character, default \code{getwd()}. Folder the Excel files
 #'   are saved in (created if needed).
 #' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
@@ -185,7 +186,7 @@
 #'   without the extension and the time stamp (e.g. \code{vetted.merged});
 #'   \code{"generate"} alone creates every output.
 #' @param project.name Character, default \code{""}. First part of the file
-#'   names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.csv}
+#'   names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.xlsx}
 #'   (blank: no prefix).
 #' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
@@ -579,11 +580,9 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
     pj <- if (is.null(project.name) || !length(project.name) || is.na(project.name[1]) || !nzchar(trimws(project.name[1]))) "" else
       paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(project.name[1]))), "_")
     stamp <- format(Sys.time(), "%Y%m%d%H%M%S")
-    sv$out(vetted.merged, file.path(dir.save, paste0(pj, "vetted.merged_", stamp, ".csv")),
-           function(.f) utils::write.csv(vetted.merged, .f, row.names = FALSE))
+    sv$xlsx(list(vetted.merged = vetted.merged), file.path(dir.save, paste0(pj, "vetted.merged_", stamp, ".xlsx")))
     if (!is.null(vetted.merged_summary))
-      sv$out(vetted.merged_summary, file.path(dir.save, paste0(pj, "vetted.merged_summary_", stamp, ".csv")),
-             function(.f) utils::write.csv(vetted.merged_summary, .f, row.names = FALSE))
+      sv$xlsx(list(vetted.merged_summary = vetted.merged_summary), file.path(dir.save, paste0(pj, "vetted.merged_summary_", stamp, ".xlsx")))
   }
 
   ## 2026-10-23, per Josh: when no file was skipped there is nothing to log,

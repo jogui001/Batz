@@ -34,7 +34,8 @@
 #' @param table Logical, default \code{TRUE}. TRUE also saves the summary
 #'   table (one row per site and type: \code{$site}, \code{$type},
 #'   \code{$n}, \code{$min}, \code{$median}, \code{$mean}, \code{$max})
-#'   as a CSV next to the PNG.
+#'   as an Excel file next to the PNG (tabs \code{vegetation.dbh_table} and
+#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})).
 #' @param dir.save Character, default \code{getwd()}. Folder the PNG (and
 #'   table) is saved in (created if needed). \code{NULL} = nothing saved.
 #'   A legend at the top or bottom that is wider than the saved image is
@@ -99,7 +100,7 @@
 #'   \code{$min}, \code{$median}, \code{$mean}, \code{$max}), \code{$settings}
 #'   (the value used for every setting and where it came from:
 #'   \code{"input"}, \code{"plotopts"} or \code{"default"}), \code{$file}
-#'   (the PNG, or \code{NA}) and \code{$file.table} (the CSV, or \code{NA}).
+#'   (the PNG, or \code{NA}) and \code{$file.table} (the Excel file, or \code{NA}).
 #'
 #' @details
 #' \strong{Settings.} Every setting is taken, in this order, from:
@@ -139,7 +140,7 @@
 #'
 #' \strong{File name.}
 #' \verb{[<project.name>_]vegetation.dbh_<YYYYMMDDHHMMSS>.png}; the table
-#' \verb{[<project.name>_]vegetation.dbh_table_<YYYYMMDDHHMMSS>.csv}.
+#' \verb{[<project.name>_]vegetation.dbh_table_<YYYYMMDDHHMMSS>.xlsx}.
 #'
 #' @seealso \code{\link{batz.merge_sitevisit.acoustics}},
 #'   \code{\link{batz.plot.bar_vegetation.species}}
@@ -392,9 +393,9 @@ batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = N
                          source = unlist(source.of[used]), row.names = NULL, stringsAsFactors = FALSE)
   file.table <- NA_character_
   if (flag("table") && !is.null(dir.save)) {
-    file.table <- sub("\\.png$", ".csv", sub("vegetation\\.dbh_", "vegetation.dbh_table_", file))
+    file.table <- sub("\\.png$", ".xlsx", sub("vegetation\\.dbh_", "vegetation.dbh_table_", file))
     tb <- smry[c("site", "type", "n", "min", "median", "mean", "max")]
-    file.table <- sv$out(tb, file.table, function(.f) utils::write.csv(tb, .f, row.names = FALSE))
+    file.table <- sv$xlsx(list(vegetation.dbh_table = tb), file.table)
   }
   invisible(list(plot = g, dbh = dbh, summary = smry, settings = settings, file = file, file.table = file.table))
   })

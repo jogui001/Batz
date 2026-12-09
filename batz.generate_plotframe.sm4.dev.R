@@ -41,7 +41,12 @@ ok(all(pf$date.monitoringnight == "2026-06-26"), "checks after midnight belong t
 ok(pf$mins2.noon.mon[pf$time == "01:00:00"] == 780 && pf$mins2.midnight[pf$time == "01:00:00"] == 60,
    "mins2.noon.mon / mins2.midnight")
 ok(pf$files[pf$time == "21:00:00"] == 15 && pf$power.v[nrow(pf)] == 6.1, "files summed; last power.v")
-ok(length(list.files(dir.out, "^Bristol-NH_plotframe\\.sm4_\\d{14}\\.csv$")) >= 1, "file saved")
+f.sm4 <- list.files(dir.out, "^Bristol-NH_plotframe\\.sm4_\\d{14}\\.xlsx$", full.names = TRUE)
+ok(length(f.sm4) >= 1, "file saved (.xlsx)")
+ok(identical(readxl::excel_sheets(f.sm4[1]), c("plotframe.sm4", "function.setting")), "tabs: plotframe.sm4, function.setting")
+fs <- as.data.frame(readxl::read_excel(f.sm4[1], "function.setting"))
+ok(identical(names(fs), c("setting", "value.entered", "value.used")) && fs$value.used[fs$setting == "project.name"] == "Bristol NH",
+   "function.setting: setting / value.entered / value.used, project.name used")
 
 ## ---- 2. buffer = 0: the 3 late checks no longer count as one run -------------
 pf0 <- batz.generate_plotframe.sm4(d, dir.save = NULL, buffer = 0)

@@ -5,7 +5,7 @@
 #' standardized data frame. Joins in station metadata from
 #' \code{templog.meta.csv}, calculates relative humidity for humidity
 #' loggers, drops records outside each unit's deployment/recovery window,
-#' and returns a per-file log. Both tables can be written to CSV.
+#' and returns a per-file log. Both tables can be written to Excel files.
 #'
 #' @param dir.load Character. Directory to search for files matching
 #'   \code{load.pattern}. Default \code{getwd()}.
@@ -19,7 +19,7 @@
 #'   every subdirectory of \code{dir.load}. Set it to \code{TRUE} if
 #'   \code{templog.meta.csv} sits in a subfolder (e.g. \code{meta files/}),
 #'   or it will not be found.
-#' @param dir.save Character. Directory the two CSVs are written to when
+#' @param dir.save Character. Directory the two Excel files are written to when
 #'   \code{write.output = TRUE}. Default \code{getwd()}.
 #' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
@@ -31,13 +31,13 @@
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
 #' @param write.output Logical, default \code{TRUE}. If \code{TRUE}, write
-#'   \code{templog.notes} and \code{templog.merged} to CSV in
+#'   \code{templog.notes} and \code{templog.merged} to Excel files in
 #'   \code{dir.save} (see Value). \code{$rh} is rounded to 3 decimal places
 #'   in the written file only.
 #' @param project.name Character, default \code{""}. First token of both
 #'   output file names. \code{""} uses \code{"templog"}.
 #' @param snake_case Logical, default \code{FALSE}. If \code{TRUE}, every
-#'   \code{"."} in the output column names of both tables (and the CSVs) is
+#'   \code{"."} in the output column names of both tables (and the saved files) is
 #'   replaced by \code{"_"} (\code{$date.time} -> \code{$date_time}). The
 #'   special-character log columns (\code{$strip.special},
 #'   \code{$accented.letters.header}, ...) keep their names.
@@ -85,8 +85,10 @@
 #'   }
 #'   With \code{write.output = TRUE}, two files are written to
 #'   \code{dir.save}:
-#'   \verb{<project.name>_templog.notes_<daterange>_<timestamp>.csv} and
-#'   \verb{<project.name>_templog.merged_<daterange>_<timestamp>.csv}.
+#'   \verb{<project.name>_templog.notes_<daterange>_<timestamp>.xlsx} and
+#'   \verb{<project.name>_templog.merged_<daterange>_<timestamp>.xlsx}, each with
+#'   its table's tab (\code{templog.notes} / \code{templog.merged}) and
+#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
 #'   \verb{<daterange>} is \verb{<YYYYMMDD>to<YYYYMMDD>} from the earliest and
 #'   latest \code{$date.time} (\code{"nodata"} if there is none);
 #'   \verb{<timestamp>} is \code{format(Sys.time(), "\%Y\%m\%d\%H\%M\%S")}, so
@@ -721,10 +723,8 @@ batz.merge_temp.logger <- function(dir.load = getwd(),
     base.name <- if (identical(project.name, "")) "templog" else project.name
     timestamp <- format(Sys.time(), "%Y%m%d%H%M%S")
 
-    sv$out(templog.notes, file.path(dir.save, sprintf("%s_templog.notes_%s_%s.csv", base.name, daterange.token, timestamp)),
-           function(.f) write.csv(templog.notes, .f, row.names = FALSE))
-    sv$out(templog.merged.out, file.path(dir.save, sprintf("%s_templog.merged_%s_%s.csv", base.name, daterange.token, timestamp)),
-           function(.f) write.csv(templog.merged.out, .f, row.names = FALSE))
+    sv$xlsx(list(templog.notes = templog.notes), file.path(dir.save, sprintf("%s_templog.notes_%s_%s.xlsx", base.name, daterange.token, timestamp)))
+    sv$xlsx(list(templog.merged = templog.merged.out), file.path(dir.save, sprintf("%s_templog.merged_%s_%s.xlsx", base.name, daterange.token, timestamp)))
   }
 
   invisible(list(templog.merged = templog.merged, templog.notes = templog.notes))

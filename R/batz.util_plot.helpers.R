@@ -1066,7 +1066,7 @@ plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "d
 #'     \verb{acme_pltop.heatmap_aru.time.csv};
 #'   \item the path to an Excel workbook (.xlsx / .xls), e.g. the pooled file
 #'     from \code{batz.generate_plotopts()} or Batz_reference_db: the tab
-#'     \verb{pltop.<function name without batz.plot.>} is read (a workbook
+#'     \verb{pltop.<function name without batz. / batz.plot.>} is read (a workbook
 #'     with one tab not named \code{pltop.*}: that tab, NOTE). No such tab:
 #'     the built-in settings are used (NOTE). A second element names another
 #'     tab, e.g. \code{c("file.xlsx", "my.settings")} (missing: error);
@@ -1082,7 +1082,7 @@ plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "d
 #' @noRd
 plotutil_read_plotopts <- function(x, fn) {
   if (is.null(x) || is.data.frame(x)) return(x)
-  tab <- paste0("pltop.", sub("^batz\\.plot\\.", "", fn))
+  tab <- paste0("pltop.", sub("^batz\\.(plot\\.)?", "", fn))   # batz.plot.x -> pltop.x; batz.generate_x -> pltop.generate_x
   txt <- function(d) {
     d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
     for (cl in names(d)) { v <- gsub("\r\n?", "\n", as.character(d[[cl]])); v[is.na(v)] <- ""; d[[cl]] <- v }   # Excel line breaks

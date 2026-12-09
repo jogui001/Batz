@@ -16,7 +16,7 @@
 #'   element with these headers is used, the others are skipped with a NOTE
 #'   (SM5 logs have no \code{$mic0.type}).
 #' @param dir.save Character, default \code{getwd()}. Folder the plot frame
-#'   CSV is written to (created if needed). \code{NULL} writes no file.
+#'   Excel file is written to (created if needed). \code{NULL} writes no file.
 #' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 #'   \code{"print"}: nothing is saved; each
@@ -27,8 +27,9 @@
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
 #' @param project.name Character, default \code{""}. First part of the file
-#'   name: \verb{<project.name>_plotframe.sm4_<YYYYMMDDHHMMSS>.csv}
-#'   (\verb{plotframe.sm4_<YYYYMMDDHHMMSS>.csv} when blank).
+#'   name: \verb{<project.name>_plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx}
+#'   (\verb{plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx} when blank), with the tabs
+#'   \code{plotframe.sm4} and a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
 #' @param mic.type Character, default \code{c("U2")}. Microphone types that
 #'   count as connected and working. A check whose \code{$mic0.type} is one
 #'   of them (spaces removed, case ignored) is a working minute.
@@ -377,8 +378,8 @@ batz.generate_plotframe.sm4 <- function(data,
     if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
     pj <- if (is.null(project.name) || !length(project.name) || is.na(project.name[1]) || !nzchar(trimws(project.name[1]))) "" else
       paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(project.name[1]))), "_")
-    path <- file.path(dir.save, paste0(pj, "plotframe.sm4_", format(Sys.time(), "%Y%m%d%H%M%S"), ".csv"))
-    sv$out(out, path, function(.f) utils::write.csv(out, .f, row.names = FALSE))
+    path <- file.path(dir.save, paste0(pj, "plotframe.sm4_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
+    sv$xlsx(list(plotframe.sm4 = out), path)
   }
   invisible(out)
   })

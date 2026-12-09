@@ -6,11 +6,14 @@
 #' \verb{<project.name>_pltop.<function name without batz.plot.>.csv}
 #' (e.g. \verb{acme_pltop.heatmap_aru.time.csv}), and/or one pooled Excel
 #' workbook, \verb{<project.name>_pltop.pooled.xlsx}, with one
-#' \verb{pltop.<function name without batz.plot.>} tab per function. Besides
+#' \verb{pltop.<function name without batz.plot.>} tab per function (and a
+#' \code{function.setting} tab: one row per argument, \code{$setting},
+#' \code{$value.entered}, \code{$value.used}). Besides
 #' the plot functions, this covers \code{\link{batz.generate_aru.appendix}}
 #' (\verb{pltop.generate_aru.appendix}: captions, text settings, footnotes,
-#' \code{service.events}, \code{sm4.data} and the plot-settings files),
-#' which reads the file through its \code{pltop} argument.
+#' \code{service.events}, \code{sm4.data}), which reads the pooled workbook
+#' (with its \verb{pltop.bullseye_clutter.mic} and \verb{pltop.heatmap_aru.time}
+#' tabs) through its \code{aes.plotopts} argument.
 #' The \code{$override.value} column is named after the project
 #' (\code{project.name}). Edit that column of the copy to customise a
 #' project's plots, then pass the file as the function's
@@ -72,7 +75,7 @@
 #' carries a copy of them (\code{\link{batz.util_refdb.sync}}), so the file
 #' written matches the installed version. They are the same settings each
 #' plot function uses when no \code{aes.plotopts} is given (for
-#' \code{batz.generate_aru.appendix}: when no \code{pltop} is given).
+#' \code{batz.generate_aru.appendix} too).
 #'
 #' \strong{Copy.} Every column is written as text, as stored; no settings
 #' are added, removed or computed. Only the \code{$override.value} header is
@@ -188,7 +191,9 @@ batz.generate_plotopts <- function(functions = "",
       openxlsx::setColWidths(wb, tab.name, seq_along(d), widths = w)
       openxlsx::freezePane(wb, tab.name, firstRow = TRUE)
     }
-    if (!is.na(sv$out(pooled, file.path(dir.save, out.name), function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE)))) {
+    fs <- sv$setting()
+    util_save_setting_tab(wb, fs)
+    if (!is.na(sv$out(c(pooled, list(function.setting = fs)), file.path(dir.save, out.name), function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE)))) {
       cat(sprintf("  %d tab(s): %s\n", length(pooled), paste(names(pooled), collapse = ", ")))
       saved <- c(saved, out.name)
     }

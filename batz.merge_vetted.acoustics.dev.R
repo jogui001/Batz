@@ -86,8 +86,13 @@ ok(row("laci")$autoid.kp_count == 0 && row("laci")$manid_count == 0 && row("laci
    "species found in one ID column only: 0 in the others")
 ok(identical(sm, r3$vetted.merged_summary) && exists("vetted.merged_summary"), "summary also assigned in the calling environment")
 f <- list.files(out.dir)
-ok(length(f) == 2 && any(grepl("^Test-Proj_vetted\\.merged_[0-9]{14}\\.csv$", f)) &&
-     any(grepl("^Test-Proj_vetted\\.merged_summary_[0-9]{14}\\.csv$", f)), "save.auto = TRUE: both CSVs saved in dir.save")
+ok(length(f) == 2 && any(grepl("^Test-Proj_vetted\\.merged_[0-9]{14}\\.xlsx$", f)) &&
+     any(grepl("^Test-Proj_vetted\\.merged_summary_[0-9]{14}\\.xlsx$", f)), "save.auto = TRUE: both .xlsx files saved in dir.save")
+fm <- file.path(out.dir, f[grepl("merged_[0-9]", f)])
+ok(identical(readxl::excel_sheets(fm), c("vetted.merged", "function.setting")), "tabs: vetted.merged, function.setting")
+fs <- as.data.frame(readxl::read_excel(fm, "function.setting"))
+ok(identical(fs$setting[1:3], c("function", "date.run", "Batz.version")) && fs$value.used[1] == "batz.merge_vetted.acoustics" &&
+     "dir.load" %in% fs$setting, "function.setting: function, date.run, Batz.version, then every argument")
 ## manid.kp / manid.sb = FALSE: no auto-ID counts for that program
 r4 <- batz.merge_vetted.acoustics(dir.load = s.dir, manid.kp = FALSE, manid.sb = FALSE, save.auto = FALSE)
 ok(identical(names(r4$vetted.merged_summary), c("aru.name", "species", "manid_count")), "manid.kp / manid.sb = FALSE: only $manid_count")
