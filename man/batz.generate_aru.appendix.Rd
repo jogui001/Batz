@@ -30,7 +30,11 @@ batz.generate_aru.appendix(
   photo.width = 3.1,
   photo.height = 4,
   photo.labels = TRUE,
-  ...
+  ...,
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -177,6 +181,23 @@ read on light backgrounds: "Setup", "Microphone View", "North", "East",
 \code{sm4.data}, \code{plotopts.bullseye}, \code{plotopts.sm4heatmap}
 and \code{text.*} stop the function with a message naming the
 \code{pltop} parameter to set instead; any other name stops as unknown.}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a list:

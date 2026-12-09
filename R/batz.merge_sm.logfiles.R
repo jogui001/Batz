@@ -34,6 +34,19 @@
 #'   The log columns \code{$strip.special}, \code{$accented.letters.header},
 #'   \code{$removed.symbols.header}, \code{$accented.letters.data} and
 #'   \code{$removed.symbols.data} report what was changed.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a named list: \code{SM4}, \code{SM5_1.5} and
 #'   \code{SM5_1.6}, each only when that version has data (a NOTE names any
@@ -75,7 +88,12 @@ batz.merge_sm.logfiles <- function(dir.load          = getwd(),
                                    load.pattern      = c("*_A_Summary*.txt", "*_B_Summary*.txt"),
                                    duplicates.remove = TRUE,
                                    log.file          = FALSE,
-                                   strip.special     = TRUE) {
+                                   strip.special     = TRUE,
+                                   beep.finished     = FALSE,
+                                   beep.success      = 4,
+                                   beep.failure      = 9,
+                                   beep.mixed        = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
 
   out <- sm.logfile.merge(dir.load, dir.sub, load.pattern, duplicates.remove,
                           versions.keep = c("SM4", "SM5.1.5", "SM5.1.6"),
@@ -96,4 +114,5 @@ batz.merge_sm.logfiles <- function(dir.load          = getwd(),
   for (nm in names(result)) assign(nm, result[[nm]], envir = caller.env)
 
   invisible(result)
+  })
 }

@@ -8,7 +8,11 @@ batz.generate_figlist(
   functions = "",
   project.name = "",
   dir.save = getwd(),
-  save.auto = TRUE
+  save.auto = TRUE,
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -35,6 +39,23 @@ outputs are created as objects in the R global environment, each named
 after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a list: \code{$fig.list} (the template data frame),

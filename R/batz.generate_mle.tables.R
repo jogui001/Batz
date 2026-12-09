@@ -63,6 +63,19 @@
 #'   instead. \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing
 #'   is saved; the tables are created as objects in the R global environment,
 #'   named after the file without the extension and the time stamp.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @details
 #' \strong{Input files.} Kaleidoscope's \verb{*_bySite_byNight*.csv}
@@ -141,7 +154,12 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
                                      zero.symbol = "0",
                                      date.format = "%Y-%m-%d",
                                      dir.save = getwd(),
-                                     save.auto = TRUE) {
+                                     save.auto = TRUE,
+                                     beep.finished = FALSE,
+                                     beep.success = 4,
+                                     beep.failure = 9,
+                                     beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.generate_mle.tables"
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "BOTH" / "print" / "generate <n>"
   table.style <- match.arg(table.style)
@@ -386,4 +404,5 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
   }
   for (nm in intersect(c("mle.merged", "mle.merged_log.file"), names(result))) assign(nm, result[[nm]], envir = parent.frame())
   invisible(result)
+  })
 }

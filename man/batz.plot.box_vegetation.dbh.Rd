@@ -17,7 +17,11 @@ batz.plot.box_vegetation.dbh(
   save.auto = TRUE,
   aes.plotopts = NULL,
   aes.style = "override.value",
-  ...
+  ...,
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -104,6 +108,23 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \item{...}{Any other setting listed in Details ("Settings"), typed into
 the call by name (e.g. \code{yaxe.max = 20}); used before
 \code{aes.plotopts}.}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a list: \code{$plot} (the ggplot), \code{$dbh} (one
@@ -163,6 +184,14 @@ centred on the site. The Y axis starts at 0.
 \verb{[<project.name>_]vegetation.dbh_<YYYYMMDDHHMMSS>.png}; the table
 \verb{[<project.name>_]vegetation.dbh_table_<YYYYMMDDHHMMSS>.csv}.
 }
+\section{Axis labels}{
+
+Axis labels that would overlap are left out
+(\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+on the second axis when there is one): the first and last labels are
+kept first, then the middle one, then the labels between them.
+}
+
 \examples{
 \dontrun{
 batz.plot.box_vegetation.dbh("mergedsurvey123.xlsx", project.name = "Bristol NH")

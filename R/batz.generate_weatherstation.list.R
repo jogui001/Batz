@@ -32,6 +32,19 @@
 #'   time, in minutes, between a station's records: a station that records less
 #'   often (or whose recording rate can't be read, e.g. not reporting) is not
 #'   used and not counted (see Details).
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a data frame with one row per station (closest first):
 #'   \code{$site}, \code{$site.latitude}, \code{$site.longitude},
@@ -110,7 +123,12 @@ batz.generate_weatherstation.list <- function(data,
                                               station.type = c("pws", "airport"),
                                               api.key = Sys.getenv("WU_API_KEY"),
                                               query.max = 60,
-                                              sample.interval_min = 60) {
+                                              sample.interval_min = 60,
+                                              beep.finished = FALSE,
+                                              beep.success = 4,
+                                              beep.failure = 9,
+                                              beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.generate_weatherstation.list"
   chk <- wu.check.inputs(data, distance.max, station.max, station.type, api.key, FN, sample.interval_min)
   info.cache <- new.env()
@@ -135,6 +153,7 @@ batz.generate_weatherstation.list <- function(data,
   rownames(out) <- NULL
   print(out[, setdiff(names(out), c("station.type", "station.id"))], row.names = FALSE)
   invisible(out)
+  })
 }
 
 ## ---- shared internal helpers (also used by batz.generate_weatherunderground.arulist) ----

@@ -246,6 +246,19 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list:
 #'   \describe{
@@ -296,6 +309,12 @@
 #'   aes.plotopts = plotopts, dir.save = "C:/path/to/figures")
 #' }
 #'
+#' @section Axis labels:
+#' Axis labels that would overlap are left out
+#' (\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+#' on the second axis when there is one): the first and last labels are
+#' kept first, then the middle one, then the labels between them.
+#'
 #' @export
 batz.plot.heatmap_activity.species <- function(data,
                                        fig.list = NULL,
@@ -311,7 +330,12 @@ batz.plot.heatmap_activity.species <- function(data,
                                        time.interval = "1 hour",
                                        project.name = "new.project",
                                        aes.style = "override.value",
-                                       dir.save = getwd(), save.auto = TRUE, ...) {
+                                       dir.save = getwd(), save.auto = TRUE, ...,
+                                       beep.finished = FALSE,
+                                       beep.success = 4,
+                                       beep.failure = 9,
+                                       beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.heatmap_activity.species", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   FN <- "batz.plot.heatmap_activity.species"
@@ -583,6 +607,7 @@ batz.plot.heatmap_activity.species <- function(data,
       n.rows <- if (pu$faceted) ceiling(length(pu$facets) / max(1, num.opt(job, "facpan.numcol"))) else 1
       height <- if (pu$faceted && n.rows > 1) num.opt(job, "facpan.hgt") * n.rows + 1.5 / plotutil_to_inch(1, setting(job, "ggsave.units")) else num.opt(job, "plot.height")
       out$plot <- out$plot + plotutil_text_theme(function(k) setting(job, k))   # text sizes / faces (call, fig.list, plotopts)
+      out$plot <- plotutil_check_overlap(out$plot)   # axis labels that would overlap are left out (guide_axis(check.overlap = TRUE))
       dims <- plotutil_plot_dimensions(job, plot.inputs, job.label, FN, units = setting(job, "ggsave.units"))   # $plot.dimensions (returned in inches)
       sv$out(out$plot, fname, function(.f) plotutil_ggsave(.f, plot = out$plot, width = if (!is.null(dims)) dims[1] else num.opt(job, "plot.width"),
                       height = if (!is.null(dims)) dims[2] else height,
@@ -598,6 +623,7 @@ batz.plot.heatmap_activity.species <- function(data,
   binned <- if (length(all.binned) > 0) do.call(rbind, all.binned) else NULL
   if (!is.null(binned)) rownames(binned) <- NULL
   invisible(list(data = binned, plots = plots, files = files))
+  })
 }
 
 

@@ -13,7 +13,11 @@ batz.merge_temp.logger(
   write.output = TRUE,
   project.name = "",
   snake_case = FALSE,
-  strip.special = TRUE
+  strip.special = TRUE,
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -67,6 +71,23 @@ meta file and raw file right after loading. Files are always read as
 UTF-8 with a Latin-1 fallback, whatever this is set to. Temperature-unit
 detection always uses the original header row, so this never changes
 \code{$temp.type}.}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a list of two data frames:

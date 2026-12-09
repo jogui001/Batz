@@ -84,6 +84,19 @@
 #'   \code{"1 day"}, no less than \code{pool.interval}, and (if under a day) a
 #'   whole multiple of \code{pool.interval}. Ignored when \code{pool.interval}
 #'   is longer than a day.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @details
 #' \strong{Required columns in data.} \code{$filename},
@@ -241,7 +254,12 @@ batz.generate_plotframe.bat <- function(data,
                                          strip.special = TRUE,
                                          pool.interval = "1day",
                                          pool.start = "observed",
-                                         detection.timing = "1 day") {
+                                         detection.timing = "1 day",
+                                         beep.finished = FALSE,
+                                         beep.success = 4,
+                                         beep.failure = 9,
+                                         beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
 
   if (!is.data.frame(data)) stop("`data` must be a data frame.")
 
@@ -687,6 +705,7 @@ batz.generate_plotframe.bat <- function(data,
   if (snake_case) names(plfr.batsummary) <- snake.headers(names(plfr.batsummary))
 
   plfr.batsummary
+  })
 }
 
 

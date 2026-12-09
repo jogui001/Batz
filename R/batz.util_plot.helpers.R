@@ -1563,3 +1563,32 @@ plotutil_label_set <- function(pd, job, aru.list, group.col, job.label, FN, pale
   na <- which(is.na(cols)); if (length(na)) cols[na] <- pal[((seq_along(na) - 1) %% length(pal)) + 1]
   list(on = TRUE, skip = FALSE, pd = pd, group.col = aru.col, levels = want, colors = cols)
 }
+
+
+#' Drop axis labels that would overlap (internal)
+#'
+#' Adds \code{ggplot2::guide_axis(check.overlap = TRUE)} to the X and Y axes
+#' of a plot, and to its secondary (top / right) axes when the plot has one.
+#' Where two axis labels would overlap, ggplot2 leaves one of them out: the
+#' first and last labels are kept first, then the middle one, then the
+#' labels between them. Plots that are not cartesian (\code{coord_polar()},
+#' \code{coord_radial()}) and patchwork layouts are returned unchanged
+#' (apply it to the panels before they are combined).
+#' @param g A ggplot.
+#' @return \code{g} with the axis guides set.
+#' @keywords internal
+#' @noRd
+plotutil_check_overlap <- function(g) {
+  if (!inherits(g, "ggplot") || inherits(g, "patchwork")) return(g)
+  if (inherits(g$coordinates, c("CoordPolar", "CoordRadial"))) return(g)
+  ga <- function() ggplot2::guide_axis(check.overlap = TRUE)
+  has.sec <- function(aes) {                     # a sec.axis set in the scale (not a waiver)
+    sc <- tryCatch(g$scales$get_scales(aes), error = function(e) NULL)
+    s <- if (is.null(sc)) NULL else tryCatch(sc$secondary.axis, error = function(e) NULL)
+    !is.null(s) && !inherits(s, "waiver") && inherits(s, "AxisSecondary")
+  }
+  gl <- list(x = ga(), y = ga())
+  if (has.sec("x")) gl$x.sec <- ga()                # x.sec / y.sec only when there is one:
+  if (has.sec("y")) gl$y.sec <- ga()                # otherwise ggplot2 would draw an extra axis
+  g + do.call(ggplot2::guides, gl)
+}

@@ -11,7 +11,11 @@ batz.generate_weatherstation.list(
   station.type = c("pws", "airport"),
   api.key = Sys.getenv("WU_API_KEY"),
   query.max = 60,
-  sample.interval_min = 60
+  sample.interval_min = 60,
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -46,6 +50,23 @@ site and station type (see Details).}
 time, in minutes, between a station's records: a station that records less
 often (or whose recording rate can't be read, e.g. not reporting) is not
 used and not counted (see Details).}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a data frame with one row per station (closest first):

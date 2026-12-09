@@ -79,6 +79,19 @@
 #' @param aes.style Character, default \code{"override.value"}. Name of the
 #'   \code{aes.plotopts} column read before \code{$default.value} (an old
 #'   \code{$overide.value} column is still read).
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list: \code{$plot} (the ggplot), \code{$dbh} (one
 #'   row per tree or snag: \code{$site}, \code{$type}, \code{$column},
@@ -137,12 +150,23 @@
 #' batz.plot.box_vegetation.dbh(m, project.name = "Falmouth", size = "powerpoint",
 #'                          type.colors = "Snag=grey60;Tree=white", units = "cm")
 #' }
+#' @section Axis labels:
+#' Axis labels that would overlap are left out
+#' (\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+#' on the second axis when there is one): the first and last labels are
+#' kept first, then the middle one, then the labels between them.
+#'
 #' @export
 batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = NULL, type.colors = NULL,
                                      units = c("in", "cm"),
                                      legend.position = c("right", "bottom", "left", "top"),
                                      size = c("page", "half page", "powerpoint", "half powerpoint"),
-                                     table = TRUE, dir.save = getwd(), save.auto = TRUE, aes.plotopts = NULL, aes.style = "override.value", ...) {
+                                     table = TRUE, dir.save = getwd(), save.auto = TRUE, aes.plotopts = NULL, aes.style = "override.value", ...,
+                                     beep.finished = FALSE,
+                                     beep.success = 4,
+                                     beep.failure = 9,
+                                     beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.box_vegetation.dbh", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.plot.box_vegetation.dbh"
   blank <- function(v) is.null(v) || length(v) == 0 || all(is.na(v)) || all(!nzchar(trimws(as.character(v))))
@@ -349,6 +373,7 @@ batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = N
   if (legend.position %in% c("top", "bottom")) g <- g + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
 
   g <- g + plotutil_text_theme(setting)                      # text sizes / faces (call, plotopts)
+  g <- plotutil_check_overlap(g)   # axis labels that would overlap are left out (guide_axis(check.overlap = TRUE))
   file <- NA_character_
   if (!is.null(dir.save)) {
     if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
@@ -372,6 +397,7 @@ batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = N
     file.table <- sv$out(tb, file.table, function(.f) utils::write.csv(tb, .f, row.names = FALSE))
   }
   invisible(list(plot = g, dbh = dbh, summary = smry, settings = settings, file = file, file.table = file.table))
+  })
 }
 
 
@@ -382,8 +408,21 @@ batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = N
 #' carried by the package (\code{\link{batz.util_refdb.sync}}). Write it out as a starting \code{aes.plotopts} file with
 #' \code{write.csv(batz.plot.box_vegetation.dbh.defaults(),
 #' "pltop.box_vegetation.dbh.csv", row.names = FALSE)}.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Data frame: \code{$category}, \code{$parameter},
 #'   \code{$default.value}, \code{$override.value} (blank), \code{$notes}.
 #' @export
-batz.plot.box_vegetation.dbh.defaults <- function() batz.db("plotopts.batz.plot.box_vegetation.dbh")   # Batz_reference_db, tab pltop.box_vegetation.dbh
+batz.plot.box_vegetation.dbh.defaults <- function(beep.finished = FALSE, beep.success = 4, beep.failure = 9, beep.mixed = 6) util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, batz.db("plotopts.batz.plot.box_vegetation.dbh"))   # Batz_reference_db, tab pltop.box_vegetation.dbh

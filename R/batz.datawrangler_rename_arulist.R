@@ -15,6 +15,19 @@
 #'   \code{$aru.name} and \code{$aru.label}; \code{$date.start} and
 #'   \code{$date.end} are needed only for ARUs listed with more than one
 #'   label. E.g. an \verb{*arulist.csv}.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @details
 #' \strong{One label.} An \code{$aru.name} listed with one \code{$aru.label}
@@ -55,7 +68,9 @@
 #' }
 #'
 #' @export
-batz.datawrangler_rename_arulist <- function(data, aru.list) {
+batz.datawrangler_rename_arulist <- function(data, aru.list,
+                                             beep.finished = FALSE, beep.success = 4, beep.failure = 9, beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.datawrangler_rename_arulist"
   if (is.character(aru.list) && length(aru.list) == 1) {
     if (!file.exists(aru.list)) stop(FN, ": aru.list file not found: ", aru.list, call. = FALSE)
@@ -164,4 +179,5 @@ batz.datawrangler_rename_arulist <- function(data, aru.list) {
   s <- s[s$Freq > 0, , drop = FALSE]; names(s)[3] <- "records"
   print(s[order(s$aru.name, s$aru.label), ], row.names = FALSE)
   data
+  })
 }

@@ -187,6 +187,19 @@
 #' @param project.name Character, default \code{""}. First part of the file
 #'   names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.csv}
 #'   (blank: no prefix).
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a named list with \code{vetted.merged},
 #'   \code{vetted.merged_summary} (when \code{vetting.summary = TRUE}) and,
@@ -255,7 +268,12 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
                                                vetting.summary = TRUE,
                                                dir.save = getwd(),
                                                save.auto = TRUE,
-                                               project.name = "") {
+                                               project.name = "",
+                                               beep.finished = FALSE,
+                                               beep.success = 4,
+                                               beep.failure = 9,
+                                               beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.merge_vetted.acoustics"
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "BOTH" / "print" / "generate <n>"
 
@@ -597,6 +615,7 @@ batz.merge_vetted.acoustics <- function(dir.load = getwd(),
 
   for (nm in names(result)) assign(nm, result[[nm]], envir = parent.frame())
   invisible(result)
+  })
 }
 
 #' Print the input-file headers of batz.merge_vetted.acoustics(), each marked required or optional (internal)

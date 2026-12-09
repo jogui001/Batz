@@ -130,6 +130,19 @@
 #'   \code{sm4.data}, \code{plotopts.bullseye}, \code{plotopts.sm4heatmap}
 #'   and \code{text.*} stop the function with a message naming the
 #'   \code{pltop} parameter to set instead; any other name stops as unknown.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list:
 #' \describe{
@@ -487,7 +500,12 @@ batz.generate_aru.appendix <- function(data,
                                        equipment.inventory = NULL,
                                        photo.dir = NULL,
                                        photo.width = 3.1, photo.height = 4, photo.labels = TRUE,
-                                       ...) {
+                                       ...,
+                                       beep.finished = FALSE,
+                                       beep.success = 4,
+                                       beep.failure = 9,
+                                       beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.generate_aru.appendix"
   ## settings that moved from the arguments to pltop (2026-12-08): an old
   ## argument stops with the pltop parameter to set instead
@@ -2107,4 +2125,5 @@ batz.generate_aru.appendix <- function(data,
                stringsAsFactors = FALSE, check.names = FALSE)))))
   invisible(list(sites = site.table, habitat = habitat.table, files = files, serial.check = serial.check,
                  aru.habitat = aru.habitat, aru.quad = aru.quad, aru.service = aru.service, layout = lay))
+  })
 }

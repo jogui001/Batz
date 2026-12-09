@@ -114,6 +114,19 @@
 #'   symbols), but a cell that cannot be read in this R session stops the
 #'   function with an error naming the table, the number of bad characters
 #'   and the first rows per header. TRUE strips them instead.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list with \code{$plots} and \code{$ggplots}, keyed by
 #'   the row number among the kept \code{fig.list} rows (\code{"1"},
@@ -356,13 +369,24 @@
 #' result$ggplots[[1]]
 #' }
 #'
+#' @section Axis labels:
+#' Axis labels that would overlap are left out
+#' (\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+#' on the second axis when there is one): the first and last labels are
+#' kept first, then the middle one, then the labels between them.
+#'
 #' @export
 batz.plot.barfloat_detect.1st.last <- function(data, fig.list, suntimes,
                                             aes.plotopts = NULL, project.name = "new.project",
                                             aes.style = "override.value",
                                             dir.save = getwd(), save.auto = TRUE,
                                             strip.special = TRUE,
-                                            strip.special.plotopts = FALSE, ...) {
+                                            strip.special.plotopts = FALSE, ...,
+                                            beep.finished = FALSE,
+                                            beep.success = 4,
+                                            beep.failure = 9,
+                                            beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.barfloat_detect.1st.last", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   ## settings typed into the call: used before fig.list and plotopts
@@ -1193,6 +1217,7 @@ batz.plot.barfloat_detect.1st.last <- function(data, fig.list, suntimes,
                         panel.spacing.x = grid::unit(as.numeric(get.default("panel.spacing.x")), "pt"))
 
       g <- g + plotutil_text_theme(get.default)   # text sizes / faces (call, fig.list, plotopts)
+      g <- plotutil_check_overlap(g)   # axis labels that would overlap are left out (guide_axis(check.overlap = TRUE))
       ggplots[[job.key]] <- g
 
       ## Round nineteen, per Josh (2026-09-16): every saved file name is now
@@ -1220,4 +1245,5 @@ batz.plot.barfloat_detect.1st.last <- function(data, fig.list, suntimes,
   }
 
   invisible(list(plots = plots, ggplots = ggplots))
+  })
 }

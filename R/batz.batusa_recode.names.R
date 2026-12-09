@@ -46,6 +46,19 @@
 #'   reference records whose \code{$region} matches one of these are used
 #'   (records marked \code{All} are always used). A \code{$region} cell may
 #'   list several regions separated by \code{;} or \code{,}.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return A character vector (if \code{data} is a vector) or a data frame
 #'   (if \code{data} is a data frame) of the same length/size as
@@ -139,7 +152,12 @@
 #'
 #' @export
 batz.batusa_recode.names <- function(data, batname.format.out = "common_name", grammar.dash = TRUE,
-                                     strip.special = TRUE, regions = c("ALL", "NABAT")) {
+                                     strip.special = TRUE, regions = c("ALL", "NABAT"),
+                                     beep.finished = FALSE,
+                                     beep.success = 4,
+                                     beep.failure = 9,
+                                     beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
 
   ## special characters (per Josh, 2026-09-30): strip non-ASCII characters
   ## from `data` when it is a data frame (this function's local copy only;
@@ -319,6 +337,7 @@ batz.batusa_recode.names <- function(data, batname.format.out = "common_name", g
   }
 
   out
+  })
 }
 
 

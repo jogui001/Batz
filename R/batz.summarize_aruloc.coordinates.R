@@ -35,6 +35,19 @@
 #'   signs) from the headers and text of \code{data} and \code{aru.combo}
 #'   before anything else, so e.g. a latitude written with a degree sign is
 #'   read as a number instead of being dropped as unreadable.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a named list with two data frames, also assigned
 #'   into the calling environment:
@@ -104,7 +117,12 @@ batz.summarize_aruloc.coordinates <- function(data,
                                               gap.days    = 1,
                                               zero.remove = TRUE,
                                               group.by    = "aru.name",
-                                              strip.special = TRUE) {
+                                              strip.special = TRUE,
+                                              beep.finished = FALSE,
+                                              beep.success = 4,
+                                              beep.failure = 9,
+                                              beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
 
   if (!is.data.frame(data)) stop("data must be a data frame")
   if (!is.data.frame(aru.combo) || ncol(aru.combo) < 1) stop("aru.combo must be a data frame with at least one column")
@@ -215,6 +233,7 @@ batz.summarize_aruloc.coordinates <- function(data,
   caller.env <- parent.frame()
   for (nm in names(result)) assign(nm, result[[nm]], envir = caller.env)
   invisible(result)
+  })
 }
 
 #' Parse date + time columns into POSIXct (internal helper)

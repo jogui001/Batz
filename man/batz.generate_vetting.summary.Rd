@@ -9,7 +9,11 @@ batz.generate_vetting.summary(
   aru.name = c("aru.name", "aru.label"),
   dir.save = getwd(),
   save.auto = TRUE,
-  project.name = ""
+  project.name = "",
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -38,6 +42,23 @@ the time stamp; \code{"generate"} alone does the same.}
 \item{project.name}{Character, default \code{""}. First part of the file
 name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.csv}
 (blank: no prefix).}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, \code{vetted.merged_summary.updated} (data frame), also

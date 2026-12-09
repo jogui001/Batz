@@ -39,7 +39,11 @@ batz.plot.line_weather.daily(
   plot.zero_wind = FALSE,
   plot.zero_precipitation = FALSE,
   aes.plotopts = NULL,
-  aes.style = "override.value"
+  aes.style = "override.value",
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -232,6 +236,23 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \item{aes.style}{Character, default \code{"override.value"}. Name of the
 \code{aes.plotopts} column read before \code{$default.value} (e.g. the
 project-name column written by \code{\link{batz.generate_plotopts}}).}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a list: \code{$plots} (named list, one entry per
@@ -312,6 +333,14 @@ multiplied by 25.4.
 \verb{[<project.name>_]weather.daily_<site>_<station.code>_<YYYYMMDD>to<YYYYMMDD>_<TIMESTAMP>.png},
 with the first and last night on that PNG.
 }
+\section{Axis labels}{
+
+Axis labels that would overlap are left out
+(\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+on the second axis when there is one): the first and last labels are
+kept first, then the middle one, then the labels between them.
+}
+
 \examples{
 \dontrun{
 weather <- read.csv("weather.csv")

@@ -40,6 +40,19 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list: \code{$fig.list} (the template data frame),
 #'   \code{$descriptions} (data frame: \code{$header}, \code{$required.in},
@@ -90,7 +103,12 @@
 #' }
 #' @export
 batz.generate_figlist <- function(functions = "",
-                                  project.name = "", dir.save = getwd(), save.auto = TRUE) {
+                                  project.name = "", dir.save = getwd(), save.auto = TRUE,
+                                  beep.finished = FALSE,
+                                  beep.success = 4,
+                                  beep.failure = 9,
+                                  beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.generate_figlist")   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.generate_figlist"
   functions <- plotutil_match_functions(functions, plotutil_all_plots(), FN)   # "" = every plot function
@@ -220,4 +238,5 @@ batz.generate_figlist <- function(functions = "",
   }
   cat(sprintf("%d fig.list heading(s) from %d plot function(s).\n", length(all.h), length(functions)))
   invisible(list(fig.list = fl, descriptions = desc, file = file))
+  })
 }

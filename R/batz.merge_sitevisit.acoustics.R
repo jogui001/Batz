@@ -91,6 +91,19 @@
 #'   \code{$date.end}.
 #' @param time.zone Character, default \code{"America/New_York"}. The ARU
 #'   list's \code{$time.zone} for every site.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list: one data frame per form type (\code{$quad},
 #'   \code{$habitat}, \code{$service}, plus any tab added through
@@ -385,7 +398,12 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
                                            generate.arulist = FALSE,
                                            sunregion = "discrete",
                                            date.buffer = "1 month",
-                                           time.zone = "America/New_York") {
+                                           time.zone = "America/New_York",
+                                           beep.finished = FALSE,
+                                           beep.success = 4,
+                                           beep.failure = 9,
+                                           beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.merge_sitevisit.acoustics")   # TRUE save / FALSE / "print" / "generate <n>"
 
   if (!requireNamespace("readxl", quietly = TRUE)) stop("The readxl package is needed: install.packages(\"readxl\")", call. = FALSE)
@@ -829,6 +847,7 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
   if (pm %in% c("TRUE", "BOTH") || length(al.pj) == 0) path.al["Multipleprojects"] <- write.al(al, "Multipleprojects")
 
   invisible(c(out, list(log = log, headers.db = db, file = path, arulist = al, file.arulist = path.al)))
+  })
 }
 
 

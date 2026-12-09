@@ -21,7 +21,11 @@ batz.plot.heatmap_activity.species(
   aes.style = "override.value",
   dir.save = getwd(),
   save.auto = TRUE,
-  ...
+  ...,
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
 )
 }
 \arguments{
@@ -133,6 +137,23 @@ creates every output.}
 joined with ";". Used before the fig.list row and \code{aes.plotopts}
 (see "Where each setting comes from"). A NOTE lists the settings used
 and any name the function does not use.}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 Invisibly, a list:
@@ -320,6 +341,14 @@ over 100 characters are shortened as described in
 \code{\link{batz.plot.bar_activity.site}}. See
 \code{heat2.figlist.csv} for an example.
 }
+\section{Axis labels}{
+
+Axis labels that would overlap are left out
+(\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+on the second axis when there is one): the first and last labels are
+kept first, then the middle one, then the labels between them.
+}
+
 \examples{
 \dontrun{
 plfr <- batz.generate_plotframe.bat(vetted.merged, pool.interval = "15 min")

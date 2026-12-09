@@ -100,6 +100,19 @@
 #'   clean-up for \code{fig.list} and \code{aes.plotopts}. FALSE keeps their
 #'   text, but a cell that cannot be read in this R session stops the
 #'   function with an error. TRUE strips them instead.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list with \code{$plots} and \code{$ggplots}, one
 #'   element per plot made, named by \code{$plot.name} (\code{"rowN"} when
@@ -231,13 +244,24 @@
 #' res$plots[[1]]$bars
 #' }
 #'
+#' @section Axis labels:
+#' Axis labels that would overlap are left out
+#' (\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+#' on the second axis when there is one): the first and last labels are
+#' kept first, then the middle one, then the labels between them.
+#'
 #' @export
 batz.plot.bar_activity.community <- function(data, fig.list, aes.plotopts = NULL,
                                     project.name = "new.project",
                                     aes.style = "override.value",
                                     dir.save = getwd(), save.auto = TRUE,
                                     strip.special = TRUE,
-                                    strip.special.plotopts = FALSE, ...) {
+                                    strip.special.plotopts = FALSE, ...,
+                                    beep.finished = FALSE,
+                                    beep.success = 4,
+                                    beep.failure = 9,
+                                    beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.bar_activity.community", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   ## settings typed into the call: used before fig.list and plotopts
@@ -509,6 +533,7 @@ batz.plot.bar_activity.community <- function(data, fig.list, aes.plotopts = NULL
                                                           face = plotutil_face(get.setting(job, "legend.title.face"))))
     if (nzchar(group.col)) g <- g + ggplot2::facet_grid(. ~ panel, scales = "free_x", space = "free_x")
     g <- g + plotutil_text_theme(function(k) get.setting(job, k))   # text sizes / faces (fig.list, plotopts)
+    g <- plotutil_check_overlap(g)   # axis labels that would overlap are left out (guide_axis(check.overlap = TRUE))
     ggplots[[job.label]] <- g
 
     fname <- sprintf("%s_%s_%s_%s.png", project.name, job.label, year, format(Sys.time(), "%Y%m%d%H%M%S"))
@@ -523,4 +548,5 @@ batz.plot.bar_activity.community <- function(data, fig.list, aes.plotopts = NULL
 
   if (length(plots) == 0) cat("No plots were made - see NOTE messages above.\n")
   invisible(list(plots = plots, ggplots = ggplots))
+  })
 }

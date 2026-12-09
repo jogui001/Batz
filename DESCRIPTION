@@ -32,4 +32,5 @@ Imports:
     utils
 Suggests:
     scico,
-    doconv
+    doconv,
+    beepr

@@ -53,6 +53,19 @@
 #'   degree, micro and trademark signs) are removed, in column names and text
 #'   columns. Files are always read with a UTF-8 / Latin-1 fallback, whatever
 #'   this is set to.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a named list with one element per object created (data
 #'   frames, or lists of data frames for multi-sheet workbooks), plus
@@ -161,7 +174,12 @@ batz.datawrangler_load.files <- function(dir.load = getwd(),
                                           header.match      = FALSE,
                                           duplicates.skip   = FALSE,
                                           objects.max       = 25,
-                                          strip.special     = TRUE, ...) {
+                                          strip.special     = TRUE, ...,
+                                          beep.finished     = FALSE,
+                                          beep.success      = 4,
+                                          beep.failure      = 9,
+                                          beep.mixed        = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   dots <- list(...)
   if ("pattern" %in% names(dots)) {                       # old argument name
     cat("WARNING: batz.datawrangler_load.files - argument 'pattern' is now called load.pattern - used as load.pattern.\n")
@@ -401,4 +419,5 @@ batz.datawrangler_load.files <- function(dir.load = getwd(),
   }
 
   invisible(loaded)
+  })
 }

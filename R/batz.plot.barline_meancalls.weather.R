@@ -72,6 +72,19 @@
 #'   \code{\link{batz.plot.bar_activity.site}} (e.g.
 #'   \code{facet.set = "AllDet;NE"}, \code{legend.position = "bottom"}),
 #'   which are passed on. A vector is joined with ";".
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @details
 #' \strong{Settings} are read from the call (\code{...}), then the fig.list
@@ -169,10 +182,21 @@
 #' batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl,
 #'                                     mobile.nights = data.frame(sunregion = "107802", date = "7/20/2026"))
 #' }
+#' @section Axis labels:
+#' Axis labels that would overlap are left out
+#' (\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+#' on the second axis when there is one): the first and last labels are
+#' kept first, then the middle one, then the labels between them.
+#'
 #' @export
 batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list = NULL, mobile.nights = NULL,
                                                 aes.plotopts = NULL, aes.style = "override.value",
-                                                project.name = "new.project", dir.save = getwd(), save.auto = TRUE, ...) {
+                                                project.name = "new.project", dir.save = getwd(), save.auto = TRUE, ...,
+                                                beep.finished = FALSE,
+                                                beep.success = 4,
+                                                beep.failure = 9,
+                                                beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.plot.barline_meancalls.weather"
   PLOT.TYPE <- "barline_meancalls.weather"
   FIG.LIST.REQUIRED <- c("plot", "plot.type", "plot.set")
@@ -398,6 +422,7 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
         ggplot2::theme(plot.caption = ggplot2::element_text(size = 8, hjust = 0))
     }
     g <- g + plotutil_text_theme(function(k) setting(job, k))
+    g <- plotutil_check_overlap(g)   # axis labels that would overlap are left out (guide_axis(check.overlap = TRUE))
     plots[[r]] <- g
     clean <- function(x) gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(as.character(x))))
     parts <- c(if (!blank(project.name)) clean(project.name), PLOT.TYPE, clean(r),
@@ -413,4 +438,5 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
   dd <- do.call(rbind, data.all); rownames(dd) <- NULL
   nn <- do.call(rbind, nights.all); rownames(nn) <- NULL
   invisible(list(plots = plots, data = dd, nights = nn, files = files))
+  })
 }

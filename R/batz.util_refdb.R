@@ -15,6 +15,19 @@
 #' @param dir.repo Character, default \code{getwd()}. The Batz package
 #'   source folder (the one holding \verb{DESCRIPTION}); \verb{R/sysdata.rda}
 #'   is written there.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a list: \code{$file} (the workbook read),
 #'   \code{$tables} (data frame: \code{$name}, \code{$tab}, \code{$rows},
@@ -51,7 +64,12 @@
 #' }
 #' @export
 batz.util_refdb.sync <- function(refdb = "C:/Users/josh.guilbert/OneDrive - Biodiversity Research Institute/Documents/ActiveProjects/MAMM-Batz Package/8reference tables",
-                                 dir.repo = getwd()) {
+                                 dir.repo = getwd(),
+                                 beep.finished = FALSE,
+                                 beep.success = 4,
+                                 beep.failure = 9,
+                                 beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.util_refdb.sync"
   file <- batz.util_refdb.newest(refdb, FN)
   if (!file.exists(file.path(dir.repo, "DESCRIPTION")))
@@ -91,6 +109,7 @@ batz.util_refdb.sync <- function(refdb = "C:/Users/josh.guilbert/OneDrive - Biod
   print(tabs, row.names = FALSE)
   cat(sprintf("Saved: %s (%d tables from %s)\nNext: commit and push, then reinstall Batz.\n", out, nrow(tabs), basename(file)))
   invisible(list(file = file, tables = tabs, sysdata = out))
+  })
 }
 
 

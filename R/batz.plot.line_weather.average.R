@@ -133,6 +133,19 @@
 #' @param aes.style Character, default \code{"override.value"}. Name of the
 #'   \code{aes.plotopts} column read before \code{$default.value} (e.g. the
 #'   project-name column written by \code{\link{batz.generate_plotopts}}).
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @details
 #' \strong{Periods.} A reading belongs to a period when its local time is at
@@ -198,6 +211,12 @@
 #' # noon to noon
 #' batz.plot.line_weather.average(weather, period = "24hr", date.type = "monitoring.night")
 #' }
+#' @section Axis labels:
+#' Axis labels that would overlap are left out
+#' (\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+#' on the second axis when there is one): the first and last labels are
+#' kept first, then the middle one, then the labels between them.
+#'
 #' @export
 batz.plot.line_weather.average <- function(data, suntimes = NULL,
                                            period = c("night", "24hr"),
@@ -213,7 +232,12 @@ batz.plot.line_weather.average <- function(data, suntimes = NULL,
                                            panel.layout = c("combined", "separate"),
                                            panel.order = c("Wind", "Temperature", "Precipitation"),
                                            plot.width = 9, plot.height = NULL,
-                                           aes.plotopts = NULL, aes.style = "override.value") {
+                                           aes.plotopts = NULL, aes.style = "override.value",
+                                           beep.finished = FALSE,
+                                           beep.success = 4,
+                                           beep.failure = 9,
+                                           beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   FN <- "batz.plot.line_weather.average"
   sv <- util_saver(save.auto, FN, plot = TRUE)
   ## settings: function call > aes.plotopts > built-in defaults
@@ -221,7 +245,8 @@ batz.plot.line_weather.average <- function(data, suntimes = NULL,
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, FN)
   po.vals <- weather.daily.plotopts(aes.plotopts, aes.style, given, FN, fm = formals(batz.plot.line_weather.average),
                                     skip = c("data", "suntimes", "date.start", "date.end", "project.name", "dir.save",
-                                             "save.auto", "aes.plotopts", "aes.style"))
+                                             "save.auto", "aes.plotopts", "aes.style",
+                                             "beep.finished", "beep.success", "beep.failure", "beep.mixed"))
   po.text <- if (is.data.frame(aes.plotopts)) aes.plotopts else tryCatch(batz.db("plotopts.batz.plot.line_weather.average"), error = function(e) NULL)
   for (nm in names(po.vals)) assign(nm, po.vals[[nm]])
   temp.given <- !missing(temp.range) || "temp.range" %in% names(po.vals)
@@ -561,6 +586,7 @@ batz.plot.line_weather.average <- function(data, suntimes = NULL,
       height <- if (is.na(plot.height)) 2 * length(intersect(sapply(panel.order, type.of), c(sy, sy2))) + 1 else plot.height
     }
     g <- g + plotutil_text_theme(function(k) plotutil_po_value(po.text, aes.style, k))
+    g <- plotutil_check_overlap(g)   # axis labels that would overlap are left out (guide_axis(check.overlap = TRUE))
     plots[[s]] <- g
     if (!is.null(dir.save)) {
       if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
@@ -575,6 +601,7 @@ batz.plot.line_weather.average <- function(data, suntimes = NULL,
   out.data <- if (length(all.data)) do.call(rbind, all.data) else data.frame(); rownames(out.data) <- NULL
   out.a <- if (length(all.axes)) do.call(rbind, all.axes) else data.frame(); rownames(out.a) <- NULL
   invisible(list(plots = plots, data = out.data, axes = out.a, files = files))
+  })
 }
 
 

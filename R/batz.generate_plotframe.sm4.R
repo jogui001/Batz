@@ -67,6 +67,19 @@
 #'   end of every scheduled recording period before intervals are given 0,
 #'   so a unit whose own sunset/sunrise time differs by a few minutes from
 #'   \code{suntimes} doesn't get 0s at the edges of each night.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return Invisibly, a data frame, one row per ARU and interval that has at
 #'   least one system check, plus every scheduled interval with none (Details,
@@ -196,7 +209,12 @@ batz.generate_plotframe.sm4 <- function(data,
                                         suntimes = NULL,
                                         aru.schedule = "USFWS.compliance",
                                         aru.scheduals_new = NULL,
-                                        schedule.buffer = 5) {
+                                        schedule.buffer = 5,
+                                        beep.finished = FALSE,
+                                        beep.success = 4,
+                                        beep.failure = 9,
+                                        beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.generate_plotframe.sm4")   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.generate_plotframe.sm4"
   REQUIRED <- c("aru.name", "date", "time", "mic0.type", "power.v", "temperature.c", "files", "scrubbed")
@@ -363,6 +381,7 @@ batz.generate_plotframe.sm4 <- function(data,
     sv$out(out, path, function(.f) utils::write.csv(out, .f, row.names = FALSE))
   }
   invisible(out)
+  })
 }
 
 

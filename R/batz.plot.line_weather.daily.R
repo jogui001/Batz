@@ -170,6 +170,19 @@
 #'   project-name column written by \code{\link{batz.generate_plotopts}}).
 #' @param plot.width Numeric, default \code{9}. PNG width (inches). The
 #'   height is 1.9 inches per row of panels plus 1 inch.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @details
 #' \strong{Axes.} The axes are not fitted to the data: they come from
@@ -252,6 +265,12 @@
 #'                         nights.manual = c("2026-06-25", "2026-06-29"),
 #'                         time.start_monitoring = "21:00", time.end_monitoring = "01:00")
 #' }
+#' @section Axis labels:
+#' Axis labels that would overlap are left out
+#' (\code{ggplot2::guide_axis(check.overlap = TRUE)} on the X and Y axes, and
+#' on the second axis when there is one): the first and last labels are
+#' kept first, then the middle one, then the labels between them.
+#'
 #' @export
 batz.plot.line_weather.daily <- function(data, suntimes = NULL, date.start = NULL, date.end = NULL,
                                     stack.y = c("Temperature"), stack.y2 = c("Wind", "Precipitation"),
@@ -266,7 +285,12 @@ batz.plot.line_weather.daily <- function(data, suntimes = NULL, date.start = NUL
                                     precip.cumulative = TRUE, facet.ncol = 2,
                                     project.name = "", dir.save = getwd(), save.auto = TRUE, plot.width = 9,
                                     plot.zero = FALSE, plot.zero_wind = FALSE, plot.zero_precipitation = FALSE,
-                                    aes.plotopts = NULL, aes.style = "override.value") {
+                                    aes.plotopts = NULL, aes.style = "override.value",
+                                    beep.finished = FALSE,
+                                    beep.success = 4,
+                                    beep.failure = 9,
+                                    beep.mixed = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.line_weather.daily", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.plot.line_weather.daily"
   ## settings (2026-11-10): function call > aes.plotopts > built-in defaults
@@ -666,6 +690,7 @@ batz.plot.line_weather.daily <- function(data, suntimes = NULL, date.start = NUL
                        axis.text = ggplot2::element_text(size = 10),
                        axis.title = ggplot2::element_text(size = 10, face = "bold"))
       g <- g + plotutil_text_theme(function(k) plotutil_po_value(po.text, aes.style, k))   # text sizes / faces (plotopts)
+      g <- plotutil_check_overlap(g)   # axis labels that would overlap are left out (guide_axis(check.overlap = TRUE))
       plots[[s]][[ci]] <- g
       if (!is.null(dir.save)) {
         if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
@@ -687,6 +712,7 @@ batz.plot.line_weather.daily <- function(data, suntimes = NULL, date.start = NUL
   out.n <- if (length(all.nights)) do.call(rbind, all.nights) else data.frame(); rownames(out.n) <- NULL
   out.a <- if (length(all.axes)) do.call(rbind, all.axes) else data.frame(); rownames(out.a) <- NULL
   invisible(list(plots = plots, data = out.data, nights = out.n, axes = out.a, files = files))
+  })
 }
 
 
@@ -703,7 +729,8 @@ batz.plot.line_weather.daily <- function(data, suntimes = NULL, date.start = NUL
 #' @keywords internal
 #' @noRd
 weather.daily.plotopts <- function(aes.plotopts, aes.style, given, FN, fm = formals(batz.plot.line_weather.daily),
-                                   skip = c("data", "suntimes", "date.start", "date.end", "project.name", "dir.save", "aes.plotopts", "aes.style")) {
+                                   skip = c("data", "suntimes", "date.start", "date.end", "project.name", "dir.save", "aes.plotopts", "aes.style",
+                                            "beep.finished", "beep.success", "beep.failure", "beep.mixed")) {
   if (is.null(aes.plotopts)) return(list())
   po <- aes.plotopts
   if (is.character(po)) {

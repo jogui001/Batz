@@ -43,6 +43,19 @@
 #'   non-ASCII characters (e.g. degree, micro and trademark signs) are removed from
 #'   every data frame input (\code{data} when it is a data frame, and
 #'   \code{recode.table}), in values and column names, before matching.
+#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   is played when the function finishes: \code{beep.success},
+#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
+#' @param beep.success Sound played when everything was loaded / merged /
+#'   processed with no problems. beepr sound number (1-11) or name, or the
+#'   path to a .wav file. Default \code{4} ("complete").
+#' @param beep.failure Sound played when the function stops with an error
+#'   (for the plot functions, also when no plot is made). Default \code{9}
+#'   ("wilhelm").
+#' @param beep.mixed Sound played when the function finishes but some files,
+#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{NOTE} that something was skipped, dropped, not read, not found,
+#'   not made or missing. Default \code{6} ("ready").
 #'
 #' @return
 #' \itemize{
@@ -118,7 +131,12 @@ batz.datawrangler_rename <- function(data, recode.table,
                                       duplicates.list  = FALSE,
                                       match.first      = TRUE,
                                       headers.rename   = FALSE,
-                                      strip.special    = TRUE) {
+                                      strip.special    = TRUE,
+                                      beep.finished    = FALSE,
+                                      beep.success     = 4,
+                                      beep.failure     = 9,
+                                      beep.mixed       = 6) {
+  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
 
   ## special characters (per Josh, 2026-09-30): strip every data-frame input
   ## up front (vectors pass through unchanged).
@@ -238,4 +256,5 @@ batz.datawrangler_rename <- function(data, recode.table,
     return(out)
   }
   recode.vec(data, recode.table, match.first = match.first)
+  })
 }

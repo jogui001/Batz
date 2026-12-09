@@ -15,7 +15,7 @@
 ## 1. Imports installed? (pak::pak("jogui001/Batz") installs these automatically)
 imports  <- c("ggplot2", "readxl", "xml2", "jsonlite", "scales", "RColorBrewer", "viridisLite",
               "officer", "magick", "openxlsx", "patchwork")
-suggests <- c("scico", "doconv")            # optional: scico palettes, Word -> PDF
+suggests <- c("scico", "doconv", "beepr")   # optional: scico palettes, Word -> PDF, beep.finished sounds
 print(data.frame(package = c(imports, suggests),
                  needed  = rep(c("Imports", "Suggests"), c(length(imports), length(suggests))),
                  installed = vapply(c(imports, suggests), requireNamespace, logical(1), quietly = TRUE)),

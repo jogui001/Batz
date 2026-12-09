@@ -4,7 +4,14 @@
 \alias{batz.datawrangler_rename_arulist}
 \title{Add $aru.label to data from an ARU list}
 \usage{
-batz.datawrangler_rename_arulist(data, aru.list)
+batz.datawrangler_rename_arulist(
+  data,
+  aru.list,
+  beep.finished = FALSE,
+  beep.success = 4,
+  beep.failure = 9,
+  beep.mixed = 6
+)
 }
 \arguments{
 \item{data}{A data frame with \code{$aru.name}, e.g. \code{vetted.merged}
@@ -17,6 +24,23 @@ matched ignoring case and "." / "_" / spaces.}
 \code{$aru.name} and \code{$aru.label}; \code{$date.start} and
 \code{$date.end} are needed only for ARUs listed with more than one
 label. E.g. an \verb{*arulist.csv}.}
+
+\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+is played when the function finishes: \code{beep.success},
+\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
+
+\item{beep.success}{Sound played when everything was loaded / merged /
+processed with no problems. beepr sound number (1-11) or name, or the
+path to a .wav file. Default \code{4} ("complete").}
+
+\item{beep.failure}{Sound played when the function stops with an error
+(for the plot functions, also when no plot is made). Default \code{9}
+("wilhelm").}
+
+\item{beep.mixed}{Sound played when the function finishes but some files,
+rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\code{NOTE} that something was skipped, dropped, not read, not found,
+not made or missing. Default \code{6} ("ready").}
 }
 \value{
 \code{data} with \code{$aru.label} right after \code{$aru.name}.
