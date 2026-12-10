@@ -21,6 +21,17 @@ batz.generate_weatherunderground.arulist(
   weather.type = c("Temperature", "Dew Point", "Humidity", "Wind", "Wind Speed",
     "Wind Gust", "Pressure", "Precip.", "UV", "Solar"),
   weather.patched = FALSE,
+  data.check = TRUE,
+  temp.check = 2,
+  precip.check = 5,
+  wind.check = 2,
+  station.check = 4,
+  distance.check = 5,
+  day.check = 7,
+  interval.check = c("random", "month", "season"),
+  sample.check = c("random", "consecutive"),
+  flag.check = 0.5,
+  skip.stations = TRUE,
   date.start = NULL,
   date.end = NULL,
   dir.save = getwd(),
@@ -113,6 +124,59 @@ counts when it adds data the stations already picked don't have - an hour
 \code{weather.type}s - even if it doesn't record every type. Use it to fill
 gaps from several stations.}
 
+\item{data.check}{Logical, default \code{TRUE}. Step 2 of picking a
+station: after it passes the check that it records the data needed,
+compare its daily values with the stations around it (see
+\strong{data.check} in Details). \code{FALSE}: no comparison.}
+
+\item{temp.check}{Number, default \code{2}. Accepted difference (C)
+between the station's daily average / maximum / minimum temperature and
+the median of the nearby stations' (\code{""} / \code{NULL}: not
+checked). Used when \code{weather.type} includes Temperature.}
+
+\item{precip.check}{Number, default \code{5}. Accepted difference
+(mm/day) in daily precipitation total (\code{""} / \code{NULL}: not
+checked). Used when \code{weather.type} includes Precip.}
+
+\item{wind.check}{Number, default \code{2}. Accepted difference (m/s) in
+daily average / maximum / minimum wind speed (\code{""} / \code{NULL}:
+not checked). Used when \code{weather.type} includes Wind or Wind
+Speed.}
+
+\item{station.check}{Whole number, 3 or more, default \code{4}. Number of
+nearby stations to compare with (the nearest that have daily
+summaries). At least 3 are needed: with fewer the station is not
+checked; with 3 or more but fewer than \code{station.check} it is
+checked against those found. Either way a NOTE says so.}
+
+\item{distance.check}{Number, default \code{5}. Distance (km) from the
+station being checked within which the comparison stations must be;
+\code{""}: no distance limit (the nearest stations Weather Underground
+returns for the point, up to 10).}
+
+\item{day.check}{Whole number, default \code{7}. Number of days of data
+to check in each \code{interval.check} window; \code{""}: every date.}
+
+\item{interval.check}{Character, default \code{"random"}. How the dates
+are cut into windows: \code{"random"} one window, the whole date range;
+\code{"month"} one window every 30 days; \code{"season"} one window
+every 120 days (from the first date).}
+
+\item{sample.check}{Character, default \code{"random"}. Which days in
+each window: \code{"random"} \code{day.check} days at random
+(repeatable: the same days on a re-run); \code{"consecutive"}
+\code{day.check} days in a row from the window's first day. A window
+shorter than \code{day.check} days is checked on all its days.}
+
+\item{flag.check}{Number between 0 and 1, default \code{0.5}. A value is
+flagged when it is outside the accepted difference on more than this
+proportion of the days checked.}
+
+\item{skip.stations}{Logical, default \code{TRUE}. \code{TRUE}: a
+flagged station is skipped and the next nearest station tried (the flag
+is kept in the log). \code{FALSE}: a flagged station is kept and
+flagged for the user (NOTE, log, data.check tab).}
+
 \item{date.start, date.end}{Character \code{"YYYY-MM-DD"} (or Date), default
 \code{NULL}: each ARU's dates come from the ARU list (Details, "Dates").
 When given, each replaces that date of the ARU list for every ARU (one
@@ -163,8 +227,8 @@ not made or missing. Default \code{6} ("ready").}
 \value{
 Invisibly, a list: \code{$weatherstation.list},
 \code{$weatherstation.data}, \code{$arulist}, \code{$settings},
-\code{$log} and \code{$file} (the workbook saved, or \code{NA}). The
-workbook has four tabs: \code{"Weatherdata"}
+\code{$log}, \code{$data.check} and \code{$file} (the workbook saved,
+or \code{NA}). The workbook has the tabs \code{"Weatherdata"}
 (\code{$weatherstation.data}), \code{"settings"} (\code{$settings}: the
 ARU list as used (\code{$arulist}) with the columns \code{$sunregion}
 (TRUE/FALSE; \code{$sunregion_setting} when the ARU list has its own
@@ -174,7 +238,17 @@ ARU list as used (\code{$arulist}) with the columns \code{$sunregion}
 and \code{$date.end_weather} added; lists joined with ";"; the API key is
 never written), \code{"function.setting"} (one row per argument:
 \code{$setting}, \code{$value.entered}, \code{$value.used}; the API key
-is written as \code{"(not written)"}) and \code{"log"} (\code{$log}: one row per ARU-list row -
+is written as \code{"(not written)"}), \code{"data.check"} (with
+\code{data.check = TRUE}: \code{$data.check}, one row per station
+checked and value - \code{$site}, \code{$aru.name},
+\code{$date.start_weather}, \code{$date.end_weather},
+\code{$station.code}, \code{$value.checked} (\code{temperature.c_avg/max/min},
+\code{precipitation.mm_day}, \code{wind.speed.ms_avg/max/min}),
+\code{$tolerance}, \code{$days.checked}, \code{$days.outside},
+\code{$proportion.outside}, \code{$difference.mean} (mean over the days
+of the station's value minus the nearby stations' median), \code{$stations.compared} (code and km),
+\code{$dates.checked} and \code{$result} ("ok", "flagged" or "not
+checked - \if{html}{\out{<reason>}}")) and \code{"log"} (\code{$log}: one row per ARU-list row -
 \code{$aru.name}, \code{$aru.label}, \code{$site} (the \code{$sunregion}
 or \code{$aru.name} the stations were found for), \code{$site.latitude},
 \code{$site.longitude}, \code{$date.start_weather},
@@ -186,7 +260,9 @@ ARU needed data from more than one station because of missing data, else
 "no"), \code{$stations.multiple_detail} (each station after the first
 that filled missing hours: the hours it added per \code{weather.type}),
 \code{$data.reused} (stations whose data was already downloaded for a
-previous ARU, with the number of days reused), \code{$observations},
+previous ARU, with the number of days reused), \code{$data.check} (each
+station checked: "ok", "flagged - \if{html}{\out{<values>}}" or "not checked -
+\if{html}{\out{<reason>}}"), \code{$observations},
 \code{$record.first}, \code{$record.last}, \code{$days.no.data}
 (count), \code{$dates.no.data} (list), and one
 \verb{$hours.with.data_<weather.type>} column per \code{weather.type}:
@@ -285,6 +361,27 @@ ARU list). Each record (station and date-time) is listed once in
 \code{$weatherstation.data}. \code{$log$data.reused} names the stations
 reused for each ARU.
 
+\strong{data.check.} With \code{data.check = TRUE}, a station that
+passes step 1 (it records the \code{weather.type}s needed over the dates)
+is compared with the \code{station.check} nearest other personal weather
+stations within \code{distance.check} km of it, on the days chosen by
+\code{day.check}, \code{interval.check} and \code{sample.check}. Daily
+summaries are used (\code{/v2/pws/history/daily}, metric, one API call
+per station per calendar month). For each day, the station's daily
+temperature average, maximum and minimum, precipitation total and wind
+speed average, maximum and minimum are compared with the median of the
+nearby stations' values that day (the median, so one faulty nearby
+station does not move it; a day counts only when 3 or more nearby
+stations have a value); a day is outside when the difference is more
+than \code{temp.check}, \code{precip.check} or
+\code{wind.check}. A value outside on more than \code{flag.check} of the
+days checked is flagged, and the station with it: a NOTE, the
+\code{data.check} tab and \code{$log$data.check}. With
+\code{skip.stations = TRUE} the flagged station is skipped and the next
+one tried. Not checked (NOTE): airports, and a station with fewer than 3
+other stations (with daily summaries) within \code{distance.check} km.
+Fewer than \code{station.check} but 3 or more: checked, with a NOTE.
+
 \strong{More than one station.} For each ARU, the picked stations are
 taken in order (nearest first); a station after the first that adds an
 hour (station local time) with no value yet for a \code{weather.type}
@@ -300,7 +397,13 @@ check of the station's current data types (see
 \code{weather.type} (with \code{weather.patched = TRUE}: lacks all of them),
 is not reporting, or records less often than \code{sample.interval_min}.
 The rest are downloaded and checked over the ARU's dates: a type counts
-when it has at least one value, and the average minutes between records
+when it has at least one value. When a personal weather station
+reports Precip., Solar, UV, Wind Speed or Wind Gust only as 0 over the
+dates (e.g. no rain gauge, but it still sends 0), its daily summaries for
+the past 12 months are read (12 extra API calls, once per station): if
+the monthly average is 0 in every month, the station has no such sensor
+and that type counts as no data; if any month is above 0, the zeros are
+kept (a dry spell). A NOTE gives the result. The average minutes between records
 over the dates (\code{$sample.interval}) must be at most
 \code{sample.interval_min}. Each skipped station is listed in a NOTE with
 the reason, and a NOTE is printed when fewer than \code{station.max}

@@ -32,18 +32,18 @@ fake <- do.call(rbind, c(
 ## all ARUs, deployment from the data
 r <- batz.generate_aru.mean(fake, project.name = "test", set.name = "All", dir.save = out.dir)
 m <- r$aru.means
-ok(identical(names(m), c("project.name", "set.name", "date.monitoringnight", "species", "species.count", "aru.set",
+ok(identical(names(m), c("project.name", "set.name", "date.monitoringnight", "spp.id", "species.count", "aru.set",
                          "aru.deployed", "aru.active", "aru.detected", "date.time_min", "date.time_max", "species.mean")),
    "columns in the order asked for (+ species.mean)")
 ok(nrow(m) == 5 * 2, "one row per night and species (5 nights x 2 species)")
 ok(grepl("^vet.type: \\$manid.kp used \\(\\$manid.sb blank on every row\\)", r$log$message[2]), "vet.type: all-blank $manid.sb skipped, $manid.kp used")
-x <- m[m$date.monitoringnight == as.Date("2026-06-03") & m$species == "epfu", ]
+x <- m[m$date.monitoringnight == as.Date("2026-06-03") & m$spp.id == "epfu", ]
 ok(x$aru.deployed == "A; B" && x$aru.active == "A" && x$species.count == 2 && x$species.mean == 2,
    "6/3: B deployed but failed - not active, mean over A only (2)")
-x <- m[m$date.monitoringnight == as.Date("2026-06-01") & m$species == "epfu", ]
+x <- m[m$date.monitoringnight == as.Date("2026-06-01") & m$spp.id == "epfu", ]
 ok(x$species.count == 6 && x$species.mean == 3 && x$aru.detected == "A; B", "6/1 epfu: 6 passes / 2 active = 3")
-ok(!any(m$species == ""), "a blank species is not a species")
-x <- m[m$date.monitoringnight == as.Date("2026-06-02") & m$species == "labo", ]
+ok(!any(m$spp.id == ""), "a blank species is not a species")
+x <- m[m$date.monitoringnight == as.Date("2026-06-02") & m$spp.id == "labo", ]
 ok(x$aru.deployed == "A; B" && x$species.count == 1 && x$date.time_min == "2026-06-02 03:00:00",
    "C not deployed before its first record; date-time taken from the file name")
 ok(any(grepl("ARU B: deployed 5 night\\(s\\), recorded nothing on 1: 2026-06-03", r$log$message)), "log: B failed on 6/3")
@@ -54,7 +54,7 @@ ok(file.exists(r$file) && identical(readxl::excel_sheets(r$file), c("aru.means",
 fake2 <- fake; fake2$manid.sb[fake2$aru.label == "A"] <- fake2$manid.kp[fake2$aru.label == "A"]
 r2 <- batz.generate_aru.mean(fake2, save.auto = FALSE)
 ok(grepl("^vet.type: \\$manid.sb used\\.$", r2$log$message[2]), "vet.type: $manid.sb first in the order - used although part blank")
-x <- r2$aru.means[r2$aru.means$date.monitoringnight == as.Date("2026-06-01") & r2$aru.means$species == "epfu", ]
+x <- r2$aru.means[r2$aru.means$date.monitoringnight == as.Date("2026-06-01") & r2$aru.means$spp.id == "epfu", ]
 ok(x$species.count == 2 && x$aru.active == "A; B" && x$species.mean == 1, "6/1 epfu from $manid.sb only: 2 passes / 2 active (B blank in $manid.sb, not taken from $manid.kp)")
 ok(all(with(r$aru.means[!is.na(r$aru.means$species.mean), ],
             abs(species.mean - species.count / vapply(strsplit(aru.active, "; "), function(v) length(unique(v)), 1)) < 1e-12)),
@@ -83,10 +83,10 @@ ok(identical(r2$aru.means, r$aru.means), "data frame read without headers: same 
 al <- data.frame(aru.label = c("A", "B"), date.start = c("6/1/2026", "6/1/2026"), date.end = c("6/4/2026", "6/6/2026"))
 r <- batz.generate_aru.mean(fake, aru.list = al, save.auto = FALSE)
 m <- r$aru.means
-x <- m[m$date.monitoringnight == as.Date("2026-06-05") & m$species == "epfu", ]
+x <- m[m$date.monitoringnight == as.Date("2026-06-05") & m$spp.id == "epfu", ]
 ok(x$aru.deployed == "B; C" && x$aru.active == "B; C" && x$species.count == 4 && x$species.mean == 2,
    "6/5: A not deployed (aru.list ends 6/4) - its 6/5 records not counted; 4 epfu / 2 active")
-x <- m[m$date.monitoringnight == as.Date("2026-06-06") & m$species == "epfu", ]
+x <- m[m$date.monitoringnight == as.Date("2026-06-06") & m$spp.id == "epfu", ]
 ok(x$aru.deployed == "B" && x$aru.active == "" && is.na(x$species.count) && is.na(x$species.mean),
    "6/6: only B deployed and it recorded nothing - count and mean NA")
 ok(any(grepl("ARU A was found active between 2026-06-01 and 2026-06-05 but the aru.list only had it active between 2026-06-01 and 2026-06-04",

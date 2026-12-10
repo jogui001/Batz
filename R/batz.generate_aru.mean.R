@@ -83,7 +83,8 @@
 #' species has a row on every night, with \code{0} when no ARU detected it.
 #'
 #' \strong{Columns} (in this order): \code{$project.name},
-#' \code{$set.name}, \code{$date.monitoringnight}, \code{$species},
+#' \code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
+#' species ID, from the \code{vet.type} column),
 #' \code{$species.count} (passes of the species that night, from the active
 #' ARUs; \code{NA} when no ARU was active), \code{$aru.set} (every ARU in the
 #' set), \code{$aru.deployed} (the set's ARUs deployed that night),
@@ -348,7 +349,7 @@ batz.generate_aru.mean <- function(data,
       sp.rows <- lapply(spp.set, function(s) {
         x <- rn[rn$species == s, , drop = FALSE]
         cnt <- if (length(ak)) nrow(x) else NA_integer_
-        data.frame(project.name = one(project.name), set.name = s.nm, date.monitoringnight = d, species = s,
+        data.frame(project.name = one(project.name), set.name = s.nm, date.monitoringnight = d, spp.id = s,
                    species.count = cnt, aru.set = join(st$arus), aru.deployed = join(nm.of(dk)), aru.active = join(nm.of(ak)),
                    aru.detected = join(nm.of(dk[dk %in% x$key])),
                    date.time_min = if (nrow(x) && any(!is.na(x$dt))) format(min(x$dt, na.rm = TRUE), "%Y-%m-%d %H:%M:%S") else NA_character_,
@@ -366,7 +367,7 @@ batz.generate_aru.mean <- function(data,
     add.log("aru.list", sprintf("ARU(s) %s were not listed on the aru.list but ARU(s) %s were - deployment of the unlisted ARU(s) taken from the data.",
                                 join(not.listed), if (length(listed)) join(listed) else "none"))
   aru.means <- if (length(out)) do.call(rbind, out) else
-    data.frame(project.name = character(0), set.name = character(0), date.monitoringnight = as.Date(character(0)), species = character(0),
+    data.frame(project.name = character(0), set.name = character(0), date.monitoringnight = as.Date(character(0)), spp.id = character(0),
                species.count = integer(0), aru.set = character(0), aru.deployed = character(0), aru.active = character(0),
                aru.detected = character(0), date.time_min = character(0), date.time_max = character(0), species.mean = numeric(0))
   rownames(aru.means) <- NULL

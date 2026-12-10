@@ -139,7 +139,14 @@ top of every panel showing when it rained.
 \details{
 \strong{Settings} are read from the call (\code{...}), then the fig.list
 row (a column of the same name), then \code{aes.plotopts}
-(\code{aes.style} column, then \code{$default.value}):
+(\code{aes.style} column, then \code{$default.value}), then the built-in
+\code{pltop.barline_meancalls.weather} value. A setting with no row in
+\code{aes.plotopts}, or blank in both its columns, uses the built-in value
+(NOTE naming the missing rows); an \code{aes.plotopts} with none of
+\code{n.detectors}, \code{temp.window}, \code{rain.windows} (e.g. another function's pltop tab, or a pooled .xlsx read with
+\code{readxl::read_excel()}, which gives only its first tab) is not used
+(NOTE). A \code{rain.windows} value that cannot be read as
+\code{HH:MM-HH:MM;...} uses the built-in windows (NOTE):
 \describe{
 \item{\code{n.detectors}}{Stationary detectors per sun region, default
 \code{3}; \code{"arulist"} = the number of different

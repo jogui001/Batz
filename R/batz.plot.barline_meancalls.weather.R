@@ -89,7 +89,14 @@
 #' @details
 #' \strong{Settings} are read from the call (\code{...}), then the fig.list
 #' row (a column of the same name), then \code{aes.plotopts}
-#' (\code{aes.style} column, then \code{$default.value}):
+#' (\code{aes.style} column, then \code{$default.value}), then the built-in
+#' \code{pltop.barline_meancalls.weather} value. A setting with no row in
+#' \code{aes.plotopts}, or blank in both its columns, uses the built-in value
+#' (NOTE naming the missing rows); an \code{aes.plotopts} with none of
+#' \code{n.detectors}, \code{temp.window}, \code{rain.windows} (e.g. another function's pltop tab, or a pooled .xlsx read with
+#' \code{readxl::read_excel()}, which gives only its first tab) is not used
+#' (NOTE). A \code{rain.windows} value that cannot be read as
+#' \code{HH:MM-HH:MM;...} uses the built-in windows (NOTE):
 #' \describe{
 #'   \item{\code{n.detectors}}{Stationary detectors per sun region, default
 #'     \code{3}; \code{"arulist"} = the number of different
@@ -205,13 +212,25 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
   if (!requireNamespace("ggplot2", quietly = TRUE)) stop(FN, ' needs the ggplot2 package: install.packages("ggplot2")', call. = FALSE)
   dots <- plotutil_dots(...)
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, FN)
-  po <- if (is.data.frame(aes.plotopts)) aes.plotopts else tryCatch(batz.db(paste0("plotopts.", FN)), error = function(e) NULL)
-  own <- if (is.data.frame(po)) as.character(po$parameter) else character(0)
+  po.builtin <- tryCatch(batz.db(paste0("plotopts.", FN)), error = function(e) NULL)   # built-in pltop.barline_meancalls.weather
+  po <- if (is.data.frame(aes.plotopts)) aes.plotopts else po.builtin
+  if (is.data.frame(aes.plotopts) && is.data.frame(po.builtin)) {     # a setting missing from aes.plotopts: the built-in value
+    has <- if ("parameter" %in% names(po)) plotutil_param_key(po$parameter) else character(0)
+    gone <- as.character(po.builtin$parameter)[!plotutil_param_key(po.builtin$parameter) %in% has]
+    if (!any(plotutil_param_key(c("n.detectors", "temp.window", "rain.windows")) %in% has)) {   # not this function's table
+      cat(sprintf("NOTE: %s - aes.plotopts has none of this function's own settings (n.detectors, temp.window, rain.windows): is it another function's pltop tab, or a pooled .xlsx read with read_excel() (only its first tab)? - the built-in settings are used.\n", FN))
+      po <- po.builtin
+    } else if (length(gone))
+      cat(sprintf("NOTE: %s - aes.plotopts has no row for %s - the built-in value(s) used.\n", FN, paste(gone, collapse = ", ")))
+  }
+  own <- unique(c(if (is.data.frame(po)) as.character(po$parameter), if (is.data.frame(po.builtin)) as.character(po.builtin$parameter)))
   blank <- function(x) is.null(x) || length(x) == 0 || all(is.na(x)) || all(!nzchar(trimws(as.character(x)))) || identical(toupper(trimws(as.character(x[1]))), "NA")
   setting <- function(job, k) {                                   # call > fig.list > plotopts
     if (!is.null(dots[[k]])) return(paste(as.character(dots[[k]]), collapse = ";"))
     if (!is.null(job) && k %in% names(job) && !blank(job[[k]])) return(as.character(job[[k]][1]))
-    v <- plotutil_po_value(po, aes.style, k); if (is.null(v)) NA_character_ else v
+    v <- plotutil_po_value(po, aes.style, k)
+    if ((is.null(v) || blank(v)) && !identical(po, po.builtin)) v <- plotutil_po_value(po.builtin, aes.style, k)   # then the built-in value
+    if (is.null(v)) NA_character_ else v
   }
   splt <- function(v) { x <- trimws(unlist(strsplit(as.character(v), ";", fixed = TRUE))); x[nzchar(x)] }
   key <- function(x) gsub("[^a-z0-9]", "", tolower(x))
@@ -336,9 +355,18 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
     if (!nrow(ws)) cat(sprintf("NOTE: %s - sun region %s: no weather rows whose %s.\n", FN, r,
                                if (by.aru) "$aru.name lists one of its ARUs" else "$site lists it"))
     tw <- vapply(splt(setting(job, "temp.window")), clock, numeric(1)); if (length(tw) != 2 || anyNA(tw)) tw <- c(20, 24)
-    rw <- lapply(splt(setting(job, "rain.windows")), function(x) vapply(strsplit(x, "-", fixed = TRUE)[[1]], clock, numeric(1)))
+    rws <- splt(setting(job, "rain.windows"))
+    rw <- lapply(rws, function(x) vapply(strsplit(x, "-", fixed = TRUE)[[1]], clock, numeric(1)))
+    if (!length(rw) || any(vapply(rw, function(w) length(w) != 2 || anyNA(w), logical(1)))) {
+      rws.def <- splt(plotutil_po_value(po.builtin, aes.style, "rain.windows"))
+      if (!length(rws.def)) rws.def <- c("12:00-18:00", "18:00-24:00", "00:00-08:00")
+      cat(sprintf("NOTE: %s - rain.windows '%s' could not be read (use HH:MM-HH:MM;HH:MM-HH:MM;...) - %s used.\n",
+                  FN, paste(rws, collapse = ";"), paste(rws.def, collapse = ";")))
+      rws <- rws.def
+      rw <- lapply(rws, function(x) vapply(strsplit(x, "-", fixed = TRUE)[[1]], clock, numeric(1)))
+    }
     rmin <- num(setting(job, "rain.min.mm")); if (is.na(rmin)) rmin <- 1
-    rlab <- vapply(splt(setting(job, "rain.windows")), function(x) x, "");
+    rlab <- rws
     nt <- do.call(rbind, lapply(nights, function(n) {
       tv <- ws$temp[ws$date == n & ws$hour >= tw[1] & ws$hour < tw[2]]
       tots <- vapply(rw, function(w) {

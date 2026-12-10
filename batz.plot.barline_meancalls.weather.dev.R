@@ -63,6 +63,21 @@ ok(names(r3$plots) == "R1" && max(r3$nights$date) == as.Date("2026-07-10"), "no 
 e <- try(batz.plot.barline_meancalls.weather(bats[, -1], weather, arulist, dir.save = NULL), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("missing headers: data \\$spp.id", e), "missing header: error")
 
+## aes.plotopts missing settings: the built-in values (was: Error in if (w[1] < 12) ... missing value)
+po <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
+other <- Batz:::batz.db("plotopts.batz.plot.bar_activity.community")          # another function's tab
+out4 <- capture.output(r4 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+                                                                 aes.plotopts = other))
+ok(any(grepl("none of this function's own settings", out4)) && identical(r4$nights$rain, r$nights$rain),
+   "aes.plotopts = another function's tab: NOTE, built-in settings used")
+out5 <- capture.output(r5 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+                                                                 aes.plotopts = po[po$parameter != "rain.windows", ]))
+ok(any(grepl("no row for rain.windows", out5)) && identical(r5$nights$rain, r$nights$rain), "rain.windows row missing: NOTE, built-in windows")
+po6 <- po; po6$default.value[po6$parameter == "rain.windows"] <- "evening"
+out6 <- capture.output(r6 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+                                                                 aes.plotopts = po6))
+ok(any(grepl("rain.windows 'evening' could not be read", out6)) && identical(r6$nights$rain, r$nights$rain), "rain.windows unreadable: NOTE, built-in windows")
+
 ## ---- 2. NA-Bat ---------------------------------------------------------------------------
 # bats <- read.csv("plfr.NA.bat.csv")
 # bats$aru.name <- sub("^5157-", "5175-", bats$aru.name)                 # typo in that file

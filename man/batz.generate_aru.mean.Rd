@@ -125,7 +125,8 @@ not a species, but those records still show the ARU was active). Every
 species has a row on every night, with \code{0} when no ARU detected it.
 
 \strong{Columns} (in this order): \code{$project.name},
-\code{$set.name}, \code{$date.monitoringnight}, \code{$species},
+\code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
+species ID, from the \code{vet.type} column),
 \code{$species.count} (passes of the species that night, from the active
 ARUs; \code{NA} when no ARU was active), \code{$aru.set} (every ARU in the
 set), \code{$aru.deployed} (the set's ARUs deployed that night),
