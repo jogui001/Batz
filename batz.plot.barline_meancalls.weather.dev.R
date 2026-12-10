@@ -108,4 +108,24 @@ e <- try(batz.plot.barline_meancalls.weather(d.w, w.w[c("date.time", "temperatur
                                              save.auto = FALSE), silent = TRUE)
 stopifnot(grepl("weather \\$aru.name \\(or \\$site\\)", e))
 
+## same size, panel order and settings as batz.plot.bar_activity.site
+po.b <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
+po.s <- Batz:::batz.db("plotopts.batz.plot.bar_activity.site")
+ok(all(po.s$parameter %in% po.b$parameter), "pltop.barline_meancalls.weather has every bar_activity.site setting")
+sh <- intersect(po.s$parameter, po.b$parameter); sh <- setdiff(sh, "yaxe.title")
+ok(identical(po.s$default.value[match(sh, po.s$parameter)], po.b$default.value[match(sh, po.b$parameter)]), "... with the same defaults (yaxe.title its own)")
+if (requireNamespace("png", quietly = TRUE)) {
+  d <- dim(png::readPNG(r$files[1]))
+  w <- (as.numeric(po.s$default.value[po.s$parameter == "plot.width"]) + as.numeric(po.s$default.value[po.s$parameter == "ggsave.width.pad"])) * 300
+  h <- (as.numeric(po.s$default.value[po.s$parameter == "plot.height"]) + as.numeric(po.s$default.value[po.s$parameter == "ggsave.height.pad"])) * 300
+  ok(abs(d[2] - w) <= 2 && d[1] >= h - 2, sprintf("PNG %d x %d px = bar_activity.site's plot.width/height + pads at 300 dpi", d[2], d[1]))
+}
+pv <- levels(factor(r$plots[[1]]$data$facet.panel.value))
+fl.p <- fl[1, ]; fl.p$plot.dimensions <- "1 page"
+r7 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl.p, mobile.nights = mn, project.name = "acme", dir.save = dir.out)
+if (requireNamespace("png", quietly = TRUE)) { d <- dim(png::readPNG(r7$files[1])); ok(d[2] == 1800 && d[1] >= 2250, "$plot.dimensions = \"1 page\": 6 x 7.5 in (taller only when the legend needs more rows, as in bar_activity.site)") }
+out8 <- capture.output(r8 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+                                                                 bar.mean.fill = "red"))
+ok(any(grepl("bar.mean.fill replaced by legend.groupval.colors", out8)), "old bar.mean.fill: WARNING, read as legend.groupval.colors")
+
 cat("\nALL TESTS PASSED\n")

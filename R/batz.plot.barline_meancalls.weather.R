@@ -38,9 +38,16 @@
 #'   \code{$date.start}, \code{$date.end}: the window (blank: from
 #'   \code{arulist}). \code{$break.start}, \code{$break.end}: nights one
 #'   detector was out (the mean is divided by one fewer; not shaded).
-#'   Other \code{\link{batz.plot.bar_activity.site}} columns (e.g.
-#'   \code{$facet.set}, \code{$y.custom}, \code{$date.interval}) are passed
-#'   on.
+#'   Every other column is read as in
+#'   \code{\link{batz.plot.bar_activity.site}} (e.g. \code{$facet.set},
+#'   \code{$facet.label}, \code{$40khzmyo}, \code{$date.format},
+#'   \code{$xaxe.interval}, \code{$y.scale}, \code{$y.custom},
+#'   \code{$plot.dimensions}). Blank layout columns take the
+#'   bar_activity.site fig.list template's values: \code{$facet.header}
+#'   "sppid", \code{$facet.plot} TRUE, \code{$facet.set} "AllDet;NE",
+#'   \code{$facet.label_format} "common_name", \code{$facet.label}
+#'   "AllDet=All bats", \code{$all.detections} TRUE, \code{$myso} FALSE,
+#'   \code{$40khzmyo} TRUE.
 #' @param mobile.nights Optional data frame, default \code{NULL}:
 #'   \code{$sunregion} and \code{$date} (m/d/Y, Y-m-d, Excel serial, several
 #'   separated by ";"). Gives the sun region of a mobile detector whose name
@@ -70,8 +77,10 @@
 #'   \code{$parameter} rows (e.g. \code{n.detectors = 3},
 #'   \code{temp.range = c(5, 30)}), or as settings of
 #'   \code{\link{batz.plot.bar_activity.site}} (e.g.
-#'   \code{facet.set = "AllDet;NE"}, \code{legend.position = "bottom"}),
-#'   which are passed on. A vector is joined with ";".
+#'   \code{legend.position = "bottom"}, \code{facpan.numcol = 2}), which
+#'   are passed on. A vector is joined with ";". The old names
+#'   \code{bar.mean.fill} / \code{bar.mobile.fill} are read as
+#'   \code{legend.groupval.colors} (WARNING).
 #' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
@@ -120,23 +129,25 @@
 #'     \code{"last"}.}
 #'   \item{\code{rain.caption}}{TRUE (default): a note under the plot
 #'     explains the strip colours.}
-#'   \item{\code{bar.mean.fill}, \code{bar.mobile.fill}}{Bar colours, default
-#'     \code{"red"} and \code{"#1f78b4"}.}
 #'   \item{\code{temp.line.color}, \code{temp.max.linetype},
 #'     \code{temp.min.linetype}}{Default \code{"grey20"}, \code{"solid"},
 #'     \code{"dashed"}.}
-#'   \item{\code{yaxe.title}, \code{yaxe.title.right}, \code{xaxe.title}}{Axis
-#'     titles; \code{yaxe.title.right} blank = "Temperature <temp.window>
-#'     (degrees C)".}
-#'   \item{\code{plot.width}, \code{plot.height}}{PNG size (inches), default
-#'     9 x 7.}
-#'   \item{Bar plot settings}{\code{facet.set}, \code{facet.label},
-#'     \code{40khzmyo}, \code{yaxe.trans}, \code{y.scale}, \code{y.custom},
-#'     \code{ymax}, \code{date.format}, \code{legend.40khzmyo}: passed to
-#'     \code{\link{batz.plot.bar_activity.site}}. Defaults: the nine
-#'     New England species facets with "All detections" first, log axis
-#'     with labels 0, 5, 20, 70, 300, 1,000 (top 1,000), dates "\%b \%d" every
-#'     7 days, 40kHzMyo key first.}
+#'   \item{\code{yaxe.title.right}}{Right (temperature) axis title; blank =
+#'     "Temperature <temp.window> (degrees C)".}
+#'   \item{Every \code{\link{batz.plot.bar_activity.site}} setting}{The
+#'     \code{pltop.barline_meancalls.weather} table holds all of
+#'     batz.plot.bar_activity.site's settings, with the same names and
+#'     defaults (panel layout, text sizes, X and Y axes, bar colours,
+#'     legend, plot size and save settings), so the plot has the same
+#'     size, panel order and look. Only \code{yaxe.title} has its own
+#'     default: "Mean number of observations per ARU". The bar colours
+#'     are \code{legend.groupval.colors}: the first for the mean bars, the
+#'     second for the mobile detector's bars. The PNG is saved at
+#'     \code{$plot.dimensions} (fig.list) when given, else
+#'     \code{plot.width} + \code{ggsave.width.pad} by \code{plot.height} +
+#'     \code{ggsave.height.pad}, as batz.plot.bar_activity.site saves.
+#'     Panel names too long for the panels go on two lines, and the rain
+#'     note is wrapped to the plot width.}
 #' }
 #'
 #' \strong{Mean per ARU.} For each night in the window and each species, the
@@ -223,7 +234,28 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
     } else if (length(gone))
       cat(sprintf("NOTE: %s - aes.plotopts has no row for %s - the built-in value(s) used.\n", FN, paste(gone, collapse = ", ")))
   }
-  own <- unique(c(if (is.data.frame(po)) as.character(po$parameter), if (is.data.frame(po.builtin)) as.character(po.builtin$parameter)))
+  ## the bar settings are batz.plot.bar_activity.site's own (same names and defaults); only the rest are this function's
+  po.site <- tryCatch(batz.db("plotopts.batz.plot.bar_activity.site"), error = function(e) NULL)
+  own <- setdiff(as.character(po.builtin$parameter), as.character(po.site$parameter))   # weather / mean settings
+  old.fill <- intersect(c("bar.mean.fill", "bar.mobile.fill"), names(dots))           # replaced by legend.groupval.colors
+  if (length(old.fill)) {
+    if (is.null(dots$legend.groupval.colors))
+      dots$legend.groupval.colors <- paste(c(if (!is.null(dots$bar.mean.fill)) dots$bar.mean.fill else "gray70",
+                                             if (!is.null(dots$bar.mobile.fill)) dots$bar.mobile.fill else "#1f78b4"), collapse = ";")
+    cat(sprintf("WARNING: %s - %s replaced by legend.groupval.colors (\"<mean bars>;<mobile bars>\") - used as legend.groupval.colors = \"%s\".\n",
+                FN, paste(old.fill, collapse = " / "), dots$legend.groupval.colors))
+    dots[old.fill] <- NULL
+  }
+  ## the table handed to batz.plot.bar_activity.site: aes.plotopts, plus the built-in rows it lacks
+  po.bar <- po
+  if (is.data.frame(po.bar) && is.data.frame(po.builtin) && !identical(po.bar, po.builtin)) {
+    add <- po.builtin[!plotutil_param_key(po.builtin$parameter) %in% plotutil_param_key(po.bar$parameter), , drop = FALSE]
+    if (nrow(add)) {
+      for (h in setdiff(names(po.bar), names(add))) add[[h]] <- NA
+      for (h in setdiff(names(add), names(po.bar))) po.bar[[h]] <- NA
+      po.bar <- rbind(po.bar, add[names(po.bar)])
+    }
+  }
   blank <- function(x) is.null(x) || length(x) == 0 || all(is.na(x)) || all(!nzchar(trimws(as.character(x)))) || identical(toupper(trimws(as.character(x[1]))), "NA")
   setting <- function(job, k) {                                   # call > fig.list > plotopts
     if (!is.null(dots[[k]])) return(paste(as.character(dots[[k]]), collapse = ";"))
@@ -395,26 +427,25 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
   cat(sprintf("NOTE: %s - temperature axis %s to %s C (all plots).\n", FN, t.sc[1], t.sc[2]))
 
   ## ---- draw ------------------------------------------------------------------------------
-  pass <- setdiff(names(dots), own)                               # other settings go to batz.plot.bar_activity.site
+  pass <- setdiff(names(dots), own)                               # the bar settings go to batz.plot.bar_activity.site
   plots <- list(); files <- character(0)
   for (r in names(out)) {
     o <- out[[r]]; job <- o$job
     g1 <- function(k) setting(job, k)
-    fl1 <- data.frame(plot = TRUE, plot.type = "bar_activity.site",
-                      plot.name = if (!blank(job$plot.name)) as.character(job$plot.name) else paste(r, "mean calls per ARU and weather"),
-                      plot.set = paste(c(r, if (o$mob) paste0(r, "-MOB")), collapse = ";"), plot.group = "group",
-                      date.start = format(o$ds, "%m/%d/%Y"), date.end = format(o$de, "%m/%d/%Y"),
-                      date.interval = if (!blank(job$date.interval)) as.character(job$date.interval) else
-                        paste(format(seq(o$ds, o$de, by = "7 days"), "%m/%d/%Y"), collapse = ";"),
-                      pool = FALSE, facet.header = "sppid", facet.plot = TRUE, facet.set = g1("facet.set"),
-                      facet.label_format = "common_name", facet.label = g1("facet.label"), all.detections = TRUE, myso = FALSE,
-                      `40khzmyo` = g1("40khzmyo"), date.format = g1("date.format"), xaxe.interval = "7",
-                      y.scale = g1("y.scale"), yaxe.trans = g1("yaxe.trans"), loglabels = FALSE, y.custom = g1("y.custom"),
-                      ymax = g1("ymax"), legend = TRUE, check.names = FALSE, stringsAsFactors = FALSE)
-    args <- c(list(data = o$d2, fig.list = fl1, project.name = "", dir.save = NULL, save.auto = TRUE,
-                   legend.groupval.colors = paste(g1("bar.mean.fill"), g1("bar.mobile.fill"), sep = ";"),
-                   legend.40khzmyo = g1("legend.40khzmyo"), xaxe.title = g1("xaxe.title"), yaxe.title = g1("yaxe.title")),
-              dots[pass])
+    ## the fig.list row for batz.plot.bar_activity.site: this row's own columns (same meaning there), with
+    ## the sun region's mean (and mobile) groups; blank layout columns take the fig.list template's values
+    fl1 <- as.data.frame(lapply(job, function(x) as.character(x)[1]), check.names = FALSE, stringsAsFactors = FALSE)
+    fl1 <- fl1[setdiff(names(fl1), c(own, "plot", "plot.type", "plot.set", "plot.group", "pool", "date.start", "date.end"))]
+    fl1 <- cbind(data.frame(plot = TRUE, plot.type = "bar_activity.site",
+                            plot.set = paste(c(r, if (o$mob) paste0(r, "-MOB")), collapse = ";"), plot.group = "group", pool = FALSE,
+                            date.start = format(o$ds, "%m/%d/%Y"), date.end = format(o$de, "%m/%d/%Y"),
+                            check.names = FALSE, stringsAsFactors = FALSE), fl1)
+    lay <- c(plot.name = paste(r, "mean calls per ARU and weather"), facet.header = "sppid", facet.plot = "TRUE",
+             facet.set = "AllDet;NE", facet.label_format = "common_name", facet.label = "AllDet=All bats",
+             all.detections = "TRUE", myso = "FALSE", `40khzmyo` = "TRUE", date.format = NA, xaxe.interval = NA)
+    for (h in names(lay)) if (!h %in% names(fl1) || blank(fl1[[h]])) fl1[[h]] <- lay[[h]]
+    args <- c(list(data = o$d2, fig.list = fl1, aes.plotopts = po.bar, aes.style = aes.style,
+                   project.name = "", dir.save = NULL, save.auto = TRUE), dots[pass])
     res <- utils::capture.output(rb <- do.call(batz.plot.bar_activity.site, args))
     if (!length(rb$ggplots)) { cat(sprintf("NOTE: %s - sun region %s: no bar plot made.\n", FN, r)); next }
     p <- rb$plots[[1]]; g <- rb$ggplots[[1]]
@@ -442,11 +473,21 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
     g <- suppressMessages(g + ggplot2::scale_y_continuous(limits = c(0, top * 1.12), breaks = p$break.pos, labels = p$break.labels,
                                                           name = paste0("\n", g1("yaxe.title")),
                                                           sec.axis = ggplot2::sec_axis(~ t.sc[1] + . / top * diff(t.sc), name = ttl, breaks = brk)))
+    dims <- p$dims                                                # saved size, as batz.plot.bar_activity.site: $plot.dimensions,
+    wdt <- if (!is.null(dims)) dims[1] else num(g1("plot.width")) + num(g1("ggsave.width.pad"))      # else plot size + pad
+    hgt <- if (!is.null(dims)) dims[2] else num(g1("plot.height")) + num(g1("ggsave.height.pad"))
+    un <- if (!is.null(dims)) "in" else g1("ggsave.units"); dpi <- num(g1("ggsave.dpi")); if (is.na(dpi)) dpi <- 300
+    w.in <- if (identical(un, "cm")) wdt / 2.54 else if (identical(un, "mm")) wdt / 25.4 else wdt
+    ## panel names too long for the (narrower, two-axis) panels go on two lines instead of being cut off
+    ncol <- num(g1("facpan.numcol")); if (is.na(ncol) || ncol < 1) ncol <- 3
+    if (!is.null(g$facet$params)) g$facet$params$labeller <- ggplot2::label_wrap_gen(width = max(12, floor((w.in - 1.6) / ncol * 14.5)))
     if (!isFALSE(as.logical(g1("rain.caption")))) {
       rl <- splt(g1("rain.windows"))
-      g <- g + ggplot2::labs(caption = sprintf("Top strip, rain > %s mm: %s = none; %s (rain in several windows: the %s)",
-                                               g1("rain.min.mm"), nonec,
-                                               paste(sprintf("%s = %s", rc[seq_along(rl)], rl), collapse = "; "), tolower(g1("rain.multiple")))) +
+      cap <- sprintf("Top strip, rain > %s mm: %s = none; %s (rain in several windows: the %s)",
+                     g1("rain.min.mm"), nonec,
+                     paste(sprintf("%s = %s", rc[seq_along(rl)], rl), collapse = "; "), tolower(g1("rain.multiple")))
+      cap <- paste(strwrap(cap, width = max(40, floor((w.in - 0.8) * 17))), collapse = "\n")   # fits the plot width
+      g <- g + ggplot2::labs(caption = cap) +
         ggplot2::theme(plot.caption = ggplot2::element_text(size = 8, hjust = 0))
     }
     g <- g + plotutil_text_theme(function(k) setting(job, k))
@@ -458,8 +499,7 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
     if (!is.null(dir.save)) {
       if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
       f <- file.path(dir.save, paste0(paste(parts, collapse = "_"), ".png"))
-      wdt <- num(g1("plot.width")); hgt <- num(g1("plot.height")); if (is.na(wdt)) wdt <- 9; if (is.na(hgt)) hgt <- 7
-      f <- sv$out(g, f, function(.f) plotutil_ggsave(.f, g, width = wdt, height = hgt, units = "in", dpi = 300))
+      f <- sv$out(g, f, function(.f) plotutil_ggsave(.f, g, width = wdt, height = hgt, units = un, dpi = dpi))
       if (sv$save) files <- c(files, f)
     }
   }

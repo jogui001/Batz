@@ -57,9 +57,16 @@ title (blank: "\if{html}{\out{<sun region>}} mean calls per ARU and weather").
 \code{$date.start}, \code{$date.end}: the window (blank: from
 \code{arulist}). \code{$break.start}, \code{$break.end}: nights one
 detector was out (the mean is divided by one fewer; not shaded).
-Other \code{\link{batz.plot.bar_activity.site}} columns (e.g.
-\code{$facet.set}, \code{$y.custom}, \code{$date.interval}) are passed
-on.}
+Every other column is read as in
+\code{\link{batz.plot.bar_activity.site}} (e.g. \code{$facet.set},
+\code{$facet.label}, \code{$40khzmyo}, \code{$date.format},
+\code{$xaxe.interval}, \code{$y.scale}, \code{$y.custom},
+\code{$plot.dimensions}). Blank layout columns take the
+bar_activity.site fig.list template's values: \code{$facet.header}
+"sppid", \code{$facet.plot} TRUE, \code{$facet.set} "AllDet;NE",
+\code{$facet.label_format} "common_name", \code{$facet.label}
+"AllDet=All bats", \code{$all.detections} TRUE, \code{$myso} FALSE,
+\code{$40khzmyo} TRUE.}
 
 \item{mobile.nights}{Optional data frame, default \code{NULL}:
 \code{$sunregion} and \code{$date} (m/d/Y, Y-m-d, Excel serial, several
@@ -96,8 +103,10 @@ stamp); \code{"generate"} alone creates every plot.}
 \code{$parameter} rows (e.g. \code{n.detectors = 3},
 \code{temp.range = c(5, 30)}), or as settings of
 \code{\link{batz.plot.bar_activity.site}} (e.g.
-\code{facet.set = "AllDet;NE"}, \code{legend.position = "bottom"}),
-which are passed on. A vector is joined with ";".}
+\code{legend.position = "bottom"}, \code{facpan.numcol = 2}), which
+are passed on. A vector is joined with ";". The old names
+\code{bar.mean.fill} / \code{bar.mobile.fill} are read as
+\code{legend.groupval.colors} (WARNING).}
 
 \item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
@@ -170,23 +179,25 @@ its total is more than this.}
 \code{"last"}.}
 \item{\code{rain.caption}}{TRUE (default): a note under the plot
 explains the strip colours.}
-\item{\code{bar.mean.fill}, \code{bar.mobile.fill}}{Bar colours, default
-\code{"red"} and \code{"#1f78b4"}.}
 \item{\code{temp.line.color}, \code{temp.max.linetype},
 \code{temp.min.linetype}}{Default \code{"grey20"}, \code{"solid"},
 \code{"dashed"}.}
-\item{\code{yaxe.title}, \code{yaxe.title.right}, \code{xaxe.title}}{Axis
-titles; \code{yaxe.title.right} blank = "Temperature <temp.window>
-(degrees C)".}
-\item{\code{plot.width}, \code{plot.height}}{PNG size (inches), default
-9 x 7.}
-\item{Bar plot settings}{\code{facet.set}, \code{facet.label},
-\code{40khzmyo}, \code{yaxe.trans}, \code{y.scale}, \code{y.custom},
-\code{ymax}, \code{date.format}, \code{legend.40khzmyo}: passed to
-\code{\link{batz.plot.bar_activity.site}}. Defaults: the nine
-New England species facets with "All detections" first, log axis
-with labels 0, 5, 20, 70, 300, 1,000 (top 1,000), dates "\\%b \\%d" every
-7 days, 40kHzMyo key first.}
+\item{\code{yaxe.title.right}}{Right (temperature) axis title; blank =
+"Temperature <temp.window> (degrees C)".}
+\item{Every \code{\link{batz.plot.bar_activity.site}} setting}{The
+\code{pltop.barline_meancalls.weather} table holds all of
+batz.plot.bar_activity.site's settings, with the same names and
+defaults (panel layout, text sizes, X and Y axes, bar colours,
+legend, plot size and save settings), so the plot has the same
+size, panel order and look. Only \code{yaxe.title} has its own
+default: "Mean number of observations per ARU". The bar colours
+are \code{legend.groupval.colors}: the first for the mean bars, the
+second for the mobile detector's bars. The PNG is saved at
+\code{$plot.dimensions} (fig.list) when given, else
+\code{plot.width} + \code{ggsave.width.pad} by \code{plot.height} +
+\code{ggsave.height.pad}, as batz.plot.bar_activity.site saves.
+Panel names too long for the panels go on two lines, and the rain
+note is wrapped to the plot width.}
 }
 
 \strong{Mean per ARU.} For each night in the window and each species, the
