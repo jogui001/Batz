@@ -60,7 +60,9 @@ blank (\code{""}) gives the default.}
 \item{\code{""} (default)}{all ARUs in \code{data}, as one set named
 \code{set.name};}
 \item{a character vector}{those ARUs (one value may hold several
-separated by \code{";"}), as one set named \code{set.name};}
+separated by \code{";"}), as one set named \code{set.name};
+\code{"all"} or \code{"All ARUs"} (any case) = every ARU in
+\code{data} (set name: \code{set.name}, else that text);}
 \item{a data frame}{(or the path of a .csv / .xlsx file) one set per
 column: the first row is the set's name and the rows below are its
 ARUs. For a data frame read with headers (e.g.
@@ -68,7 +70,10 @@ ARUs. For a data frame read with headers (e.g.
 \code{set.name} is not used.}
 }
 ARUs are matched to the \code{aru.id} values ignoring case and spaces at
-the ends.}
+the ends. A data-frame column whose ARUs are \code{"all"} / \code{"All
+ARUs"} also means every ARU. When none of a single set's ARUs is in
+\code{data}, or no set gives any rows, the function stops (no empty
+workbook is saved).}
 
 \item{set.name}{(optional, default = \code{""}) Character, default \code{""}. Name of the set when
 \code{aru.set} is blank or a vector (e.g. \code{"Mine Entrance"}).}

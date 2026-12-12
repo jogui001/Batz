@@ -73,8 +73,8 @@ ok(all(r$aru.means$aru.set == "A; C; Z") && all(r$aru.means$set.name == "AC"), "
 ok(any(grepl("ARU\\(s\\) not found in \\$aru.label of data: Z", r$log$message)), "log: Z not in the data")
 
 ## aru.set given with $aru.name values: hint to use aru.id = "aru.name"
-r <- batz.generate_aru.mean(fake, aru.set = "SA;SB", save.auto = FALSE)
-ok(any(grepl("use aru.id = \"aru.name\"", r$log$message)), "names from another column: hint in the log")
+e <- try(batz.generate_aru.mean(fake, aru.set = "SA;SB", save.auto = FALSE), silent = TRUE)
+ok(inherits(e, "try-error") && grepl("use aru.id = \"aru.name\"", e), "names from another column: stops, with the hint")
 r <- batz.generate_aru.mean(fake, aru.id = "aru.name", aru.set = "SA;SB", save.auto = FALSE)
 ok(all(r$aru.means$aru.set == "SA; SB"), "aru.id = \"aru.name\" used")
 
@@ -85,6 +85,14 @@ ok(identical(unique(r$aru.means$set.name), c("North", "South")), "data frame aru
 sets2 <- data.frame(V1 = c("North", "A", "B"), V2 = c("South", "C", ""))       # read without headers
 r2 <- batz.generate_aru.mean(fake, aru.set = sets2, save.auto = FALSE)
 ok(identical(r2$aru.means, r$aru.means), "data frame read without headers: same sets")
+
+## aru.set = "All ARUs" / "all": every ARU; nothing of the set in data: stops (no empty workbook)
+r3 <- batz.generate_aru.mean(fake, aru.set = "All ARUs", save.auto = FALSE)
+r4 <- batz.generate_aru.mean(fake, aru.set = "", set.name = "All ARUs", save.auto = FALSE)
+ok(identical(r3$aru.means[-2], r4$aru.means[-2]) && all(r3$aru.means$set.name == "All ARUs"), "aru.set = \"All ARUs\": every ARU, set named All ARUs")
+ok(all(batz.generate_aru.mean(fake, aru.set = "all", set.name = "Everything", save.auto = FALSE)$aru.means$set.name == "Everything"), "aru.set = \"all\" with set.name: named set.name")
+e <- try(batz.generate_aru.mean(fake, aru.set = "Times Square", save.auto = FALSE), silent = TRUE)
+ok(inherits(e, "try-error") && grepl("none of the ARUs in aru.set \\(Times Square\\)", e), "no ARU of the set in data: stops with a clear error")
 
 ## aru.list: A listed to 6/4 (its 6/5 records are outside), B listed to 6/6 (failed 6/3, no data 6/6), C not listed
 al <- data.frame(aru.label = c("A", "B"), date.start = c("6/1/2026", "6/1/2026"), date.end = c("6/4/2026", "6/6/2026"))

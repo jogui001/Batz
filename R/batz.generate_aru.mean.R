@@ -43,7 +43,9 @@
 #'     \item{\code{""} (default)}{all ARUs in \code{data}, as one set named
 #'       \code{set.name};}
 #'     \item{a character vector}{those ARUs (one value may hold several
-#'       separated by \code{";"}), as one set named \code{set.name};}
+#'       separated by \code{";"}), as one set named \code{set.name};
+#'       \code{"all"} or \code{"All ARUs"} (any case) = every ARU in
+#'       \code{data} (set name: \code{set.name}, else that text);}
 #'     \item{a data frame}{(or the path of a .csv / .xlsx file) one set per
 #'       column: the first row is the set's name and the rows below are its
 #'       ARUs. For a data frame read with headers (e.g.
@@ -51,7 +53,10 @@
 #'       \code{set.name} is not used.}
 #'   }
 #'   ARUs are matched to the \code{aru.id} values ignoring case and spaces at
-#'   the ends.
+#'   the ends. A data-frame column whose ARUs are \code{"all"} / \code{"All
+#'   ARUs"} also means every ARU. When none of a single set's ARUs is in
+#'   \code{data}, or no set gives any rows, the function stops (no empty
+#'   workbook is saved).
 #' @param set.name (optional, default = \code{""}) Character, default \code{""}. Name of the set when
 #'   \code{aru.set} is blank or a vector (e.g. \code{"Mine Entrance"}).
 #' @param vet.type (optional, default = \code{c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp")}) Column that holds the species. Default
@@ -277,6 +282,8 @@ batz.generate_aru.mean <- function(data,
   ## ---- sets -------------------------------------------------------------------
   aru.set <- read.any(aru.set, "aru.set")
   sets <- list()
+  all.arus <- unname(aru.names[order(names(aru.names))])
+  is.all <- function(v) length(v) > 0 && all(grepl("^all( *(arus?|detectors?|sites?))?$", tolower(trimws(v))))   # "all", "All ARUs", ...
   if (is.data.frame(aru.set)) {
     if (!blank(set.name)) add.log("setting", sprintf("set.name '%s' not used - aru.set is a data frame, its first row names each set.", one(set.name)))
     nm <- names(aru.set)
@@ -287,13 +294,18 @@ batz.generate_aru.mean <- function(data,
       v <- unique(v[nzchar(v)])
       if (!nzchar(s.nm)) s.nm <- sprintf("set%d", j)
       if (!length(v)) { add.log("set", sprintf("set '%s' has no ARUs - skipped.", s.nm), set = s.nm); next }
+      if (is.all(v)) { add.log("setting", sprintf("set '%s': \"%s\" = every ARU in data.", s.nm, v[1]), set = s.nm); v <- all.arus }
       sets[[length(sets) + 1]] <- list(name = s.nm, arus = v)
     }
   } else if (blank(aru.set)) {
     sets[[1]] <- list(name = one(set.name), arus = unname(aru.names[order(names(aru.names))]))
   } else {
     v <- txt(unlist(strsplit(as.character(aru.set), ";", fixed = TRUE)))
-    sets[[1]] <- list(name = one(set.name), arus = unique(v[nzchar(v)]))
+    v <- unique(v[nzchar(v)])
+    if (is.all(v)) {                                               # aru.set = "all" / "All ARUs": every ARU
+      add.log("setting", sprintf("aru.set \"%s\" = every ARU in data.", v[1]))
+      sets[[1]] <- list(name = if (blank(set.name)) v[1] else one(set.name), arus = all.arus)
+    } else sets[[1]] <- list(name = one(set.name), arus = v)
   }
   if (!length(sets)) stop(FN, ": aru.set has no ARUs.", call. = FALSE)
 
@@ -310,6 +322,10 @@ batz.generate_aru.mean <- function(data,
         if (!is.na(cc) && any(key(miss) %in% key(data[[cc]]))) { hint <- sprintf(" - they match $%s: use aru.id = \"%s\"?", h, h); break }
       }
       add.log("set", sprintf("set '%s': ARU(s) not found in $%s of data: %s%s", s.nm, id.name, join(miss), hint), set = s.nm)
+      if (length(miss) == length(st$arus) && length(sets) == 1)   # nothing of the set in data: stop, no empty workbook
+        stop(FN, ": none of the ARUs in aru.set (", join(miss), ") is in $", id.name, " of data", hint,
+             ". Use aru.set = \"\" (or \"all\") for every ARU, or the names in $", id.name, " (e.g. ",
+             join(utils::head(all.arus, 3)), ").", call. = FALSE)
     }
     ## deployed nights of each ARU
     dep <- list()
@@ -380,6 +396,7 @@ batz.generate_aru.mean <- function(data,
   if (length(not.listed))
     add.log("aru.list", sprintf("ARU(s) %s were not listed on the aru.list but ARU(s) %s were - deployment of the unlisted ARU(s) taken from the data.",
                                 join(not.listed), if (length(listed)) join(listed) else "none"))
+  if (!length(out)) stop(FN, ": no set gave any rows - see the log:\n", paste(log$message, collapse = "\n"), call. = FALSE)   # no empty workbook
   aru.means <- if (length(out)) do.call(rbind, out) else
     data.frame(project.name = character(0), set.name = character(0), date.monitoringnight = as.Date(character(0)), spp.id = character(0),
                species.count = integer(0), aru.set = character(0), aru.deployed = character(0), aru.active = character(0),
