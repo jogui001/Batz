@@ -8,24 +8,24 @@
 #' columns are the same as in \code{\link{batz.merge_sm4.logfiles}} and
 #' \code{\link{batz.merge_sm5.logfiles}}.
 #'
-#' @param dir.load Character. Directory to search for files matching
+#' @param dir.load (optional, default = \code{getwd()}) Character. Directory to search for files matching
 #'   \code{load.pattern}. Default \code{getwd()}.
 #'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 #'   every folder must exist, and a file found more than once is read once.
-#' @param dir.sub Logical, default \code{FALSE}. If \code{TRUE}, also search
+#' @param dir.sub (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also search
 #'   subdirectories of \code{dir.load}.
-#' @param load.pattern Character vector of wildcard (glob) patterns, converted
+#' @param load.pattern (optional, default = \code{c("*_A_Summary*.txt", "*_B_Summary*.txt")}) Character vector of wildcard (glob) patterns, converted
 #'   to a regular expression with \code{utils::glob2rx()} and matched
 #'   case-insensitively. Default
 #'   \code{c("*_A_Summary*.txt", "*_B_Summary*.txt")}.
-#' @param duplicates.remove Logical, default \code{TRUE}. Drop exact
+#' @param duplicates.remove (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Drop exact
 #'   duplicate rows from each merged data frame.
-#' @param log.file Logical, default \code{FALSE}. If \code{TRUE}, also
+#' @param log.file (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also
 #'   return (and assign) \code{log.file_sm}: one row per file examined, with
 #'   the same columns as \code{log.file_sm4} (see
 #'   \code{\link{batz.merge_sm4.logfiles}}). \code{$version} is
 #'   \code{"SM4"}, \code{"SM5.1.5"}, \code{"SM5.1.6"} or \code{"unknown"}.
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE},
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 #'   accented letters and common symbols are simplified (\code{é} -> \code{e},
 #'   \code{×} -> \code{X}, curly quotes -> straight quotes) and other
 #'   non-ASCII characters (e.g. \code{°}, \code{µ}, \code{™}) are removed,
@@ -34,16 +34,16 @@
 #'   The log columns \code{$strip.special}, \code{$accented.letters.header},
 #'   \code{$removed.symbols.header}, \code{$accented.letters.data} and
 #'   \code{$removed.symbols.data} report what was changed.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").

@@ -5,11 +5,24 @@
 #' merges them into one Excel file with standardized (Batz) headers - one tab
 #' per form type (\code{quad}, \code{habitat}, \code{service}).
 #'
-#' @param dir.load Character, default \code{getwd()}. Folder searched for the
+#' @param form.list (optional, default = \code{NA}) \code{NA} (default), the path to a workbook laid out like
+#'   \code{Survey123_aruforms all headers.xlsx}, a data frame, or a named list
+#'   of data frames. New form versions / tabs / choices to add to the internal
+#'   Survey123 forms database for this run (see
+#'   Details, "Adding forms").
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. The projects placed
+#'   into the output files: one or more project names (a vector, or one text
+#'   with names separated by ";"), matched to \code{$project.name} ignoring
+#'   case and spaces. Records of other projects are left out. Blank = every
+#'   project in the files (including \code{"unknown.check"}). A name not in
+#'   the files stops the run, listing the projects found.
+#' @param dir.load (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder searched for the
 #'   Survey123 exports (Excel workbooks or CSV files).
 #'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 #'   every folder must exist, and a file found more than once is read once.
-#' @param load.pattern Character vector of file-name patterns (wildcards
+#' @param dir.sub (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Also search sub-folders of
+#'   \code{dir.load}.
+#' @param load.pattern (optional, default = \code{c("*aruHabitat*.xlsx", "*aruRetrieval*.xlsx", "*aruDeployment*.xlsx", "*aruMaintenance*.xlsx", "*aruHabitat*.csv", "*aruRetrieval*.csv", "*aruDeployment*.csv", "*aruMaintenance*.csv")}) Character vector of file-name patterns (wildcards
 #'   \code{*} and \code{?}), default \code{c("*aruHabitat*.xlsx",
 #'   "*aruRetrieval*.xlsx", "*aruDeployment*.xlsx", "*aruMaintenance*.xlsx",
 #'   "*aruHabitat*.csv", "*aruRetrieval*.csv", "*aruDeployment*.csv",
@@ -17,16 +30,7 @@
 #'   them (case ignored) and ends in \code{.xlsx}, \code{.xls} or
 #'   \code{.csv}. Excel lock files (\code{~$...}) are skipped. Each sheet of
 #'   a workbook, and each CSV file, is one table.
-#' @param dir.sub Logical, default \code{TRUE}. Also search sub-folders of
-#'   \code{dir.load}.
-#' @param form.list \code{NA} (default), the path to a workbook laid out like
-#'   \code{Survey123_aruforms all headers.xlsx}, a data frame, or a named list
-#'   of data frames. New form versions / tabs / choices to add to the internal
-#'   Survey123 forms database for this run (see
-#'   Details, "Adding forms").
-#' @param dir.save Character, default \code{getwd()}. Folder the merged
-#'   workbooks are written to (created if needed).
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 #'   \code{"print"}: nothing is saved; each
 #'   output (plot or table) is printed instead. \code{"generate <number>"}
@@ -35,51 +39,9 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param save.name Character, default \code{NULL}: each workbook is named
-#'   \verb{<project.name>_aru.site.metadata_<YYYYMMDDHHMMSS>.xlsx}, and the
-#'   all-projects workbook \verb{Multipleprojects_aru.site.metadata_<YYYYMMDDHHMMSS>.xlsx}
-#'   (\verb{<YYYYMMDDHHMMSS>} = time of the run). A name given here replaces
-#'   the \verb{aru.site.metadata_<YYYYMMDDHHMMSS>} part:
-#'   \verb{<project.name>_<save.name>.xlsx} and
-#'   \verb{Multipleprojects_<save.name>.xlsx} (a name without an
-#'   \code{.xlsx} ending gets \code{.xlsx} in place of its extension).
-#' @param project.name Character, default \code{""}. The projects placed
-#'   into the output files: one or more project names (a vector, or one text
-#'   with names separated by ";"), matched to \code{$project.name} ignoring
-#'   case and spaces. Records of other projects are left out. Blank = every
-#'   project in the files (including \code{"unknown.check"}). A name not in
-#'   the files stops the run, listing the projects found.
-#' @param project.merged \code{FALSE} (default), \code{TRUE} or
-#'   \code{"BOTH"}. \code{FALSE}: one workbook for each project.
-#'   \code{TRUE}: one workbook with all the projects.
-#'   \code{"BOTH"}: one workbook for each project and one with all the
-#'   projects. In file names, a project's name is spelled as in the data,
-#'   with spaces as "-" and characters Windows does not allow removed.
-#' @param header.combo Character, default \code{c("project.name", "aru.name")}.
-#'   Headers whose unique combinations define a site: used for the
-#'   deployment date (Details) and passed to
-#'   \code{\link{batz.datawrangler_consolidate.globalID}}.
-#' @param header.uniqueid Character, default \code{c("globalid")}. Passed to
-#'   \code{batz.datawrangler_consolidate.globalID()}: the unique-ID header.
-#' @param header.dates Character, default \code{c("date.habitat.assessment",
-#'   "date.deployment", "date")}. Passed to
-#'   \code{batz.datawrangler_consolidate.globalID()}: date headers used to find
-#'   each site's earliest record (also for the deployment date, Details).
-#' @param generate.arulist Logical, default \code{FALSE}. \code{TRUE} also
-#'   writes an ARU list (\verb{*.arulist.xlsx}; tabs \code{arulist} and
-#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})) of the sites kept (Details,
-#'   "ARU list"), following \code{project.merged}:
-#'   \verb{<project.name>_<YYYYMMDDHHMMSS>.arulist.xlsx} for each project and
-#'   \verb{Multipleprojects_<YYYYMMDDHHMMSS>.arulist.xlsx} for all of them
-#'   (with \code{save.name}: \verb{<project.name>_<save.name>.arulist.xlsx}).
-#' @param sunregion \code{"discrete"} (default) or \code{"pooled"}. The ARU
-#'   list's sun regions. \code{"discrete"}: \code{$sunregion},
-#'   \code{$sunregion.longitude} and \code{$sunregion.latitude} are the
-#'   site's \code{$aru.name}, \code{$longitude} and \code{$latitude}.
-#'   \code{"pooled"}: \code{$sunregion} is the project name, and its
-#'   coordinates are the central point (mean longitude and latitude) of all
-#'   the project's sites.
-#' @param date.buffer \code{"1 month"} (default), \code{"none"},
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the merged
+#'   workbooks are written to (created if needed).
+#' @param date.buffer (optional, default = \code{"1 month"}) \code{"1 month"} (default), \code{"none"},
 #'   \code{"<N> month"} (e.g. \code{"2 month"}; \code{"month"} = \code{"1
 #'   month"}) or \code{"year"}. Sets \code{$sunregion_date.start} and
 #'   \code{$sunregion_date.end} of the ARU list. \code{"none"}: the site's
@@ -90,18 +52,56 @@
 #'   \code{"year"}: January 1 of the year of the project's earliest
 #'   \code{$date.start} and December 31 of the year of its latest
 #'   \code{$date.end}.
-#' @param time.zone Character, default \code{"America/New_York"}. The ARU
+#' @param generate.arulist (optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} also
+#'   writes an ARU list (\verb{*.arulist.xlsx}; tabs \code{arulist} and
+#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})) of the sites kept (Details,
+#'   "ARU list"), following \code{project.merged}:
+#'   \verb{<project.name>_<YYYYMMDDHHMMSS>.arulist.xlsx} for each project and
+#'   \verb{Multipleprojects_<YYYYMMDDHHMMSS>.arulist.xlsx} for all of them
+#'   (with \code{save.name}: \verb{<project.name>_<save.name>.arulist.xlsx}).
+#' @param header.combo (optional, default = \code{c("project.name", "aru.name")}) Character, default \code{c("project.name", "aru.name")}.
+#'   Headers whose unique combinations define a site: used for the
+#'   deployment date (Details) and passed to
+#'   \code{\link{batz.datawrangler_consolidate.globalID}}.
+#' @param header.dates (optional, default = \code{c("date.habitat.assessment", "date.deployment", "date")}) Character, default \code{c("date.habitat.assessment",
+#'   "date.deployment", "date")}. Passed to
+#'   \code{batz.datawrangler_consolidate.globalID()}: date headers used to find
+#'   each site's earliest record (also for the deployment date, Details).
+#' @param header.uniqueid (optional, default = \code{c("globalid")}) Character, default \code{c("globalid")}. Passed to
+#'   \code{batz.datawrangler_consolidate.globalID()}: the unique-ID header.
+#' @param project.merged (optional, default = \code{FALSE}) \code{FALSE} (default), \code{TRUE} or
+#'   \code{"BOTH"}. \code{FALSE}: one workbook for each project.
+#'   \code{TRUE}: one workbook with all the projects.
+#'   \code{"BOTH"}: one workbook for each project and one with all the
+#'   projects. In file names, a project's name is spelled as in the data,
+#'   with spaces as "-" and characters Windows does not allow removed.
+#' @param save.name (optional, default = \code{NULL}) Character, default \code{NULL}: each workbook is named
+#'   \verb{<project.name>_aru.site.metadata_<YYYYMMDDHHMMSS>.xlsx}, and the
+#'   all-projects workbook \verb{Multipleprojects_aru.site.metadata_<YYYYMMDDHHMMSS>.xlsx}
+#'   (\verb{<YYYYMMDDHHMMSS>} = time of the run). A name given here replaces
+#'   the \verb{aru.site.metadata_<YYYYMMDDHHMMSS>} part:
+#'   \verb{<project.name>_<save.name>.xlsx} and
+#'   \verb{Multipleprojects_<save.name>.xlsx} (a name without an
+#'   \code{.xlsx} ending gets \code{.xlsx} in place of its extension).
+#' @param sunregion (optional, default = \code{"discrete"}) \code{"discrete"} (default) or \code{"pooled"}. The ARU
+#'   list's sun regions. \code{"discrete"}: \code{$sunregion},
+#'   \code{$sunregion.longitude} and \code{$sunregion.latitude} are the
+#'   site's \code{$aru.name}, \code{$longitude} and \code{$latitude}.
+#'   \code{"pooled"}: \code{$sunregion} is the project name, and its
+#'   coordinates are the central point (mean longitude and latitude) of all
+#'   the project's sites.
+#' @param time.zone (optional, default = \code{"America/New_York"}) Character, default \code{"America/New_York"}. The ARU
 #'   list's \code{$time.zone} for every site.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -378,7 +378,10 @@
 #' }
 #'
 #' @export
-batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
+batz.merge_sitevisit.acoustics <- function(form.list = NA,
+                                           project.name = util_session.default("project.name", ""),
+                                           dir.load = getwd(),
+                                           dir.sub = TRUE,
                                            load.pattern = c("*aruHabitat*.xlsx",
                                                             "*aruRetrieval*.xlsx",
                                                             "*aruDeployment*.xlsx",
@@ -387,18 +390,16 @@ batz.merge_sitevisit.acoustics <- function(dir.load = getwd(),
                                                             "*aruRetrieval*.csv",
                                                             "*aruDeployment*.csv",
                                                             "*aruMaintenance*.csv"),
-                                           dir.sub = TRUE,
-                                           form.list = NA,
-                                           dir.save = getwd(), save.auto = TRUE,
-                                           save.name = NULL,
-                                           project.name = "",
-                                           project.merged = FALSE,
-                                           header.combo = c("project.name", "aru.name"),
-                                           header.uniqueid = c("globalid"),
-                                           header.dates = c("date.habitat.assessment", "date.deployment", "date"),
-                                           generate.arulist = FALSE,
-                                           sunregion = "discrete",
+                                           save.auto = TRUE,
+                                           dir.save = getwd(),
                                            date.buffer = "1 month",
+                                           generate.arulist = FALSE,
+                                           header.combo = c("project.name", "aru.name"),
+                                           header.dates = c("date.habitat.assessment", "date.deployment", "date"),
+                                           header.uniqueid = c("globalid"),
+                                           project.merged = FALSE,
+                                           save.name = NULL,
+                                           sunregion = "discrete",
                                            time.zone = "America/New_York",
                                            beep.finished = FALSE,
                                            beep.success = 4,

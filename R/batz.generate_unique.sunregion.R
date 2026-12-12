@@ -36,13 +36,14 @@
 #' \code{dir.save}, with the tabs \code{unique.sunregion} and
 #' a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). \code{dir.save = NULL} writes no file.
 #'
-#' @param data The ARU list: a data frame (e.g. a loaded
+#' @param data (required) The ARU list: a data frame (e.g. a loaded
 #'   \verb{*arulist.csv}) or the path of an \verb{*arulist.csv} or
 #'   \verb{*arulist.xlsx} file (Excel: its first tab that is not
 #'   \code{function.setting} or \code{log}).
-#' @param dir.save Directory for the output Excel file. Default \code{getwd()}.
-#'   \code{NULL}: no file is written.
-#' @param save.auto Default \code{TRUE}: the file is saved in \code{dir.save}.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
+#'   name (see Details).
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the file is saved in \code{dir.save}.
 #'   \code{FALSE}: no file is saved. \code{"BOTH"}: saved and printed.
 #'   \code{"print"}: nothing is saved; the table is printed instead.
 #'   \code{"generate <number>"} (e.g. \code{"generate 1"}): nothing is
@@ -50,18 +51,18 @@
 #'   named after the file it would have been saved as, without the extension
 #'   and the time stamp (e.g. \code{acme_unique.sunregion});
 #'   \code{"generate"} alone does the same.
-#' @param project.name Character, default \code{""}. First part of the file
-#'   name (see Details).
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param dir.save (optional, default = \code{getwd()}) Directory for the output Excel file. Default \code{getwd()}.
+#'   \code{NULL}: no file is written.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -84,13 +85,16 @@
 #'
 #' @export
 batz.generate_unique.sunregion <- function(data,
-                                           dir.save = getwd(), save.auto = TRUE,
-                                           project.name = "",
+                                           project.name = util_session.default("project.name", ""),
+                                           save.auto = TRUE,
+                                           dir.save = getwd(),
                                            beep.finished = FALSE,
                                            beep.success = 4,
                                            beep.failure = 9,
                                            beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_unique.sunregion")
   FN <- "batz.generate_unique.sunregion"
   sv <- util_saver(save.auto, FN)
 

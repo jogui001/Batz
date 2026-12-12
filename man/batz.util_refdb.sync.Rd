@@ -15,28 +15,28 @@ batz.util_refdb.sync(
 )
 }
 \arguments{
-\item{refdb}{Character. The workbook, or the folder that holds it
+\item{refdb}{(optional, default = \code{"C:/Users/josh.guilbert/OneDrive - Biodiversity Research Institute/Documents/ActiveProjects/MAMM-Batz Package/8reference tables"}) Character. The workbook, or the folder that holds it
 (default: the "8reference tables" folder used for Batz). For a folder,
 the newest \verb{Batz_reference_db_*.xlsx} is used (latest date, then
 highest version number); Excel lock files (\verb{~$...}) are skipped.}
 
-\item{dir.repo}{Character, default \code{getwd()}. The Batz package
+\item{dir.repo}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. The Batz package
 source folder (the one holding \verb{DESCRIPTION}); \verb{R/sysdata.rda}
 is written there.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

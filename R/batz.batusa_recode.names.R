@@ -6,10 +6,11 @@
 #' chosen format (\code{batname.format.out}): a name, a code, or a
 #' reference field such as federal listing status or phonic group.
 #'
-#' @param data A vector, or a data frame, of bat identifiers. For a data
+#' @param data (required) A vector, or a data frame, of bat identifiers. For a data
 #'   frame every column is recoded and a data frame of the same size (all
 #'   columns character, same names) is returned.
-#' @param batname.format.out Character, default \code{"common_name"}. Output
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param batname.format.out (optional, default = \code{"common_name"}) Character, default \code{"common_name"}. Output
 #'   format: any column of the bat reference table - \code{"scientific_name"},
 #'   \code{"common_name"}, \code{"label_name"} (e.g. \code{"Big brown
 #'   (EPFU)"}), \code{"label2_name"} (e.g. \code{"Big brown bat (EPFU)"}),
@@ -30,32 +31,32 @@
 #'   \code{"label2"} (= \code{label2_name}), \code{"label3"} (= \code{label3_name}).
 #'   Any other value stops with an error
 #'   listing the accepted values.
-#' @param grammar.dash Logical, default \code{TRUE}. Output only:
+#' @param grammar.dash (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Output only:
 #'   \code{TRUE} returns values as written in the reference table
 #'   (\code{"Silver-haired bat"}); \code{FALSE} replaces every hyphen in a
 #'   matched value with a space (\code{"Silver haired bat"}). Hyphens are
 #'   always ignored when matching. In species pairs (e.g.
 #'   \code{"Little brown bat; Indiana bat"}) a \code{","} is matched the same
 #'   as \code{";"}, so older pair names still match.
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE} and
+#' @param regions (optional, default = \code{c("ALL", "NABAT")}) Character vector, default \code{c("ALL", "NABAT")}. Only
+#'   reference records whose \code{$region} matches one of these are used
+#'   (records marked \code{All} are always used). A \code{$region} cell may
+#'   list several regions separated by \code{;} or \code{,}.
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE} and
 #'   \code{data} is a data frame, accented letters and common symbols are
 #'   simplified (\code{é} to \code{e}, \code{×} to \code{X}) and other
 #'   non-ASCII characters (e.g. \code{°}, \code{µ}) are removed from its
 #'   names and text values before matching. A plain vector is not changed.
-#' @param regions Character vector, default \code{c("ALL", "NABAT")}. Only
-#'   reference records whose \code{$region} matches one of these are used
-#'   (records marked \code{All} are always used). A \code{$region} cell may
-#'   list several regions separated by \code{;} or \code{,}.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -151,13 +152,18 @@
 #' }
 #'
 #' @export
-batz.batusa_recode.names <- function(data, batname.format.out = "common_name", grammar.dash = TRUE,
-                                     strip.special = TRUE, regions = c("ALL", "NABAT"),
+batz.batusa_recode.names <- function(data,
+                                     batname.format.out = "common_name",
+                                     grammar.dash = TRUE,
+                                     regions = c("ALL", "NABAT"),
+                                     strip.special = TRUE,
                                      beep.finished = FALSE,
                                      beep.success = 4,
                                      beep.failure = 9,
                                      beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.batusa_recode.names")
 
   ## special characters (per Josh, 2026-09-30): strip non-ASCII characters
   ## from `data` when it is a data frame (this function's local copy only;

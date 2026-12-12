@@ -6,40 +6,40 @@
 \usage{
 batz.plot.line_weather.daily(
   data,
-  suntimes = NULL,
-  date.start = NULL,
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  suntimes = util_session.default("suntimes", NULL),
+  project.name = util_session.default("project.name", ""),
+  save.auto = TRUE,
+  dir.save = getwd(),
+  aes.style = "override.value",
   date.end = NULL,
-  stack.y = c("Temperature"),
-  stack.y2 = c("Wind", "Precipitation"),
-  wind.ms = 4,
-  temperature = 10,
-  wind.type = c("speed", "gust"),
-  wind.ms_buffer = 10,
-  temperature.c_buffer = 10,
+  date.start = NULL,
+  facet.ncol = 2,
   nights.auto = TRUE,
   nights.manual = "",
   panels = 8,
-  scale.auto = TRUE,
-  time.start_monitoring = "-30 Sunset",
-  time.end_monitoring = "5 hours",
-  time.start_xaxis = "18:00",
-  time.end_xaxis = "08:00",
-  time.interval = 120,
-  temp.range = c(0, 25),
-  wind.range = c(0, 10),
-  wind.absent = c("hide", "show"),
-  precipitation.absent = c("hide", "show"),
-  precip.cumulative = TRUE,
-  facet.ncol = 2,
-  project.name = "",
-  dir.save = getwd(),
-  save.auto = TRUE,
   plot.width = 9,
   plot.zero = FALSE,
-  plot.zero_wind = FALSE,
   plot.zero_precipitation = FALSE,
-  aes.plotopts = NULL,
-  aes.style = "override.value",
+  plot.zero_wind = FALSE,
+  precip.cumulative = TRUE,
+  precipitation.absent = c("hide", "show"),
+  scale.auto = TRUE,
+  stack.y = c("Temperature"),
+  stack.y2 = c("Wind", "Precipitation"),
+  temp.range = c(0, 25),
+  temperature = 10,
+  temperature.c_buffer = 10,
+  time.end_monitoring = "5 hours",
+  time.end_xaxis = "08:00",
+  time.interval = 120,
+  time.start_monitoring = "-30 Sunset",
+  time.start_xaxis = "18:00",
+  wind.absent = c("hide", "show"),
+  wind.ms = 4,
+  wind.ms_buffer = 10,
+  wind.range = c(0, 10),
+  wind.type = c("speed", "gust"),
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -47,7 +47,7 @@ batz.plot.line_weather.daily(
 )
 }
 \arguments{
-\item{data}{Data frame of weather records, normally
+\item{data}{(required) Data frame of weather records, normally
 \code{$weatherstation.data} from
 \code{\link{batz.generate_weatherunderground.arulist}} (or the same table saved
 as a CSV). Required columns: \code{$date.time} (local time),
@@ -62,156 +62,9 @@ order). Stations are told
 apart by \code{$station.code} (or \code{$station.name}, or the
 coordinates); \code{$site} and \code{$station.code} are used in the file
 name when present. Headers are matched ignoring case and "." / "_" /
-space differences.}
+space differences. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{suntimes}{Data frame of sun times, normally from
-\code{\link{batz.generate_suntimes.arulist}}. Needed when a monitoring
-time refers to sunset or sunrise. Columns: a site column
-(\code{$aru.name} or \code{$aru}), \code{$date}, latitude
-(\code{$latitude} or \code{$lat}), longitude (\code{$longitude} or
-\code{$long}), local sunset (\code{$sunset} or \code{$suns}) and local
-sunrise (\code{$sunrise.monitoringnight} or \code{$sunr.mon}, otherwise
-the next day's \code{$sunrise} or \code{$sunr}), as
-\code{"YYYY-MM-DD HH:MM:SS"}. \code{$time.zone} (or \code{$time_zone})
-sets the time zone \code{$date.time} is read in. Default \code{NULL}.}
-
-\item{date.start, date.end}{Date (or text such as \code{"2026-06-25"},
-\code{"6/25/2026"}) of the first and last night. Default \code{NULL} (or
-blank): the earliest / latest calendar date of \code{$date.time}.}
-
-\item{stack.y}{Character, default \code{c("Temperature")}. Data drawn on
-the primary (left) Y axis: any of \code{"Temperature"}, \code{"Wind"},
-\code{"Precipitation"} (case ignored; \code{"temp"} and \code{"precip"}
-also work).}
-
-\item{stack.y2}{Character, default \code{c("Wind", "Precipitation")}. Data
-drawn on the secondary (right) Y axis. Each type can be on one axis
-only; a type left out of both is not drawn.}
-
-\item{wind.ms}{Numeric, default \code{4}. Wind cut-off (m/s). Blank
-(\code{""}) means no wind cut-off: no wind line is drawn and wind is not
-used to choose nights.}
-
-\item{temperature}{Numeric, default \code{10}. Temperature cut-off
-(degrees C). Blank (\code{""}) means no temperature cut-off, as for
-\code{wind.ms}. With both blank, \code{nights.auto = TRUE} keeps every
-night.}
-
-\item{wind.type}{\code{"speed"} (default) or \code{"gust"}. Which wind
-reading is used for the wind line, the \code{wind.ms} cut-off, the
-wind buffer and \code{$wind.max}: \code{"speed"} uses the wind speed
-column, \code{"gust"} uses the wind gust column. The wind axis title
-says which one is drawn.}
-
-\item{wind.ms_buffer}{Numeric, default \code{10}. Minutes in the
-monitoring window that wind may be at or above \code{wind.ms} before the
-night no longer counts. Blank = 0.}
-
-\item{temperature.c_buffer}{Numeric, default \code{10}. Minutes in the
-monitoring window that temperature may be at or below
-\code{temperature} before the night no longer counts. Blank = 0.}
-
-\item{nights.auto}{\code{TRUE} (default), \code{FALSE} or \code{"AND"}.
-\code{TRUE}: only nights where, between \code{time.start_monitoring}
-and \code{time.end_monitoring}, temperature is above \code{temperature}
-and wind below \code{wind.ms}, apart from at most
-\code{temperature.c_buffer} / \code{wind.ms_buffer} minutes.
-\code{FALSE}: the nights in \code{nights.manual} (all nights when it is
-blank). \code{"AND"}: nights that pass the \code{TRUE} test and are in
-\code{nights.manual}.}
-
-\item{nights.manual}{Dates of nights to plot, e.g.
-\code{c("2026-06-25", "2026-06-27")} or one text value such as
-\code{"c(2026-06-25, 2026-06-27)"} or \code{"2026-06-25; 2026-06-27"}.
-Default \code{""} (all nights). Used when \code{nights.auto} is
-\code{FALSE} or \code{"AND"}.}
-
-\item{panels}{Numeric, default \code{8}. Nights (panels) on each PNG; more
-nights make more PNGs.}
-
-\item{scale.auto}{Logical, default \code{TRUE}. TRUE lines the two axes
-up so \code{temperature} and \code{wind.ms} are at the same height (see
-Details). FALSE uses \code{temp.range} and \code{wind.range} exactly as
-given.}
-
-\item{time.start_monitoring}{Character, default \code{"-30 Sunset"}. Start
-of the monitoring window (first dashed line): a clock time
-(\code{"21:00"}, \code{"21:00:00"}), or minutes before (\code{-}) or
-after (\code{+}) \code{Sunset} or \code{Sunrise} (\code{"-30 Sunset"},
-\code{"+15 sunrise"}, \code{"Sunset"}).}
-
-\item{time.end_monitoring}{Character, default \code{"5 hours"}. End of the
-monitoring window (second dashed line): a length of time after the start
-(\code{"5 hours"}, \code{"five hours"}, \code{"90 minutes"}), a clock
-time (\code{"01:00"}), or a time relative to \code{Sunset} /
-\code{Sunrise} as above.}
-
-\item{time.start_xaxis, time.end_xaxis}{Character, defaults \code{"18:00"}
-and \code{"08:00"}. First and last time on the X axis; the part of each
-night shown.}
-
-\item{time.interval}{Numeric, default \code{120}. Minutes between X axis
-labels.}
-
-\item{temp.range}{Numeric, default \code{c(0, 25)}. Temperature axis
-limits.}
-
-\item{wind.range}{Numeric, default \code{c(0, 10)}. Wind axis limits. Its
-maximum is also the maximum drawn precipitation.}
-
-\item{wind.absent}{\code{"hide"} (default, from \code{plot.zero}) or \code{"show"}. \code{"show"}
-draws readings with zero wind (the wind line runs along 0);
-\code{"hide"} leaves them out, so the wind line is broken where there is
-no wind (a lone reading between breaks is drawn as a dot).}
-
-\item{precipitation.absent}{\code{"hide"} (default, from \code{plot.zero}) or \code{"show"}.
-\code{"hide"} draws no bar for zero precipitation; \code{"show"} draws
-zero precipitation as a blue line along 0. When both zero wind and zero
-precipitation are shown, zero wind is drawn just above the
-zero-precipitation line so both can be seen.}
-
-\item{precip.cumulative}{Logical, default \code{TRUE}. Not used when
-\code{data} has \code{$precipitation.mm_interval} (or
-\code{$precipitation.in_interval}), which is drawn as is. TRUE when
-precipitation is a running total for the day (as Weather Underground
-station history is): each reading becomes the amount since the reading
-before it (the first reading of a day keeps its value). FALSE uses the
-values as they are.}
-
-\item{facet.ncol}{Numeric, default \code{2}. Panels per row.}
-
-\item{project.name}{Character, default \code{""}. When not blank, every
-saved file name starts with it.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the PNGs are
-saved in (created if missing). \code{NULL} saves nothing.
-A legend at the top or bottom that is wider than the saved image is
-wrapped over two or more lines, and the saved height grows by the
-extra legend height so the panels keep their size.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
-\code{FALSE}: no files are saved; each plot is only printed (drawn).
-\code{"BOTH"}: each plot is saved and printed.
-\code{"print"}: nothing is saved; each
-output (plot or table) is printed instead. \code{"generate <number>"}
-(e.g. \code{"generate 5"}): nothing is saved; up to \code{<number>}
-outputs are created as objects in the R global environment, each named
-after the file it would have been saved as, without the extension and the
-time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
-creates every output.}
-
-\item{plot.width}{Numeric, default \code{9}. PNG width (inches). The
-height is 1.9 inches per row of panels plus 1 inch.}
-
-\item{plot.zero, plot.zero_wind, plot.zero_precipitation}{Logical, default
-\code{FALSE}. Zero wind and zero precipitation are not drawn
-(\code{TRUE}: drawn). \code{plot.zero_wind} / \code{plot.zero_precipitation}
-set one data set and win over \code{plot.zero}; \code{plot.zero} sets
-both when the data set's own setting is not given. Temperature is always
-drawn, 0 included. \code{wind.absent} / \code{precipitation.absent},
-when given, decide for wind / precipitation.}
-
-\item{aes.plotopts}{Optional, default \code{NULL}. Plot settings table:
+\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table:
 a data frame, or the path of a \code{.csv} / \code{.xlsx}, laid out like
 \code{batz.generate_plotopts("batz.plot.line_weather.daily")} writes it
 (columns \code{$category}, \code{$parameter}, \code{$default.value},
@@ -233,23 +86,170 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \code{strip.text.face}): a blank row keeps the function's own value; the
 \code{.x} / \code{.y} rows override the general one for that axis.}
 
-\item{aes.style}{Character, default \code{"override.value"}. Name of the
+\item{suntimes}{(optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Data frame of sun times, normally from
+\code{\link{batz.generate_suntimes.arulist}}. Needed when a monitoring
+time refers to sunset or sunrise. Columns: a site column
+(\code{$aru.name} or \code{$aru}), \code{$date}, latitude
+(\code{$latitude} or \code{$lat}), longitude (\code{$longitude} or
+\code{$long}), local sunset (\code{$sunset} or \code{$suns}) and local
+sunrise (\code{$sunrise.monitoringnight} or \code{$sunr.mon}, otherwise
+the next day's \code{$sunrise} or \code{$sunr}), as
+\code{"YYYY-MM-DD HH:MM:SS"}. \code{$time.zone} (or \code{$time_zone})
+sets the time zone \code{$date.time} is read in. Default \code{NULL}. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. When not blank, every
+saved file name starts with it.}
+
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
+\code{FALSE}: no files are saved; each plot is only printed (drawn).
+\code{"BOTH"}: each plot is saved and printed.
+\code{"print"}: nothing is saved; each
+output (plot or table) is printed instead. \code{"generate <number>"}
+(e.g. \code{"generate 5"}): nothing is saved; up to \code{<number>}
+outputs are created as objects in the R global environment, each named
+after the file it would have been saved as, without the extension and the
+time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
+creates every output.}
+
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNGs are
+saved in (created if missing). \code{NULL} saves nothing.
+A legend at the top or bottom that is wider than the saved image is
+wrapped over two or more lines, and the saved height grows by the
+extra legend height so the panels keep their size.}
+
+\item{aes.style}{(optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Name of the
 \code{aes.plotopts} column read before \code{$default.value} (e.g. the
 project-name column written by \code{\link{batz.generate_plotopts}}).}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{date.start, date.end}{(optional, default = \code{NULL}) Date (or text such as \code{"2026-06-25"},
+\code{"6/25/2026"}) of the first and last night. Default \code{NULL} (or
+blank): the earliest / latest calendar date of \code{$date.time}.}
+
+\item{facet.ncol}{(optional, default = \code{2}) Numeric, default \code{2}. Panels per row.}
+
+\item{nights.auto}{(optional, default = \code{TRUE}) \code{TRUE} (default), \code{FALSE} or \code{"AND"}.
+\code{TRUE}: only nights where, between \code{time.start_monitoring}
+and \code{time.end_monitoring}, temperature is above \code{temperature}
+and wind below \code{wind.ms}, apart from at most
+\code{temperature.c_buffer} / \code{wind.ms_buffer} minutes.
+\code{FALSE}: the nights in \code{nights.manual} (all nights when it is
+blank). \code{"AND"}: nights that pass the \code{TRUE} test and are in
+\code{nights.manual}.}
+
+\item{nights.manual}{(optional, default = \code{""}) Dates of nights to plot, e.g.
+\code{c("2026-06-25", "2026-06-27")} or one text value such as
+\code{"c(2026-06-25, 2026-06-27)"} or \code{"2026-06-25; 2026-06-27"}.
+Default \code{""} (all nights). Used when \code{nights.auto} is
+\code{FALSE} or \code{"AND"}.}
+
+\item{panels}{(optional, default = \code{8}) Numeric, default \code{8}. Nights (panels) on each PNG; more
+nights make more PNGs.}
+
+\item{plot.width}{(optional, default = \code{9}) Numeric, default \code{9}. PNG width (inches). The
+height is 1.9 inches per row of panels plus 1 inch.}
+
+\item{plot.zero, plot.zero_wind, plot.zero_precipitation}{(optional, default = \code{FALSE}) Logical, default
+\code{FALSE}. Zero wind and zero precipitation are not drawn
+(\code{TRUE}: drawn). \code{plot.zero_wind} / \code{plot.zero_precipitation}
+set one data set and win over \code{plot.zero}; \code{plot.zero} sets
+both when the data set's own setting is not given. Temperature is always
+drawn, 0 included. \code{wind.absent} / \code{precipitation.absent},
+when given, decide for wind / precipitation.}
+
+\item{precip.cumulative}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Not used when
+\code{data} has \code{$precipitation.mm_interval} (or
+\code{$precipitation.in_interval}), which is drawn as is. TRUE when
+precipitation is a running total for the day (as Weather Underground
+station history is): each reading becomes the amount since the reading
+before it (the first reading of a day keeps its value). FALSE uses the
+values as they are.}
+
+\item{precipitation.absent}{(optional, default = \code{c("hide", "show")}) \code{"hide"} (default, from \code{plot.zero}) or \code{"show"}.
+\code{"hide"} draws no bar for zero precipitation; \code{"show"} draws
+zero precipitation as a blue line along 0. When both zero wind and zero
+precipitation are shown, zero wind is drawn just above the
+zero-precipitation line so both can be seen.}
+
+\item{scale.auto}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. TRUE lines the two axes
+up so \code{temperature} and \code{wind.ms} are at the same height (see
+Details). FALSE uses \code{temp.range} and \code{wind.range} exactly as
+given.}
+
+\item{stack.y}{(optional, default = \code{c("Temperature")}) Character, default \code{c("Temperature")}. Data drawn on
+the primary (left) Y axis: any of \code{"Temperature"}, \code{"Wind"},
+\code{"Precipitation"} (case ignored; \code{"temp"} and \code{"precip"}
+also work).}
+
+\item{stack.y2}{(optional, default = \code{c("Wind", "Precipitation")}) Character, default \code{c("Wind", "Precipitation")}. Data
+drawn on the secondary (right) Y axis. Each type can be on one axis
+only; a type left out of both is not drawn.}
+
+\item{temp.range}{(optional, default = \code{c(0, 25)}) Numeric, default \code{c(0, 25)}. Temperature axis
+limits.}
+
+\item{temperature}{(optional, default = \code{10}) Numeric, default \code{10}. Temperature cut-off
+(degrees C). Blank (\code{""}) means no temperature cut-off, as for
+\code{wind.ms}. With both blank, \code{nights.auto = TRUE} keeps every
+night.}
+
+\item{temperature.c_buffer}{(optional, default = \code{10}) Numeric, default \code{10}. Minutes in the
+monitoring window that temperature may be at or below
+\code{temperature} before the night no longer counts. Blank = 0.}
+
+\item{time.end_monitoring}{(optional, default = \code{"5 hours"}) Character, default \code{"5 hours"}. End of the
+monitoring window (second dashed line): a length of time after the start
+(\code{"5 hours"}, \code{"five hours"}, \code{"90 minutes"}), a clock
+time (\code{"01:00"}), or a time relative to \code{Sunset} /
+\code{Sunrise} as above.}
+
+\item{time.start_xaxis, time.end_xaxis}{(optional, defaults: time.start_xaxis = \code{"18:00"}; time.end_xaxis = \code{"08:00"}) Character, defaults \code{"18:00"}
+and \code{"08:00"}. First and last time on the X axis; the part of each
+night shown.}
+
+\item{time.interval}{(optional, default = \code{120}) Numeric, default \code{120}. Minutes between X axis
+labels.}
+
+\item{time.start_monitoring}{(optional, default = \code{"-30 Sunset"}) Character, default \code{"-30 Sunset"}. Start
+of the monitoring window (first dashed line): a clock time
+(\code{"21:00"}, \code{"21:00:00"}), or minutes before (\code{-}) or
+after (\code{+}) \code{Sunset} or \code{Sunrise} (\code{"-30 Sunset"},
+\code{"+15 sunrise"}, \code{"Sunset"}).}
+
+\item{wind.absent}{(optional, default = \code{c("hide", "show")}) \code{"hide"} (default, from \code{plot.zero}) or \code{"show"}. \code{"show"}
+draws readings with zero wind (the wind line runs along 0);
+\code{"hide"} leaves them out, so the wind line is broken where there is
+no wind (a lone reading between breaks is drawn as a dot).}
+
+\item{wind.ms}{(optional, default = \code{4}) Numeric, default \code{4}. Wind cut-off (m/s). Blank
+(\code{""}) means no wind cut-off: no wind line is drawn and wind is not
+used to choose nights.}
+
+\item{wind.ms_buffer}{(optional, default = \code{10}) Numeric, default \code{10}. Minutes in the
+monitoring window that wind may be at or above \code{wind.ms} before the
+night no longer counts. Blank = 0.}
+
+\item{wind.range}{(optional, default = \code{c(0, 10)}) Numeric, default \code{c(0, 10)}. Wind axis limits. Its
+maximum is also the maximum drawn precipitation.}
+
+\item{wind.type}{(optional, default = \code{c("speed", "gust")}) \code{"speed"} (default) or \code{"gust"}. Which wind
+reading is used for the wind line, the \code{wind.ms} cut-off, the
+wind buffer and \code{$wind.max}: \code{"speed"} uses the wind speed
+column, \code{"gust"} uses the wind gust column. The wind axis title
+says which one is drawn.}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

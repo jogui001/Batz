@@ -33,7 +33,7 @@ fl <- data.frame(plot = TRUE, plot.type = "barline_meancalls.weather", plot.set 
                  date.start = "7/1/2026", date.end = "7/10/2026", break.start = "7/4/2026", break.end = "7/5/2026")
 mn <- data.frame(sunregion = "R1", date = "7/3/2026")
 
-r <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, project.name = "acme", dir.save = dir.out)
+r <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn, project.name = "acme", dir.save = dir.out)
 m <- r$data[r$data$spp.id == "All Detections", ]
 ok(all(m$observations.count[m$group == "R1" & !m$date %in% c("2026-07-04", "2026-07-05")] == 30), "mean = night total / 3 (90 / 3 = 30)")
 ok(all(m$observations.count[m$group == "R1" & m$date %in% c("2026-07-04", "2026-07-05")] == 30) &&
@@ -52,29 +52,29 @@ g <- ggplot2::ggplot_build(r$plots[["R1"]])
 ok(any(vapply(r$plots[["R1"]]$layers, function(l) inherits(l$geom, "GeomRect"), logical(1))), "rain strip drawn")
 
 ## settings in the call: n.detectors, rain.multiple, temp.range
-r2 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+r2 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
                                           n.detectors = 2, rain.multiple = "first", temp.range = c(0, 40))
 ok(r2$data$observations.count[r2$data$group == "R1" & r2$data$spp.id == "All Detections" & r2$data$date == "2026-07-01"] == 45,
    "n.detectors = 2: 90 / 2")
 ok(r2$nights$rain[r2$nights$date == as.Date("2026-07-06")] == "12:00-18:00", "rain.multiple = \"first\"")
 ## no fig.list: one plot per sun region, window from arulist
-r3 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, dir.save = NULL)
+r3 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, dir.save = NULL)
 ok(names(r3$plots) == "R1" && max(r3$nights$date) == as.Date("2026-07-10"), "no fig.list: arulist window (to the night before date.end)")
-e <- try(batz.plot.barline_meancalls.weather(bats[, -1], weather, arulist, dir.save = NULL), silent = TRUE)
+e <- try(batz.plot.barline_meancalls.weather(data = bats[, -1], weather = weather, arulist = arulist, dir.save = NULL), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("missing headers: data \\$spp.id", e), "missing header: error")
 
 ## aes.plotopts missing settings: the built-in values (was: Error in if (w[1] < 12) ... missing value)
 po <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
 other <- Batz:::batz.db("plotopts.batz.plot.bar_activity.community")          # another function's tab
-out4 <- capture.output(r4 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+out4 <- capture.output(r4 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
                                                                  aes.plotopts = other))
 ok(any(grepl("none of this function's own settings", out4)) && identical(r4$nights$rain, r$nights$rain),
    "aes.plotopts = another function's tab: NOTE, built-in settings used")
-out5 <- capture.output(r5 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+out5 <- capture.output(r5 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
                                                                  aes.plotopts = po[po$parameter != "rain.windows", ]))
 ok(any(grepl("no row for rain.windows", out5)) && identical(r5$nights$rain, r$nights$rain), "rain.windows row missing: NOTE, built-in windows")
 po6 <- po; po6$default.value[po6$parameter == "rain.windows"] <- "evening"
-out6 <- capture.output(r6 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+out6 <- capture.output(r6 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
                                                                  aes.plotopts = po6))
 ok(any(grepl("rain.windows 'evening' could not be read", out6)) && identical(r6$nights$rain, r$nights$rain), "rain.windows unreadable: NOTE, built-in windows")
 
@@ -100,11 +100,11 @@ d.w$spp.id <- "EPFU"; d.w$observations.count <- 5
 tm.w <- format(seq(as.POSIXct("2026-07-01 00:00", tz = "UTC"), as.POSIXct("2026-07-04 23:00", tz = "UTC"), by = "hour"), "%Y-%m-%d %H:%M:%S")
 w.w <- rbind(data.frame(station.code = "S1", aru.name = "A1;A2", site = "R1", date.time = tm.w, temperature.c = 20, precipitation.mm_interval = 0),
              data.frame(station.code = "S2", aru.name = "B1", site = "R2", date.time = tm.w, temperature.c = 10, precipitation.mm_interval = 0))
-r.aru  <- batz.plot.barline_meancalls.weather(d.w, w.w, al.w, save.auto = FALSE)                               # by $aru.name
-r.site <- batz.plot.barline_meancalls.weather(d.w, w.w[setdiff(names(w.w), "aru.name")], al.w, save.auto = FALSE)  # no $aru.name: by $site
+r.aru  <- batz.plot.barline_meancalls.weather(data = d.w, weather = w.w, arulist = al.w, save.auto = FALSE)                               # by $aru.name
+r.site <- batz.plot.barline_meancalls.weather(data = d.w, weather = w.w[setdiff(names(w.w), "aru.name")], arulist = al.w, save.auto = FALSE)  # no $aru.name: by $site
 stopifnot(identical(r.aru$nights, r.site$nights),
           all(r.aru$nights[r.aru$nights[[1]] == "R1", 3] == 20), all(r.aru$nights[r.aru$nights[[1]] == "R2", 3] == 10))
-e <- try(batz.plot.barline_meancalls.weather(d.w, w.w[c("date.time", "temperature.c", "precipitation.mm_interval")], al.w,
+e <- try(batz.plot.barline_meancalls.weather(data = d.w, weather = w.w[c("date.time", "temperature.c", "precipitation.mm_interval")], arulist = al.w,
                                              save.auto = FALSE), silent = TRUE)
 stopifnot(grepl("weather \\$aru.name \\(or \\$site\\)", e))
 
@@ -122,10 +122,33 @@ if (requireNamespace("png", quietly = TRUE)) {
 }
 pv <- levels(factor(r$plots[[1]]$data$facet.panel.value))
 fl.p <- fl[1, ]; fl.p$plot.dimensions <- "1 page"
-r7 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl.p, mobile.nights = mn, project.name = "acme", dir.save = dir.out)
+r7 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl.p, mobile.nights = mn, project.name = "acme", dir.save = dir.out)
 if (requireNamespace("png", quietly = TRUE)) { d <- dim(png::readPNG(r7$files[1])); ok(d[2] == 1800 && d[1] >= 2250, "$plot.dimensions = \"1 page\": 6 x 7.5 in (taller only when the legend needs more rows, as in bar_activity.site)") }
-out8 <- capture.output(r8 <- batz.plot.barline_meancalls.weather(bats, weather, arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
+out8 <- capture.output(r8 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn, dir.save = NULL,
                                                                  bar.mean.fill = "red"))
 ok(any(grepl("bar.mean.fill replaced by legend.groupval.colors", out8)), "old bar.mean.fill: WARNING, read as legend.groupval.colors")
+
+## an older pltop: headers spelled "Parameter" / "default value", bar_activity.site rows missing
+po.old <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
+po.old <- po.old[!po.old$parameter %in% c("facpan.numcol", "bar.width", "legend.position", "ggsave.dpi"), ]
+po.old$default.value[po.old$parameter == "n.detectors"] <- "2"
+names(po.old)[names(po.old) == "default.value"] <- "default value"; names(po.old)[names(po.old) == "parameter"] <- "Parameter"
+r9 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn,
+                                          aes.plotopts = po.old, aes.style = "override.value", dir.save = NULL)
+ok(length(r9$plots) == 1, "older pltop (other header spelling, missing rows): plotted - missing rows take the built-in values")
+ok(r9$data$observations.count[r9$data$group == "R1" & r9$data$spp.id == "All Detections" & r9$data$date == "2026-07-01"] == 45,
+   "older pltop: its own value read from the \"default value\" column (n.detectors = 2: 90 / 2)")
+
+## older pltop rows facet.set / facet.label / bar.mean.fill: read when the fig.list row is blank
+po.fs <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
+po.fs <- po.fs[po.fs$parameter != "legend.groupval.colors", ]
+po.fs <- rbind(po.fs, data.frame(category = "Bars", parameter = c("facet.set", "facet.label", "bar.mean.fill"),
+                                 default.value = c("AllDet;epfu", "AllDet=All detections", "red"), override.value = "", notes = ""))
+out.fs <- capture.output(r10 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl,
+                                                                     mobile.nights = mn, aes.plotopts = po.fs, dir.save = NULL))
+lv <- levels(factor(ggplot2::ggplot_build(r10$plots[["R1"]])$layout$layout$facet.panel.value))
+ok(length(lv) == 2 && any(grepl("All detections", lv)), "aes.plotopts facet.set / facet.label used when the fig.list row is blank")
+ok(any(grepl("bar.mean.fill / bar.mobile.fill replaced by legend.groupval.colors", out.fs)) &&
+   any(grepl('legend.groupval.colors = "red;#1f78b4"', out.fs)), "aes.plotopts bar.mean.fill row read as legend.groupval.colors (WARNING)")
 
 cat("\nALL TESTS PASSED\n")

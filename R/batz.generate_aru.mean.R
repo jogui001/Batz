@@ -8,7 +8,7 @@
 #' file with the tabs \code{aru.means}, \code{function.setting} and
 #' \code{log}.
 #'
-#' @param data Data frame, or the path of a .csv or .xlsx file (Excel: its
+#' @param data (required) Data frame, or the path of a .csv or .xlsx file (Excel: its
 #'   first tab that is not \code{function.setting} or \code{log}), of vetted detections,
 #'   one row per file (pass), e.g. the merged acoustics made by
 #'   \code{\link{batz.merge_vetted.acoustics}}. Needs the \code{aru.id} and
@@ -16,27 +16,29 @@
 #'   \code{$call.datetime}) and \code{$filename} (or
 #'   \code{$call.datetime}). Headers are matched ignoring case and "." /
 #'   "_" / spaces.
-#' @param aru.list Optional data frame, or the path of a .csv or .xlsx file,
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param aru.list (optional, default = \code{NULL}) Optional data frame, or the path of a .csv or .xlsx file,
 #'   of the project's ARUs (e.g. an \verb{*arulist.xlsx}): a column with the same
 #'   name as the \code{aru.id} column used, \code{$date.start} and
 #'   \code{$date.end}. When an ARU of the set is listed, its rows' dates
 #'   (both days included; several rows are added together) say which nights
 #'   it was deployed. Default \code{NULL}: the deployment of each ARU is
 #'   taken from the data (its first to its last night with records).
-#' @param aru.id Column that names the ARUs (and the ARUs in
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Written in
+#'   \code{$project.name} and put first in the file name.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: save the Excel file. \code{FALSE}:
+#'   nothing is saved. \code{"BOTH"}: saved and printed. \code{"print"}:
+#'   printed only. \code{"generate <number>"}: the tables are created as an
+#'   object in the R global environment instead.
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the Excel file
+#'   is saved in (created if needed).
+#' @param aru.id (optional, default = \code{c("aru.label", "aru.name", "aru.serial")}) Column that names the ARUs (and the ARUs in
 #'   \code{aru.set}). Default \code{c("aru.label", "aru.name",
 #'   "aru.serial")}: the first of these in \code{data} that has any value.
 #'   Give one name to use another column, or several to set the order. A
 #'   blank (\code{""}) gives the default.
-#' @param vet.type Column that holds the species. Default
-#'   \code{c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp")}:
-#'   the first of these, in this order, that is in \code{data} (a column
-#'   that is blank on every row counts as not there). That one column is
-#'   used for every record; columns are never mixed, so records blank in it
-#'   are not counted as a species (log). Give one name to use another
-#'   column, or several to set the order. A blank (\code{""}) gives the
-#'   default.
-#' @param aru.set The ARUs to put together:
+#' @param aru.set (optional, default = \code{""}) The ARUs to put together:
 #'   \describe{
 #'     \item{\code{""} (default)}{all ARUs in \code{data}, as one set named
 #'       \code{set.name};}
@@ -50,26 +52,26 @@
 #'   }
 #'   ARUs are matched to the \code{aru.id} values ignoring case and spaces at
 #'   the ends.
-#' @param dir.save Character, default \code{getwd()}. Folder the Excel file
-#'   is saved in (created if needed).
-#' @param save.auto Default \code{TRUE}: save the Excel file. \code{FALSE}:
-#'   nothing is saved. \code{"BOTH"}: saved and printed. \code{"print"}:
-#'   printed only. \code{"generate <number>"}: the tables are created as an
-#'   object in the R global environment instead.
-#' @param project.name Character, default \code{""}. Written in
-#'   \code{$project.name} and put first in the file name.
-#' @param set.name Character, default \code{""}. Name of the set when
+#' @param set.name (optional, default = \code{""}) Character, default \code{""}. Name of the set when
 #'   \code{aru.set} is blank or a vector (e.g. \code{"Mine Entrance"}).
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param vet.type (optional, default = \code{c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp")}) Column that holds the species. Default
+#'   \code{c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp")}:
+#'   the first of these, in this order, that is in \code{data} (a column
+#'   that is blank on every row counts as not there). That one column is
+#'   used for every record; columns are never mixed, so records blank in it
+#'   are not counted as a species (log). Give one name to use another
+#'   column, or several to set the order. A blank (\code{""}) gives the
+#'   default.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -139,18 +141,21 @@
 #' @export
 batz.generate_aru.mean <- function(data,
                                    aru.list = NULL,
-                                   aru.id = c("aru.label", "aru.name", "aru.serial"),
-                                   vet.type = c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp"),
-                                   aru.set = "",
-                                   dir.save = getwd(),
+                                   project.name = util_session.default("project.name", ""),
                                    save.auto = TRUE,
-                                   project.name = "",
+                                   dir.save = getwd(),
+                                   aru.id = c("aru.label", "aru.name", "aru.serial"),
+                                   aru.set = "",
                                    set.name = "",
+                                   vet.type = c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp"),
                                    beep.finished = FALSE,
                                    beep.success = 4,
                                    beep.failure = 9,
                                    beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_aru.mean")
+  if (util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.generate_aru.mean")
   FN <- "batz.generate_aru.mean"
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "BOTH" / "print" / "generate <n>"
   blank <- function(v) is.null(v) || !length(v) || all(is.na(v) | !nzchar(trimws(as.character(v))))

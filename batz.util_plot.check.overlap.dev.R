@@ -51,7 +51,7 @@ fl <- data.frame(plot = TRUE, plot.type = "bar_activity.site", plot.name = "crow
                  facet.label_format = "common_name", all.detections = TRUE, myso = FALSE, "40khzmyo" = FALSE,
                  date.format = "%b-%d", xaxe.interval = "14",                     # 14 labels: too many for the panels
                  check.names = FALSE, stringsAsFactors = FALSE)
-res <- batz.plot.bar_activity.site(pf, fl, project.name = "check.overlap", dir.save = dir.out, save.auto = TRUE)
+res <- batz.plot.bar_activity.site(data = pf, fig.list = fl, project.name = "check.overlap", dir.save = dir.out, save.auto = TRUE)
 g <- res$ggplots[[1]]
 ok("2a bar_activity.site: returned plot has check.overlap on X and Y", overlap.on(g, "x") && overlap.on(g, "y"))
 cat("    see check.overlap_crowded_*.png: with xaxe.interval = 14 the overlapping dates are left out\n")

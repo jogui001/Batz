@@ -7,12 +7,12 @@
 batz.datawrangler_rename(
   data,
   recode.table,
-  missing.count = FALSE,
-  missing.list = FALSE,
   duplicates.count = FALSE,
   duplicates.list = FALSE,
-  match.first = TRUE,
   headers.rename = FALSE,
+  match.first = TRUE,
+  missing.count = FALSE,
+  missing.list = FALSE,
   strip.special = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
@@ -21,64 +21,64 @@ batz.datawrangler_rename(
 )
 }
 \arguments{
-\item{data}{A vector or a data frame to recode. For a data frame, every
+\item{data}{(required) A vector or a data frame to recode. For a data frame, every
 column is recoded with the same \code{recode.table}. Must be a data frame
-when \code{headers.rename = TRUE}.}
+when \code{headers.rename = TRUE}. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{recode.table}{A data frame (or tibble) with at least two columns.
+\item{recode.table}{(required) A data frame (or tibble) with at least two columns.
 Column 1 holds the values to find; column 2 holds the replacements.
-Columns are read by position, so any column names work.}
+Columns are read by position, so any column names work. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{missing.count}{Logical, default \code{FALSE}. If \code{TRUE}, prints
+\item{duplicates.count}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE},
+prints the total number of rows in \code{recode.table} whose first-column
+key repeats (all copies counted), or
+\code{"all reference elements are unique"}.}
+
+\item{duplicates.list}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE},
+prints a table of each repeated key and its count (\code{$value},
+\code{$count}), or \code{"all reference elements are unique"}. The first
+spelling found is shown.}
+
+\item{headers.rename}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, looks
+up each column header of \code{data} and renames the matched ones; the
+data values are not recoded. Unmatched headers stay as they are. Stops
+with an error if \code{data} is not a data frame.}
+
+\item{match.first}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. When a key appears more
+than once in \code{recode.table}, \code{TRUE} uses the first matching
+row's replacement and \code{FALSE} uses the last.}
+
+\item{missing.count}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, prints
 the number of values (every occurrence) with no match in
 \code{recode.table}, or \code{"all elements modified"} if every value
 matched. With \code{headers.rename = TRUE}, counts unmatched column
 headers instead.}
 
-\item{missing.list}{Logical, default \code{FALSE}. If \code{TRUE}, prints a
+\item{missing.list}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, prints a
 table of each unique unmatched value and its count (\code{$value},
 \code{$count}), or \code{"all elements modified"}. With
 \code{headers.rename = TRUE}, lists unmatched column headers instead.}
 
-\item{duplicates.count}{Logical, default \code{FALSE}. If \code{TRUE},
-prints the total number of rows in \code{recode.table} whose first-column
-key repeats (all copies counted), or
-\code{"all reference elements are unique"}.}
-
-\item{duplicates.list}{Logical, default \code{FALSE}. If \code{TRUE},
-prints a table of each repeated key and its count (\code{$value},
-\code{$count}), or \code{"all reference elements are unique"}. The first
-spelling found is shown.}
-
-\item{match.first}{Logical, default \code{TRUE}. When a key appears more
-than once in \code{recode.table}, \code{TRUE} uses the first matching
-row's replacement and \code{FALSE} uses the last.}
-
-\item{headers.rename}{Logical, default \code{FALSE}. If \code{TRUE}, looks
-up each column header of \code{data} and renames the matched ones; the
-data values are not recoded. Unmatched headers stay as they are. Stops
-with an error if \code{data} is not a data frame.}
-
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE}, accented
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, accented
 letters and common symbols are simplified (accented letters to plain
 letters, the multiplication sign to \code{X}, curly quotes to straight quotes) and other
 non-ASCII characters (e.g. degree, micro and trademark signs) are removed from
 every data frame input (\code{data} when it is a data frame, and
 \code{recode.table}), in values and column names, before matching.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

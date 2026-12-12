@@ -6,12 +6,12 @@
 \usage{
 batz.generate_weatherstation.list(
   data,
+  api.key = util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
   distance.max = 50,
-  station.max = 10,
-  station.type = c("pws", "airport"),
-  api.key = Sys.getenv("WU_API_KEY"),
   query.max = 60,
   sample.interval_min = 60,
+  station.max = 10,
+  station.type = c("pws", "airport"),
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -19,51 +19,51 @@ batz.generate_weatherstation.list(
 )
 }
 \arguments{
-\item{data}{A data frame with one row per site: \code{$site},
+\item{data}{(required) A data frame with one row per site: \code{$site},
 \code{$site.latitude}, \code{$site.longitude} (decimal degrees). Headers
 are matched ignoring case and "." / "_" / spaces. \code{$aru.name},
 \code{$latitude} and \code{$longitude} are accepted in their place
 (e.g. an ARU list from \code{\link{batz.merge_sitevisit.acoustics}});
 when both are present, \code{$site}, \code{$site.latitude} and
-\code{$site.longitude} are used.}
+\code{$site.longitude} are used. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{distance.max}{Numeric, default \code{50}. How far from the site to
-look, in km. Several distances (e.g. \code{c(5, 10, 25, 50)}) also count
-the stations within each one.}
-
-\item{station.max}{Numeric, default \code{10}. Stop once this many stations
-(nearest first) are listed for a site. \code{Inf} lists every station out
-to \code{max(distance.max)}.}
-
-\item{station.type}{Character, default \code{c("pws", "airport")}. Which
-Weather Underground station types to include.}
-
-\item{api.key}{Character, default \code{Sys.getenv("WU_API_KEY")}. A
+\item{api.key}{(optional, default = \code{api.weather} if that object is in your R session, else \code{Sys.getenv("WU_API_KEY")}) Character, default \code{Sys.getenv("WU_API_KEY")}. A
 weather.com / Weather Underground API key. Keep it out of scripts that go
 to GitHub: set it once per session with
 \code{Sys.setenv(WU_API_KEY = "<key>")}.}
 
-\item{query.max}{Numeric, default \code{60}. Most station-search look-ups per
+\item{distance.max}{(optional, default = \code{50}) Numeric, default \code{50}. How far from the site to
+look, in km. Several distances (e.g. \code{c(5, 10, 25, 50)}) also count
+the stations within each one.}
+
+\item{query.max}{(optional, default = \code{60}) Numeric, default \code{60}. Most station-search look-ups per
 site and station type (see Details).}
 
-\item{sample.interval_min}{Numeric, default \code{60}. The longest average
+\item{sample.interval_min}{(optional, default = \code{60}) Numeric, default \code{60}. The longest average
 time, in minutes, between a station's records: a station that records less
 often (or whose recording rate can't be read, e.g. not reporting) is not
 used and not counted (see Details).}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{station.max}{(optional, default = \code{10}) Numeric, default \code{10}. Stop once this many stations
+(nearest first) are listed for a site. \code{Inf} lists every station out
+to \code{max(distance.max)}.}
+
+\item{station.type}{(optional, default = \code{c("pws", "airport")}) Character, default \code{c("pws", "airport")}. Which
+Weather Underground station types to include.}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

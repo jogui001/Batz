@@ -17,37 +17,37 @@ batz.datawrangler_call.datetime(
 )
 }
 \arguments{
-\item{date}{Character (or coercible) vector of recorded dates, e.g.
+\item{date}{(required) Character (or coercible) vector of recorded dates, e.g.
 \code{$date}.}
 
-\item{time}{Character (or coercible) vector of recorded times, e.g.
+\item{time}{(required) Character (or coercible) vector of recorded times, e.g.
 \code{$time}. Must be the same length as \code{date}, otherwise the
 function stops.}
 
-\item{date.format.in}{Character vector, default \code{c("\%Y\%m\%d")}.
+\item{date.format.in}{(optional, default = \code{c("\%Y\%m\%d")}) Character vector, default \code{c("\%Y\%m\%d")}.
 Preferred date format(s), used only when several built-in date formats
 fit the data but disagree. See Details.}
 
-\item{time.format.in}{Character vector, default \code{c("\%H\%M\%S")}.
+\item{time.format.in}{(optional, default = \code{c("\%H\%M\%S")}) Character vector, default \code{c("\%H\%M\%S")}.
 Same role as \code{date.format.in}, for \code{time}.}
 
-\item{time.format.out}{Character, default
+\item{time.format.out}{(optional, default = \code{"\%Y-\%m-\%d \%H:\%M:\%S"}) Character, default
 \code{"\%Y-\%m-\%d \%H:\%M:\%S"}. \code{strftime()}-style format of the
 returned date-time strings.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

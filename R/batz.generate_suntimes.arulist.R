@@ -127,22 +127,32 @@
 #' seconds in the file only. Tabs: \code{aru.suntimes} and
 #' a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
 #'
-#' @param dir.load Directory to search for files matching
+#' @param sunregion.list (optional, default = \code{NULL}) Optional, default \code{NULL}. Fixed sun regions: a
+#'   data frame, or the path of a CSV (by convention
+#'   \verb{<project.name>.fixedsunregions.csv}), with \code{$aru.name},
+#'   \code{$sunregion}, \code{$sunregion.longitude},
+#'   \code{$sunregion.latitude}, \code{$date.start} and \code{$date.end}
+#'   (headers matched ignoring case and "." / "_" / spaces). See Details,
+#'   "Fixed sun regions".
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Base name of the
+#'   output file; \code{""} uses \code{"aru"}. If the value ends with a
+#'   suffix this function adds (\code{_suntimes}, date range, timestamp,
+#'   \code{.csv} / \code{.xlsx}), e.g. a previous output file name, that suffix is removed
+#'   first so the file gets a fresh stamp.
+#' @param dir.load (optional, default = \code{getwd()}) Directory to search for files matching
 #'   \code{load.pattern}. Default \code{getwd()}. The function stops if no
 #'   file is found.
 #'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 #'   every folder must exist, and a file found more than once is read once.
-#' @param load.pattern Character, default \code{c("*arulist.csv",
+#' @param dir.sub (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also
+#'   search subfolders of \code{dir.load}.
+#' @param load.pattern (optional, default = \code{c("*arulist.csv", "*arulist.xlsx")}) Character, default \code{c("*arulist.csv",
 #'   "*arulist.xlsx")}. Wildcard (glob) file-name pattern of the ARU
 #'   deployment list(s). All matching files are stacked; an Excel file is
 #'   read from its first tab that is not \code{function.setting} or
 #'   \code{log}.
-#' @param dir.sub Logical, default \code{FALSE}. If \code{TRUE}, also
-#'   search subfolders of \code{dir.load}.
-#' @param write.output Logical, default \code{TRUE}. If \code{TRUE}, write
-#'   \code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).
-#' @param dir.save Directory for the output Excel file. Default \code{getwd()}.
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 #'   \code{"print"}: nothing is saved; each
 #'   output (plot or table) is printed instead. \code{"generate <number>"}
@@ -151,41 +161,32 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param project.name Character, default \code{""}. Base name of the
-#'   output file; \code{""} uses \code{"aru"}. If the value ends with a
-#'   suffix this function adds (\code{_suntimes}, date range, timestamp,
-#'   \code{.csv} / \code{.xlsx}), e.g. a previous output file name, that suffix is removed
-#'   first so the file gets a fresh stamp.
-#' @param snake_case Logical, default \code{FALSE}. If \code{TRUE}, every
+#' @param dir.save (optional, default = \code{getwd()}) Directory for the output Excel file. Default \code{getwd()}.
+#' @param snake_case (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, every
 #'   \code{"."} in the \code{aru.suntimes} column names is replaced by
 #'   \code{"_"} (\code{snake.headers()}), in both the returned data frame and
 #'   the saved file (e.g. \code{$date.monitoringnight} becomes
 #'   \code{$date_monitoringnight}). The \code{efficiency} table is not
 #'   changed.
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE},
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 #'   simplify or remove non-ASCII characters in each loaded file (see
 #'   Details). Files are always read with a UTF-8/Latin-1 fallback.
-#' @param sunregion.update Logical, default \code{FALSE}. \code{TRUE} fills
+#' @param sunregion.update (optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} fills
 #'   in or works out \code{$sunregion.longitude} / \code{$sunregion.latitude}
 #'   for each \code{$sunregion} before the calculation (see Details, "Sun
 #'   region coordinates"). \code{FALSE} uses them as given.
-#' @param sunregion.list Optional, default \code{NULL}. Fixed sun regions: a
-#'   data frame, or the path of a CSV (by convention
-#'   \verb{<project.name>.fixedsunregions.csv}), with \code{$aru.name},
-#'   \code{$sunregion}, \code{$sunregion.longitude},
-#'   \code{$sunregion.latitude}, \code{$date.start} and \code{$date.end}
-#'   (headers matched ignoring case and "." / "_" / spaces). See Details,
-#'   "Fixed sun regions".
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param write.output (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, write
+#'   \code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -229,21 +230,24 @@
 #' }
 #'
 #' @export
-batz.generate_suntimes.arulist <- function(dir.load = getwd(),
-                                    load.pattern = c("*arulist.csv", "*arulist.xlsx"),
-                                    dir.sub = FALSE,
-                                    write.output = TRUE,
-                                    dir.save = getwd(), save.auto = TRUE,
-                                    project.name = "",
-                                    snake_case = FALSE,
-                                    strip.special = TRUE,
-                                    sunregion.update = FALSE,
-                                    sunregion.list = NULL,
-                                    beep.finished = FALSE,
-                                    beep.success = 4,
-                                    beep.failure = 9,
-                                    beep.mixed = 6) {
+batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
+                                           project.name = util_session.default("project.name", ""),
+                                           dir.load = getwd(),
+                                           dir.sub = FALSE,
+                                           load.pattern = c("*arulist.csv", "*arulist.xlsx"),
+                                           save.auto = TRUE,
+                                           dir.save = getwd(),
+                                           snake_case = FALSE,
+                                           strip.special = TRUE,
+                                           sunregion.update = FALSE,
+                                           write.output = TRUE,
+                                           beep.finished = FALSE,
+                                           beep.success = 4,
+                                           beep.failure = 9,
+                                           beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (util_is.layered(sunregion.list)) sunregion.list <- util_df.layer(sunregion.list, "sunregion.list", "batz.generate_suntimes.arulist")
   sv <- util_saver(save.auto, "batz.generate_suntimes.arulist")   # TRUE save / FALSE / "print" / "generate <n>"
   fixed <- if (is.null(sunregion.list)) NULL else suntimes.read.sunregion.list(sunregion.list, strip.special)
 

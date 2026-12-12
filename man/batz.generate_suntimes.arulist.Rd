@@ -5,17 +5,17 @@
 \title{Generate sunrise/sunset times for an ARU deployment list}
 \usage{
 batz.generate_suntimes.arulist(
+  sunregion.list = NULL,
+  project.name = util_session.default("project.name", ""),
   dir.load = getwd(),
-  load.pattern = c("*arulist.csv", "*arulist.xlsx"),
   dir.sub = FALSE,
-  write.output = TRUE,
-  dir.save = getwd(),
+  load.pattern = c("*arulist.csv", "*arulist.xlsx"),
   save.auto = TRUE,
-  project.name = "",
+  dir.save = getwd(),
   snake_case = FALSE,
   strip.special = TRUE,
   sunregion.update = FALSE,
-  sunregion.list = NULL,
+  write.output = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -23,27 +23,36 @@ batz.generate_suntimes.arulist(
 )
 }
 \arguments{
-\item{dir.load}{Directory to search for files matching
+\item{sunregion.list}{(optional, default = \code{NULL}) Optional, default \code{NULL}. Fixed sun regions: a
+data frame, or the path of a CSV (by convention
+\verb{<project.name>.fixedsunregions.csv}), with \code{$aru.name},
+\code{$sunregion}, \code{$sunregion.longitude},
+\code{$sunregion.latitude}, \code{$date.start} and \code{$date.end}
+(headers matched ignoring case and "." / "_" / spaces). See Details,
+"Fixed sun regions". A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Base name of the
+output file; \code{""} uses \code{"aru"}. If the value ends with a
+suffix this function adds (\code{_suntimes}, date range, timestamp,
+\code{.csv} / \code{.xlsx}), e.g. a previous output file name, that suffix is removed
+first so the file gets a fresh stamp.}
+
+\item{dir.load}{(optional, default = \code{getwd()}) Directory to search for files matching
 \code{load.pattern}. Default \code{getwd()}. The function stops if no
 file is found.
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 every folder must exist, and a file found more than once is read once.}
 
-\item{load.pattern}{Character, default \code{c("*arulist.csv",
+\item{dir.sub}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also
+search subfolders of \code{dir.load}.}
+
+\item{load.pattern}{(optional, default = \code{c("*arulist.csv", "*arulist.xlsx")}) Character, default \code{c("*arulist.csv",
   "*arulist.xlsx")}. Wildcard (glob) file-name pattern of the ARU
 deployment list(s). All matching files are stacked; an Excel file is
 read from its first tab that is not \code{function.setting} or
 \code{log}.}
 
-\item{dir.sub}{Logical, default \code{FALSE}. If \code{TRUE}, also
-search subfolders of \code{dir.load}.}
-
-\item{write.output}{Logical, default \code{TRUE}. If \code{TRUE}, write
-\code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).}
-
-\item{dir.save}{Directory for the output Excel file. Default \code{getwd()}.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; each
 output (plot or table) is printed instead. \code{"generate <number>"}
@@ -53,49 +62,40 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{project.name}{Character, default \code{""}. Base name of the
-output file; \code{""} uses \code{"aru"}. If the value ends with a
-suffix this function adds (\code{_suntimes}, date range, timestamp,
-\code{.csv} / \code{.xlsx}), e.g. a previous output file name, that suffix is removed
-first so the file gets a fresh stamp.}
+\item{dir.save}{(optional, default = \code{getwd()}) Directory for the output Excel file. Default \code{getwd()}.}
 
-\item{snake_case}{Logical, default \code{FALSE}. If \code{TRUE}, every
+\item{snake_case}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, every
 \code{"."} in the \code{aru.suntimes} column names is replaced by
 \code{"_"} (\code{snake.headers()}), in both the returned data frame and
 the saved file (e.g. \code{$date.monitoringnight} becomes
 \code{$date_monitoringnight}). The \code{efficiency} table is not
 changed.}
 
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE},
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 simplify or remove non-ASCII characters in each loaded file (see
 Details). Files are always read with a UTF-8/Latin-1 fallback.}
 
-\item{sunregion.update}{Logical, default \code{FALSE}. \code{TRUE} fills
+\item{sunregion.update}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} fills
 in or works out \code{$sunregion.longitude} / \code{$sunregion.latitude}
 for each \code{$sunregion} before the calculation (see Details, "Sun
 region coordinates"). \code{FALSE} uses them as given.}
 
-\item{sunregion.list}{Optional, default \code{NULL}. Fixed sun regions: a
-data frame, or the path of a CSV (by convention
-\verb{<project.name>.fixedsunregions.csv}), with \code{$aru.name},
-\code{$sunregion}, \code{$sunregion.longitude},
-\code{$sunregion.latitude}, \code{$date.start} and \code{$date.end}
-(headers matched ignoring case and "." / "_" / spaces). See Details,
-"Fixed sun regions".}
+\item{write.output}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, write
+\code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

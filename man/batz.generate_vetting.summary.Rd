@@ -6,10 +6,10 @@
 \usage{
 batz.generate_vetting.summary(
   data,
-  aru.name = c("aru.name", "aru.label"),
-  dir.save = getwd(),
+  project.name = util_session.default("project.name", ""),
   save.auto = TRUE,
-  project.name = "",
+  dir.save = getwd(),
+  aru.name = c("aru.name", "aru.label"),
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -17,22 +17,21 @@ batz.generate_vetting.summary(
 )
 }
 \arguments{
-\item{data}{A data frame, or the path of a .csv or .xlsx file, e.g.
+\item{data}{(required) A data frame, or the path of a .csv or .xlsx file, e.g.
 \code{vetted.merged} from \code{\link{batz.merge_vetted.acoustics}} or
 the saved \verb{*vetted.merged_*.xlsx} (its first tab that is not
 \code{function.setting} or \code{log}). Needs the column chosen in
 \code{aru.name} and at least one of \code{$manid}, \code{$autoid.kp},
 \code{$autoid.sb}. Headers are matched ignoring case and "." / "_" /
 spaces (so snake_case files work); a blank or \code{X} column of row
-numbers left by \code{write.csv()} is ignored.}
+numbers left by \code{write.csv()} is ignored. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{aru.name}{Character, \code{"aru.name"} (default) or
-\code{"aru.label"}: the column used as the ARU in the summary.}
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
+name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.xlsx}
+(blank: no prefix). Tabs: \code{vetted.merged_summary.updated} and
+a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).}
 
-\item{dir.save}{Character, default \code{getwd()}. Folder the Excel file is saved
-in (created if needed).}
-
-\item{save.auto}{Default \code{TRUE}: the file is saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the file is saved in \code{dir.save}.
 \code{FALSE}: no file is saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; the summary is printed instead.
 \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing is saved;
@@ -40,24 +39,25 @@ the summary is created as an object in the R global environment, named
 after the file it would have been saved as, without the extension and
 the time stamp; \code{"generate"} alone does the same.}
 
-\item{project.name}{Character, default \code{""}. First part of the file
-name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.xlsx}
-(blank: no prefix). Tabs: \code{vetted.merged_summary.updated} and
-a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).}
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the Excel file is saved
+in (created if needed).}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{aru.name}{(optional, default = \code{c("aru.name", "aru.label")}) Character, \code{"aru.name"} (default) or
+\code{"aru.label"}: the column used as the ARU in the summary.}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

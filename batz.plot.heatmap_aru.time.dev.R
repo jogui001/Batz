@@ -229,12 +229,12 @@ ok(length(xb(rds)) == 4, "$date.interval with no readable date: as blank, $xaxe.
 fx <- fl; fx$time.start <- ""; fx$time.end <- "08:00"
 xl <- file.path(dir.out, "fig.list_test.xlsx")
 openxlsx::write.xlsx(list(fig.list = fx, descriptions = data.frame(header = "x")), xl)
-rl <- batz.plot.heatmap_aru.time(pf, list(fig.list = fx, descriptions = data.frame(header = "x")), st, dir.save = dir.out, save.auto = FALSE)   # NOTE: list
+rl <- batz.plot.heatmap_aru.time(data = pf, fig.list = list(fig.list = fx, descriptions = data.frame(header = "x")), suntimes = st, dir.save = dir.out, save.auto = FALSE)   # NOTE: list
 ok(length(rl$ggplots) == 1 && hm(rl$plots[[1]]$y.end) == "08:00", "fig.list = list of tables: its $fig.list table is used")
-rp <- batz.plot.heatmap_aru.time(pf, xl, st, dir.save = dir.out, save.auto = FALSE)                               # NOTE: read from file
+rp <- batz.plot.heatmap_aru.time(data = pf, fig.list = xl, suntimes = st, dir.save = dir.out, save.auto = FALSE)                               # NOTE: read from file
 ok(length(rp$ggplots) == 1, "fig.list = path to the .xlsx: its fig.list tab is read")
 fs <- fx; names(fs) <- gsub(".", "_", names(fs), fixed = TRUE)                                                     # as batz.datawrangler_load.files() gives
-rs <- batz.plot.heatmap_aru.time(pf, fs, st, dir.save = dir.out, save.auto = FALSE)
+rs <- batz.plot.heatmap_aru.time(data = pf, fig.list = fs, suntimes = st, dir.save = dir.out, save.auto = FALSE)
 ok(hm(rs$plots[[1]]$y.end) == "08:00" && hm(rs$plots[[1]]$y.start) == "19:00",
    "snake_case headers (time_end): optional settings still read")
 
@@ -271,30 +271,30 @@ ok(identical(px(last.png("excel")), c(600L, 400L)), "fig.list plot.dimensions \"
 gb <- function(r) { g <- ggplot2::ggplotGrob(r$ggplots[[1]]); i <- grep("^strip-t", g$layout$name)[1]
   grid::convertHeight(sum(g$grobs[[i]]$heights), "in", valueOnly = TRUE) }
 pdf(NULL)
-r0 <- batz.plot.heatmap_aru.time(pf2, fl6, dir.save = dir.out, save.auto = "print", strip.text.size = 8)
-rA <- batz.plot.heatmap_aru.time(pf2, fl6, dir.save = dir.out, save.auto = "print", strip.text.box = "AUTO", strip.text.size = 8)
-rN <- batz.plot.heatmap_aru.time(pf2, fl6, dir.save = dir.out, save.auto = "print", strip.text.box = "0.5", strip.text.size = 8)
-rC <- batz.plot.heatmap_aru.time(pf2, fl6, dir.save = dir.out, save.auto = "print", strip.text.box = "1", ggsave.units = "cm")
+r0 <- batz.plot.heatmap_aru.time(data = pf2, fig.list = fl6, dir.save = dir.out, save.auto = "print", strip.text.size = 8)
+rA <- batz.plot.heatmap_aru.time(data = pf2, fig.list = fl6, dir.save = dir.out, save.auto = "print", strip.text.box = "AUTO", strip.text.size = 8)
+rN <- batz.plot.heatmap_aru.time(data = pf2, fig.list = fl6, dir.save = dir.out, save.auto = "print", strip.text.box = "0.5", strip.text.size = 8)
+rC <- batz.plot.heatmap_aru.time(data = pf2, fig.list = fl6, dir.save = dir.out, save.auto = "print", strip.text.box = "1", ggsave.units = "cm")
 dev.off()
 ok(gb(rA) < gb(r0), "strip.text.box AUTO: box fitted to the 8 pt text (smaller than R's own)")
 ok(abs(gb(rN) - 0.5) < 0.03, "strip.text.box 0.5 (ggsave.units in): box 0.5 in tall")
 ok(abs(gb(rC) - 1 / 2.54) < 0.03, "strip.text.box 1 with ggsave.units cm: box 1 cm tall")
 fd <- fl; fd$plot.dimensions <- "15 x 10"
-batz.plot.heatmap_aru.time(pf, fd, project.name = "dimcm", dir.save = dir.out, ggsave.dpi = 100, ggsave.units = "cm")
+batz.plot.heatmap_aru.time(data = pf, fig.list = fd, project.name = "dimcm", dir.save = dir.out, ggsave.dpi = 100, ggsave.units = "cm")
 ok(all(abs(px(last.png("dimcm")) - c(590.6, 393.7)) <= 1), "plot.dimensions \"15 x 10\" with ggsave.units cm = 15 x 10 cm")
 fd$plot.dimensions <- "150 x 100 mm"
-batz.plot.heatmap_aru.time(pf, fd, project.name = "dimmm", dir.save = dir.out, ggsave.dpi = 100)
+batz.plot.heatmap_aru.time(data = pf, fig.list = fd, project.name = "dimmm", dir.save = dir.out, ggsave.dpi = 100)
 ok(all(abs(px(last.png("dimmm")) - c(590.6, 393.7)) <= 1), "plot.dimensions with its own unit (150 x 100 mm)")
 
 ## ---- 18. legend.scalebar.direction and legend.box ----
-rr <- batz.plot.heatmap_aru.time(pf, fl, st, dir.save = dir.out, save.auto = FALSE, legend.position = "right")
+rr <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl, suntimes = st, dir.save = dir.out, save.auto = FALSE, legend.position = "right")
 ok(identical(gd(rr)$direction, "vertical") && identical(rr$ggplots[[1]]$theme$legend.box, "vertical"),
    "auto at the right: colorbar bottom to top, legends in one column")
-rh <- batz.plot.heatmap_aru.time(pf, fl, st, dir.save = dir.out, save.auto = FALSE, legend.position = "right",
+rh <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl, suntimes = st, dir.save = dir.out, save.auto = FALSE, legend.position = "right",
                                  legend.scalebar.direction = "horizontal", legend.box = "vertical")
 ok(identical(gd(rh)$direction, "horizontal") && identical(rh$ggplots[[1]]$theme$legend.box, "vertical"),
    "legend.scalebar.direction horizontal at the right: left to right; legend.box vertical: one column")
-rb <- batz.plot.heatmap_aru.time(pf, fl, st, dir.save = dir.out, save.auto = FALSE, legend.box = "horizontal", legend.position = "right")
+rb <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl, suntimes = st, dir.save = dir.out, save.auto = FALSE, legend.box = "horizontal", legend.position = "right")
 ok(identical(rb$ggplots[[1]]$theme$legend.box, "horizontal"), "legend.box horizontal: side by side")
 
 cat("\nALL TESTS PASSED - PNGs in", dir.out, "\n")

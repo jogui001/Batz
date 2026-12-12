@@ -6,7 +6,7 @@
 #' cover, microphone height bar, microphone orientation bullseye and
 #' understory cover (see \code{sub.plots}). Each figure is saved as a PNG.
 #'
-#' @param data Data frame of the habitat-cover assessment, one row per
+#' @param data (required) Data frame of the habitat-cover assessment, one row per
 #'   quadrant per ARU. Headers are standardized on receipt, so raw spreadsheet
 #'   headers work. Required columns (any spelling that standardizes to these):
 #'   \code{"ARU Label"} (\code{$aru.label}), \code{"Select the quadrant you are
@@ -14,13 +14,15 @@
 #'   to be plotted needs the four quadrants \code{"northeast"},
 #'   \code{"southeast"}, \code{"southwest"} and \code{"northwest"} (case and
 #'   spaces ignored).
-#' @param mic Data frame of microphone deployment data, one row per ARU (the
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param mic (required) Data frame of microphone deployment data, one row per ARU (the
 #'   first row is used if there are more). Headers are standardized on
 #'   receipt. Required columns: \code{"ARU Label"}, \code{"Microphone Height"}
 #'   (m), \code{"Horizontal Microphone Orientation"} (compass bearing, degrees)
 #'   and \code{"Vertical Microphone Orientation"} (degrees: 0 = level,
 #'   90 = straight up, 270 = straight down).
-#' @param aes.plotopts Data frame of plot settings, one row per parameter
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
 #'   (e.g. \code{pltop.bullseye_clutter.mic.csv}, see
 #'   \code{\link{batz.generate_plotopts}}). Needs \code{$category},
 #'   \code{$parameter} and \code{$default.value}; an \code{$override.value}
@@ -46,24 +48,9 @@
 #'   \code{legend.text.size}, \code{strip.text.size} (panel titles),
 #'   \code{strip.text.face}): a blank row keeps the function's own value; the
 #'   \code{.x} / \code{.y} rows override the general one for that axis.
-#' @param project.name Character, default \code{"new.project"}. First part of
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part of
 #'   each saved file name.
-#' @param ... Plot settings typed into the call, named as the
-#'   \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
-#'   columns), e.g. \code{legend.position = "bottom"},
-#'   \code{plot.width = 8}. A vector is joined with ";". Each setting is
-#'   taken from the function call, then \code{aes.plotopts} (its custom-style column, then
-#'   \code{$default.value}). A setting given here does not need a row in
-#'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
-#'   function does not use.
-#' @param aes.style Character, default \code{"override.value"}. Column of
-#'   \code{aes.plotopts} checked first for each parameter; \code{$default.value}
-#'   is used when that column is missing or blank for the row. An old
-#'   \code{$overide.value} column is still read when \code{aes.style =
-#'   "override.value"} and that column is absent.
-#' @param dir.save Character, default \code{getwd()}. Folder the PNG files are
-#'   saved in (it must exist).
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved; each plot is only printed (drawn).
 #'   \code{"BOTH"}: each plot is saved and printed.
 #'   \code{"print"}: nothing is saved; each
@@ -73,58 +60,73 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param sub.plots Character vector, default \code{c("canopy.bull", "mic.bar",
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNG files are
+#'   saved in (it must exist).
+#' @param aes.style (optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Column of
+#'   \code{aes.plotopts} checked first for each parameter; \code{$default.value}
+#'   is used when that column is missing or blank for the row. An old
+#'   \code{$overide.value} column is still read when \code{aes.style =
+#'   "override.value"} and that column is absent.
+#' @param arrow.panel (optional, default = \code{"first"}) Character, default \code{"first"}. With
+#'   \code{cover.arrows = TRUE}: \code{"first"} draws the arrow on the first
+#'   canopy/understory bullseye in \code{sub.plots} only; \code{"all"} draws it
+#'   on every one.
+#' @param auto.scale (optional, default = \code{TRUE}) Logical, default \code{TRUE}. \code{TRUE}: figure width is
+#'   6.5 in and height is \code{$plot.height}. \code{FALSE}: each panel is
+#'   \code{subplot.size.width} wide and the figure is
+#'   \code{subplot.size.height} high.
+#' @param cover.arrows (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Draw the horizontal
+#'   microphone orientation arrow on the canopy/understory bullseyes (see
+#'   \code{arrow.panel}). Does not affect \code{"mic.bar"} or \code{"mic.bull"}.
+#' @param mean.cover (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Draw the dashed circle at the
+#'   mean of the four quadrants on the canopy/understory bullseyes.
+#' @param panel.labels (optional, default = \code{NULL}) Character vector or \code{NULL} (default). One label
+#'   per \code{sub.plots} entry (e.g. \code{c("(a)", "(b)", "(c)", "(d)")}),
+#'   drawn at the bottom right of each panel. \code{NULL} draws none.
+#' @param quadrant.cover (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Draw the four quadrant
+#'   wedges on the canopy/understory bullseyes.
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplify accented
+#'   letters and symbols (\code{é} to \code{e}, \code{×} to \code{X}) and
+#'   remove other non-ASCII characters (\code{°}, \code{µ}, ...) in \code{data}
+#'   and \code{mic}, headers included, before anything else.
+#' @param strip.special.plotopts (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Same for
+#'   \code{aes.plotopts}. With \code{FALSE}, \code{aes.plotopts} is left as is (so
+#'   labels keep symbols such as \code{°}), but the function stops with an
+#'   error naming the rows if it holds characters that cannot be read in this
+#'   R session.
+#' @param sub.plots (optional, default = \code{c("canopy.bull", "mic.bar", "mic.bull", "understory.bull")}) Character vector, default \code{c("canopy.bull", "mic.bar",
 #'   "mic.bull", "understory.bull")}. Which panels to draw, left to right.
 #'   Allowed values: \code{"canopy.bull"} (canopy cover bullseye),
 #'   \code{"mic.bar"} (microphone height bar with orientation icon),
 #'   \code{"mic.bull"} (microphone orientation bullseye) and
 #'   \code{"understory.bull"} (understory cover bullseye). Values may repeat;
 #'   any other value stops with an error.
-#' @param cover.arrows Logical, default \code{TRUE}. Draw the horizontal
-#'   microphone orientation arrow on the canopy/understory bullseyes (see
-#'   \code{arrow.panel}). Does not affect \code{"mic.bar"} or \code{"mic.bull"}.
-#' @param arrow.panel Character, default \code{"first"}. With
-#'   \code{cover.arrows = TRUE}: \code{"first"} draws the arrow on the first
-#'   canopy/understory bullseye in \code{sub.plots} only; \code{"all"} draws it
-#'   on every one.
-#' @param panel.labels Character vector or \code{NULL} (default). One label
-#'   per \code{sub.plots} entry (e.g. \code{c("(a)", "(b)", "(c)", "(d)")}),
-#'   drawn at the bottom right of each panel. \code{NULL} draws none.
-#' @param title.size.adjust Number, default \code{0}. Points added to the panel
-#'   title size after automatic sizing (e.g. \code{-2}); the result is at
-#'   least 4 pt. Axis text and \code{panel.labels} are not changed.
-#' @param mean.cover Logical, default \code{TRUE}. Draw the dashed circle at the
-#'   mean of the four quadrants on the canopy/understory bullseyes.
-#' @param quadrant.cover Logical, default \code{TRUE}. Draw the four quadrant
-#'   wedges on the canopy/understory bullseyes.
-#' @param auto.scale Logical, default \code{TRUE}. \code{TRUE}: figure width is
-#'   6.5 in and height is \code{$plot.height}. \code{FALSE}: each panel is
-#'   \code{subplot.size.width} wide and the figure is
-#'   \code{subplot.size.height} high.
-#' @param subplot.size.height Positive number, default \code{3}. Figure height
+#' @param subplot.size.height (optional, default = \code{3}) Positive number, default \code{3}. Figure height
 #'   in inches when \code{auto.scale = FALSE}; otherwise ignored.
-#' @param subplot.size.width Positive number, default \code{2}. Width of each
+#' @param subplot.size.width (optional, default = \code{2}) Positive number, default \code{2}. Width of each
 #'   panel in inches when \code{auto.scale = FALSE} (figure width =
 #'   \code{subplot.size.width * length(sub.plots)}); otherwise ignored.
-#' @param strip.special Logical, default \code{TRUE}. Simplify accented
-#'   letters and symbols (\code{é} to \code{e}, \code{×} to \code{X}) and
-#'   remove other non-ASCII characters (\code{°}, \code{µ}, ...) in \code{data}
-#'   and \code{mic}, headers included, before anything else.
-#' @param strip.special.plotopts Logical, default \code{FALSE}. Same for
-#'   \code{aes.plotopts}. With \code{FALSE}, \code{aes.plotopts} is left as is (so
-#'   labels keep symbols such as \code{°}), but the function stops with an
-#'   error naming the rows if it holds characters that cannot be read in this
-#'   R session.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param title.size.adjust (optional, default = \code{0}) Number, default \code{0}. Points added to the panel
+#'   title size after automatic sizing (e.g. \code{-2}); the result is at
+#'   least 4 pt. Axis text and \code{panel.labels} are not changed.
+#' @param ... (optional) Plot settings typed into the call, named as the
+#'   \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
+#'   columns), e.g. \code{legend.position = "bottom"},
+#'   \code{plot.width = 8}. A vector is joined with ";". Each setting is
+#'   taken from the function call, then \code{aes.plotopts} (its custom-style column, then
+#'   \code{$default.value}). A setting given here does not need a row in
+#'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
+#'   function does not use.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -266,24 +268,31 @@
 #'                         sub.plots = c("canopy.bull", "understory.bull"),
 #'                         arrow.panel = "all", panel.labels = c("(a)", "(b)"))
 #' }
-batz.plot.bullseye_clutter.mic <- function(data, mic, aes.plotopts = NULL, project.name = "new.project",
-                                     aes.style = "override.value",
-                                     dir.save = getwd(), save.auto = TRUE,
-                                     sub.plots = c("canopy.bull", "mic.bar",
+batz.plot.bullseye_clutter.mic <- function(data,
+                                           mic,
+                                           aes.plotopts = util_session.default("pltop.pooled", NULL),
+                                           project.name = util_session.default("project.name", "new.project"),
+                                           save.auto = TRUE,
+                                           dir.save = getwd(),
+                                           aes.style = "override.value",
+                                           arrow.panel = "first",
+                                           auto.scale = TRUE,
+                                           cover.arrows = TRUE,
+                                           mean.cover = TRUE,
+                                           panel.labels = NULL,
+                                           quadrant.cover = TRUE,
+                                           strip.special = TRUE,
+                                           strip.special.plotopts = FALSE,
+                                           sub.plots = c("canopy.bull", "mic.bar",
                                                    "mic.bull", "understory.bull"),
-                                     cover.arrows = TRUE, arrow.panel = "first",
-                                     panel.labels = NULL, title.size.adjust = 0,
-                                     mean.cover = TRUE,
-                                     quadrant.cover = TRUE,
-                                     auto.scale = TRUE,
-                                     subplot.size.height = 3,
-                                     subplot.size.width = 2,
-                                     strip.special = TRUE,
-                                     strip.special.plotopts = FALSE, ...,
-                                     beep.finished = FALSE,
-                                     beep.success = 4,
-                                     beep.failure = 9,
-                                     beep.mixed = 6) {
+                                           subplot.size.height = 3,
+                                           subplot.size.width = 2,
+                                           title.size.adjust = 0,
+                                           ...,
+                                           beep.finished = FALSE,
+                                           beep.success = 4,
+                                           beep.failure = 9,
+                                           beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.bullseye_clutter.mic", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
@@ -295,6 +304,9 @@ batz.plot.bullseye_clutter.mic <- function(data, mic, aes.plotopts = NULL, proje
   ## (header standardization/checks included). special.strip() returns
   ## non-data-frames unchanged and only modifies these local copies.
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.bullseye_clutter.mic")
+  if (!missing(mic) && util_is.layered(mic)) mic <- util_df.layer(mic, "mic", "batz.plot.bullseye_clutter.mic")
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_aes_legacy(plotutil_dots(...), "batz.plot.bullseye_clutter.mic")   # old argument name aes.default / plotopts
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, "batz.plot.bullseye_clutter.mic")   # data frame, settings .csv path or pooled .xlsx path
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_default_plotopts("batz.plot.bullseye_clutter.mic")   # built-in settings

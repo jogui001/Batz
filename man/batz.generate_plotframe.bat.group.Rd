@@ -6,16 +6,16 @@
 \usage{
 batz.generate_plotframe.bat.group(
   data,
-  species.list = NULL,
-  groupby.date = "date.monitoringnight",
-  duplicates.remove = TRUE,
-  dir.save = getwd(),
-  save.auto = TRUE,
-  write.output = TRUE,
-  project.name = "",
   family.ref = NULL,
+  project.name = util_session.default("project.name", ""),
+  save.auto = TRUE,
+  dir.save = getwd(),
+  duplicates.remove = TRUE,
+  groupby.date = "date.monitoringnight",
   snake_case = FALSE,
+  species.list = NULL,
   strip.special = TRUE,
+  write.output = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -23,26 +23,19 @@ batz.generate_plotframe.bat.group(
 )
 }
 \arguments{
-\item{data}{Data frame of vetted detections, one row per recording (see
-Details for required columns).}
+\item{data}{(required) Data frame of vetted detections, one row per recording (see
+Details for required columns). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{species.list}{Character vector, default \code{NULL}. Every species to
-report; each gets a row for every project/year/community, zero-filled
-where not detected. \code{NULL} uses the unique species in \code{data}
-(sorted).}
+\item{family.ref}{(optional, default = \code{NULL}) Data frame, default \code{NULL}. Used to fill
+\code{$family}: a \code{family} column and a \code{species} and/or
+\code{genus} column (headers matched with \code{canonicalize.headers()}).
+\code{NULL} uses only the built-in genus table. See \strong{Family} in
+Details. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{groupby.date}{Character, default \code{"date.monitoringnight"}.
-Name of the monitoring-night date column (same as in
-\code{\link{batz.generate_plotframe.bat}}).}
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}: start of the output
+file name. \code{""} uses \code{"plotframe"}.}
 
-\item{duplicates.remove}{Logical, default \code{TRUE}. Drop exact
-duplicate rows from \code{data} before counting; the number dropped is
-reported with \code{message()}.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the output Excel file is
-written to when \code{write.output = TRUE}.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; each
 output (plot or table) is printed instead. \code{"generate <number>"}
@@ -52,7 +45,31 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{write.output}{Logical, default \code{TRUE}. Write the output Excel file
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the output Excel file is
+written to when \code{write.output = TRUE}.}
+
+\item{duplicates.remove}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Drop exact
+duplicate rows from \code{data} before counting; the number dropped is
+reported with \code{message()}.}
+
+\item{groupby.date}{(optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}.
+Name of the monitoring-night date column (same as in
+\code{\link{batz.generate_plotframe.bat}}).}
+
+\item{snake_case}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} replaces every
+\code{"."} in the output column names with \code{"_"} and changes nothing
+else (\code{snake.headers()}), e.g. \code{$date_monitoringnight_sampled}.}
+
+\item{species.list}{(optional, default = \code{NULL}) Character vector, default \code{NULL}. Every species to
+report; each gets a row for every project/year/community, zero-filled
+where not detected. \code{NULL} uses the unique species in \code{data}
+(sorted).}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplifies accented
+letters and removes other non-ASCII characters from \code{data} (this
+function's local copy only) before matching.}
+
+\item{write.output}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write the output Excel file
 to \code{dir.save} as
 \verb{<project.name>_bat.group_<DATE1>to<DATE2>_<timestamp>.xlsx}
 (dates = first/last monitoring night, \code{YYYYMMDD}, or \code{nodata}
@@ -60,36 +77,19 @@ when the nights can't be read as dates; timestamp = save time,
 \code{YYYYMMDDHHMMSS}), with the tabs \code{bat.group} and
 a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). The saved name is printed.}
 
-\item{project.name}{Character, default \code{""}: start of the output
-file name. \code{""} uses \code{"plotframe"}.}
-
-\item{family.ref}{Data frame, default \code{NULL}. Used to fill
-\code{$family}: a \code{family} column and a \code{species} and/or
-\code{genus} column (headers matched with \code{canonicalize.headers()}).
-\code{NULL} uses only the built-in genus table. See \strong{Family} in
-Details.}
-
-\item{snake_case}{Logical, default \code{FALSE}. \code{TRUE} replaces every
-\code{"."} in the output column names with \code{"_"} and changes nothing
-else (\code{snake.headers()}), e.g. \code{$date_monitoringnight_sampled}.}
-
-\item{strip.special}{Logical, default \code{TRUE}. Simplifies accented
-letters and removes other non-ASCII characters from \code{data} (this
-function's local copy only) before matching.}
-
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

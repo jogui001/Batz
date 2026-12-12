@@ -6,24 +6,24 @@
 \usage{
 batz.datawrangler_format.vetted(
   data,
-  headers.lower = TRUE,
-  headers.rename = c(site = "aru.name", `manual id` = "species"),
   aru.recode = NULL,
+  community.recode = NULL,
+  project.name = util_session.default("project.name", ""),
+  save.auto = TRUE,
+  dir.save = getwd(),
   community.add = TRUE,
+  community.overwrite = FALSE,
   community.pattern = "^[A-Za-z]+",
   community.suffix.drop = "BC",
-  community.recode = NULL,
-  community.overwrite = FALSE,
-  project = "",
+  duplicates.remove = FALSE,
+  headers.lower = TRUE,
+  headers.rename = c(site = "aru.name", `manual id` = "species"),
   latitude.sign = "asis",
   longitude.sign = "asis",
-  duplicates.remove = FALSE,
-  dir.save = getwd(),
-  save.auto = TRUE,
-  write.output = TRUE,
-  project.name = "",
+  project = "",
   snake_case = FALSE,
   strip.special = TRUE,
+  write.output = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -31,70 +31,21 @@ batz.datawrangler_format.vetted(
 )
 }
 \arguments{
-\item{data}{Data frame of vetted detections, one row per recording.}
+\item{data}{(required) Data frame of vetted detections, one row per recording. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{headers.lower}{Logical, default \code{TRUE}. Lower-case every
-header (spaces and punctuation are kept, e.g. \code{"DATE-12"} becomes
-\code{"date-12"}, \code{"IN FILE"} becomes \code{"in file"}).}
-
-\item{headers.rename}{Named character vector, default
-\code{c("site" = "aru.name", "manual id" = "species")}: old header =
-new header. Old headers are matched ignoring case, spaces and
-punctuation (\code{"MANUAL ID"}, \code{"Manual_ID"} and
-\code{"manual.id"} all match \code{"manual id"}). A rename is skipped,
-with a NOTE, when the new header already exists. \code{NULL} = no
-renaming. Duplicate headers after renaming stop the function.}
-
-\item{aru.recode}{Data frame, default \code{NULL} (no recoding). Recodes
+\item{aru.recode}{(optional, default = \code{NULL}) Data frame, default \code{NULL} (no recoding). Recodes
 ARU names: column 1 = name in the file, column 2 = new name (read by
 position, like \code{\link{batz.datawrangler_rename}}). Matching ignores
-case and outer spaces.}
+case and outer spaces. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{community.add}{Logical, default \code{TRUE}. Fill \code{$community}
-from \code{$aru.name} (see \code{community.pattern},
-\code{community.suffix.drop}, \code{community.recode}).}
-
-\item{community.pattern}{Character, default \code{"^[A-Za-z]+"}. Regular
-expression for the part of \code{$aru.name} that is the community
-code - by default the letters before the first digit or other
-character (\code{"OLMN3"} gives \code{"OLMN"}, \code{"ES902"} gives
-\code{"ES"}).}
-
-\item{community.suffix.drop}{Character vector, default \code{"BC"}.
-Endings removed from the community code (case ignored), so base-camp
-ARUs join their community (\code{"KABC_06"} gives \code{"KABC"}, then
-\code{"KA"}). Use \code{character(0)} to keep them separate.}
-
-\item{community.recode}{Data frame, default \code{NULL}. Column 1 =
+\item{community.recode}{(optional, default = \code{NULL}) Data frame, default \code{NULL}. Column 1 =
 community code as derived, column 2 = community to use (by position,
-case ignored). Applied after \code{community.suffix.drop}.}
+case ignored). Applied after \code{community.suffix.drop}. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{community.overwrite}{Logical, default \code{FALSE}. \code{FALSE}
-only fills blank \code{$community} values (or creates the column);
-\code{TRUE} replaces every value.}
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}: start of the file
+name. \code{""} uses \code{project} if given, otherwise \code{"vetted"}.}
 
-\item{project}{Character, default \code{""}. Value written to
-\code{$project} for every row (e.g. \code{"South"}). \code{""} leaves
-\code{$project} as it is (or absent).}
-
-\item{latitude.sign}{Character, default \code{"asis"}. \code{"south"}
-makes every latitude negative, \code{"north"} positive, \code{"asis"}
-leaves them. The column is found as \code{$latitude} or \code{$lat}.}
-
-\item{longitude.sign}{Character, default \code{"asis"}. \code{"west"}
-makes every longitude negative, \code{"east"} positive, \code{"asis"}
-leaves them. Found as \code{$longitude}, \code{$long} or \code{$lon}.}
-
-\item{duplicates.remove}{Logical, default \code{FALSE}. \code{TRUE}
-drops exact duplicate rows (reported). Off by default so the tidied
-file keeps every record; \code{\link{batz.generate_plotframe.bat.group}}
-and \code{\link{batz.plot.heatmap_activity.site}} remove duplicates
-themselves.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the Excel file is
-written to (created if needed).}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; each
 output (plot or table) is printed instead. \code{"generate <number>"}
@@ -104,7 +55,67 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{write.output}{Logical, default \code{TRUE}. Write the result as
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the Excel file is
+written to (created if needed).}
+
+\item{community.add}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Fill \code{$community}
+from \code{$aru.name} (see \code{community.pattern},
+\code{community.suffix.drop}, \code{community.recode}).}
+
+\item{community.overwrite}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{FALSE}
+only fills blank \code{$community} values (or creates the column);
+\code{TRUE} replaces every value.}
+
+\item{community.pattern}{(optional, default = \code{"^[A-Za-z]+"}) Character, default \code{"^[A-Za-z]+"}. Regular
+expression for the part of \code{$aru.name} that is the community
+code - by default the letters before the first digit or other
+character (\code{"OLMN3"} gives \code{"OLMN"}, \code{"ES902"} gives
+\code{"ES"}).}
+
+\item{community.suffix.drop}{(optional, default = \code{"BC"}) Character vector, default \code{"BC"}.
+Endings removed from the community code (case ignored), so base-camp
+ARUs join their community (\code{"KABC_06"} gives \code{"KABC"}, then
+\code{"KA"}). Use \code{character(0)} to keep them separate.}
+
+\item{duplicates.remove}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE}
+drops exact duplicate rows (reported). Off by default so the tidied
+file keeps every record; \code{\link{batz.generate_plotframe.bat.group}}
+and \code{\link{batz.plot.heatmap_activity.site}} remove duplicates
+themselves.}
+
+\item{headers.lower}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Lower-case every
+header (spaces and punctuation are kept, e.g. \code{"DATE-12"} becomes
+\code{"date-12"}, \code{"IN FILE"} becomes \code{"in file"}).}
+
+\item{headers.rename}{(optional, default = \code{c(site = "aru.name", `manual id` = "species")}) Named character vector, default
+\code{c("site" = "aru.name", "manual id" = "species")}: old header =
+new header. Old headers are matched ignoring case, spaces and
+punctuation (\code{"MANUAL ID"}, \code{"Manual_ID"} and
+\code{"manual.id"} all match \code{"manual id"}). A rename is skipped,
+with a NOTE, when the new header already exists. \code{NULL} = no
+renaming. Duplicate headers after renaming stop the function.}
+
+\item{latitude.sign}{(optional, default = \code{"asis"}) Character, default \code{"asis"}. \code{"south"}
+makes every latitude negative, \code{"north"} positive, \code{"asis"}
+leaves them. The column is found as \code{$latitude} or \code{$lat}.}
+
+\item{longitude.sign}{(optional, default = \code{"asis"}) Character, default \code{"asis"}. \code{"west"}
+makes every longitude negative, \code{"east"} positive, \code{"asis"}
+leaves them. Found as \code{$longitude}, \code{$long} or \code{$lon}.}
+
+\item{project}{(optional, default = \code{""}) Character, default \code{""}. Value written to
+\code{$project} for every row (e.g. \code{"South"}). \code{""} leaves
+\code{$project} as it is (or absent).}
+
+\item{snake_case}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} replaces every
+\code{"."} in the output headers with \code{"_"} and changes nothing else
+(\code{snake.headers()}), so \code{"aru.name"} becomes \code{"aru_name"}
+and \code{"date-12"} stays \code{"date-12"}.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplifies accented
+letters and removes other non-ASCII characters (headers and values).}
+
+\item{write.output}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write the result as
 \verb{<project.name>_vetted.format_<DATE1>to<DATE2>_<timestamp>.xlsx}
 (dates = earliest/latest value of \code{$date-12} or, failing that,
 \code{$date.monitoringnight}, read as \code{m/d/Y}, \code{Y-m-d},
@@ -113,30 +124,19 @@ column or the dates can't be read; timestamp = \code{YYYYMMDDHHMMSS}).
 The workbook has the tabs \code{vetted.format} (the data), a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}) and
 \code{log} (the format log). The saved name is printed.}
 
-\item{project.name}{Character, default \code{""}: start of the file
-name. \code{""} uses \code{project} if given, otherwise \code{"vetted"}.}
-
-\item{snake_case}{Logical, default \code{FALSE}. \code{TRUE} replaces every
-\code{"."} in the output headers with \code{"_"} and changes nothing else
-(\code{snake.headers()}), so \code{"aru.name"} becomes \code{"aru_name"}
-and \code{"date-12"} stays \code{"date-12"}.}
-
-\item{strip.special}{Logical, default \code{TRUE}. Simplifies accented
-letters and removes other non-ASCII characters (headers and values).}
-
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

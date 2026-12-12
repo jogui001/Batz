@@ -292,7 +292,7 @@ ok(all(grepl("^TRUE ; mon.ngh", lg$strip.special)), "datawrangler_headers.accept
 cat("   filename recorded:", unique(lg[[intersect(c("filename","file.name"), names(lg))[1]]]), "\n")
 ## 6. generate_plotopts: writes the built-in settings (Batz_reference_db), no master files
 so2 <- file.path(tempdir(),"pon"); dir.create(so2, showWarnings = FALSE)
-f6 <- batz.generate_plotopts(c("batz.plot.bullseye_clutter.mic", "batz.plot.barfloat_detect.1st.last", "batz.plot.bar_activity.site"), dir.save = so2, project.name = "t")
+f6 <- batz.generate_plotopts(functions = c("batz.plot.bullseye_clutter.mic", "batz.plot.barfloat_detect.1st.last", "batz.plot.bar_activity.site"), dir.save = so2, project.name = "t")
 ok(length(f6) == 3 && identical(read.csv(file.path(so2, f6[1]), check.names = FALSE, colClasses = "character", na.strings = character(0))$parameter,
                                 Batz:::batz.db("plotopts.batz.plot.bullseye_clutter.mic")$parameter), "generate_plotopts: written from the built-in settings")
 ## 7. treeusa: a small reference file written to a temp folder (a hybrid "x" and an accented common name)
@@ -350,8 +350,8 @@ src <- readLines("/home/claude/ss/tests_agentD/test1.R")
 ## 6. generate_plotopts: default keeps the degree sign; TRUE simplifies
 ## (the built-in settings come from Batz_reference_db; special characters there are kept by default)
 s1 <- mk("po1"); s2 <- mk("po2")
-batz.generate_plotopts("batz.plot.bar_activity.site", dir.save = s1, project.name = "t")
-batz.generate_plotopts("batz.plot.bar_activity.site", dir.save = s2, project.name = "t", strip.special.plotopts = TRUE)
+batz.generate_plotopts(functions = "batz.plot.bar_activity.site", dir.save = s1, project.name = "t")
+batz.generate_plotopts(functions = "batz.plot.bar_activity.site", dir.save = s2, project.name = "t", strip.special.plotopts = TRUE)
 b <- readLines(list.files(s2, full.names = TRUE)[1], encoding = "UTF-8")
 ok(!any(grepl("[^\\x01-\\x7F]", b, perl = TRUE)), "generate_plotopts strip.special.plotopts = TRUE: ASCII only")
 cat("\nFAILURES:", length(FAILS), "\n"); if (length(FAILS)) print(FAILS)

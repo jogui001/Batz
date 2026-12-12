@@ -5,38 +5,38 @@
 \title{Download Weather Underground data for every ARU in an ARU list}
 \usage{
 batz.generate_weatherunderground.arulist(
-  dir.load = getwd(),
-  load.pattern = c("*arulist.csv", "*arulist.xlsx"),
-  dir.sub = FALSE,
   data = NULL,
-  strip.special = TRUE,
-  sunregion = TRUE,
+  project.name = util_session.default("project.name", ""),
+  dir.load = getwd(),
+  dir.sub = FALSE,
+  load.pattern = c("*arulist.csv", "*arulist.xlsx"),
+  save.auto = TRUE,
+  dir.save = getwd(),
+  api.key = util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
+  data.check = TRUE,
+  date.end = NULL,
+  date.start = NULL,
+  day.check = 7,
+  distance.check = 5,
   distance.max = 50,
+  flag.check = 0.5,
+  interval.check = c("random", "month", "season"),
+  precip.check = 5,
+  query.max = 60,
+  sample.check = c("random", "consecutive"),
+  sample.interval_min = 60,
+  skip.stations = TRUE,
+  station.check = 4,
   station.max = 10,
   station.type = c("pws", "airport"),
-  api.key = Sys.getenv("WU_API_KEY"),
-  query.max = 60,
-  sample.interval_min = 60,
+  strip.special = TRUE,
+  sunregion = TRUE,
+  temp.check = 2,
   units = c("metric", "imperial", "both"),
+  weather.patched = FALSE,
   weather.type = c("Temperature", "Dew Point", "Humidity", "Wind", "Wind Speed",
     "Wind Gust", "Pressure", "Precip.", "UV", "Solar"),
-  weather.patched = FALSE,
-  data.check = TRUE,
-  temp.check = 2,
-  precip.check = 5,
   wind.check = 2,
-  station.check = 4,
-  distance.check = 5,
-  day.check = 7,
-  interval.check = c("random", "month", "season"),
-  sample.check = c("random", "consecutive"),
-  flag.check = 0.5,
-  skip.stations = TRUE,
-  date.start = NULL,
-  date.end = NULL,
-  dir.save = getwd(),
-  save.auto = TRUE,
-  project.name = "",
   ...,
   beep.finished = FALSE,
   beep.success = 4,
@@ -45,60 +45,135 @@ batz.generate_weatherunderground.arulist(
 )
 }
 \arguments{
-\item{dir.load}{Character, default \code{getwd()}. Folder searched for
+\item{data}{(optional, default = \code{NULL}) \code{NULL} (default) or a data frame: an ARU list already in
+R (e.g. \code{data = aru.list}). When given, it is used instead of the
+files (\code{dir.load}, \code{load.pattern} and \code{dir.sub} are not
+used), with the same headers and checks. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Written in the
+\code{$project.name} column of \code{$weatherstation.data}, and first part of the file
+name (spaces become "-").}
+
+\item{dir.load}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder searched for
 files matching \code{load.pattern}. The function stops if no file is
 found.
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 every folder must exist, and a file found more than once is read once.}
 
-\item{load.pattern}{Character, default \code{c("*arulist.csv",
+\item{dir.sub}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE}: also search
+sub-folders of \code{dir.load}.}
+
+\item{load.pattern}{(optional, default = \code{c("*arulist.csv", "*arulist.xlsx")}) Character, default \code{c("*arulist.csv",
   "*arulist.xlsx")}. Wildcard (glob) file-name pattern of the ARU list(s).
 All matching files are stacked; an Excel file is read from its first tab
 that is not \code{function.setting} or \code{log}.}
 
-\item{dir.sub}{Logical, default \code{FALSE}. \code{TRUE}: also search
-sub-folders of \code{dir.load}.}
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
+\code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
+\code{"print"}: nothing is saved; each
+output (plot or table) is printed instead. \code{"generate <number>"}
+(e.g. \code{"generate 5"}): nothing is saved; up to \code{<number>}
+outputs are created as objects in the R global environment, each named
+after the file it would have been saved as, without the extension and the
+time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
+creates every output.}
 
-\item{data}{\code{NULL} (default) or a data frame: an ARU list already in
-R (e.g. \code{data = aru.list}). When given, it is used instead of the
-files (\code{dir.load}, \code{load.pattern} and \code{dir.sub} are not
-used), with the same headers and checks.}
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the Excel
+workbook is saved in (created if needed), named
+\verb{<project.name>_weatherdata_<YYYYMMDD>to<YYYYMMDD>_<YYYYMMDDHHMMSS>.xlsx}
+(the first and last date downloaded, then the time of the run;
+\verb{weatherdata_...} when \code{project.name} is blank). Tabs: see
+Value. It is saved also when no data was downloaded (the log says why).}
 
-\item{strip.special}{Logical, default \code{TRUE}. Simplify or remove
-non-ASCII characters in each loaded file (as in
-\code{batz.generate_suntimes.arulist()}), so e.g. a latitude followed by
-a degree sign still reads as a number.}
-
-\item{sunregion}{Logical, default \code{TRUE}. \code{TRUE}: the weather
-stations are found from \code{$sunregion} and its
-\code{$sunregion.latitude} / \code{$sunregion.longitude}. \code{FALSE}:
-from \code{$aru.name} and its \code{$latitude} / \code{$longitude}.}
-
-\item{distance.max}{Numeric, default \code{50}. How far from the site to
-look, in km. Several distances (e.g. \code{c(5, 10, 25, 50)}) also count
-the stations within each one.}
-
-\item{station.max}{Numeric, default \code{10}. Stop once this many stations
-(nearest first) are listed for a site. \code{Inf} lists every station out
-to \code{max(distance.max)}.}
-
-\item{station.type}{Character, default \code{c("pws", "airport")}. Which
-Weather Underground station types to include.}
-
-\item{api.key}{Character, default \code{Sys.getenv("WU_API_KEY")}. A
+\item{api.key}{(optional, default = \code{api.weather} if that object is in your R session, else \code{Sys.getenv("WU_API_KEY")}) Character, default \code{Sys.getenv("WU_API_KEY")}. A
 weather.com / Weather Underground API key. Keep it out of scripts that go
 to GitHub: set it once per session with
 \code{Sys.setenv(WU_API_KEY = "<key>")}.}
 
-\item{query.max}{Numeric, default \code{60}. Most station-search look-ups per
+\item{data.check}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Step 2 of picking a
+station: after it passes the check that it records the data needed,
+compare its daily values with the stations around it (see
+\strong{data.check} in Details). \code{FALSE}: no comparison.}
+
+\item{date.start, date.end}{(optional, default = \code{NULL}) Character \code{"YYYY-MM-DD"} (or Date), default
+\code{NULL}: each ARU's dates come from the ARU list (Details, "Dates").
+When given, each replaces that date of the ARU list for every ARU (one
+can be given without the other). Dates after today: see Details,
+"Dates".}
+
+\item{day.check}{(optional, default = \code{7}) Whole number, default \code{7}. Number of days of data
+to check in each \code{interval.check} window; \code{""}: every date.}
+
+\item{distance.check}{(optional, default = \code{5}) Number, default \code{5}. Distance (km) from the
+station being checked within which the comparison stations must be;
+\code{""}: no distance limit (the nearest stations Weather Underground
+returns for the point, up to 10).}
+
+\item{distance.max}{(optional, default = \code{50}) Numeric, default \code{50}. How far from the site to
+look, in km. Several distances (e.g. \code{c(5, 10, 25, 50)}) also count
+the stations within each one.}
+
+\item{flag.check}{(optional, default = \code{0.5}) Number between 0 and 1, default \code{0.5}. A value is
+flagged when it is outside the accepted difference on more than this
+proportion of the days checked.}
+
+\item{interval.check}{(optional, default = \code{c("random", "month", "season")}) Character, default \code{"random"}. How the dates
+are cut into windows: \code{"random"} one window, the whole date range;
+\code{"month"} one window every 30 days; \code{"season"} one window
+every 120 days (from the first date).}
+
+\item{precip.check}{(optional, default = \code{5}) Number, default \code{5}. Accepted difference
+(mm/day) in daily precipitation total (\code{""} / \code{NULL}: not
+checked). Used when \code{weather.type} includes Precip.}
+
+\item{query.max}{(optional, default = \code{60}) Numeric, default \code{60}. Most station-search look-ups per
 site and station type (see Details).}
 
-\item{sample.interval_min}{Numeric, default \code{60}. The longest average
+\item{sample.check}{(optional, default = \code{c("random", "consecutive")}) Character, default \code{"random"}. Which days in
+each window: \code{"random"} \code{day.check} days at random
+(repeatable: the same days on a re-run); \code{"consecutive"}
+\code{day.check} days in a row from the window's first day. A window
+shorter than \code{day.check} days is checked on all its days.}
+
+\item{sample.interval_min}{(optional, default = \code{60}) Numeric, default \code{60}. The longest average
 time, in minutes, between a station's records: a station that records less
 often (or whose recording rate can't be read, e.g. not reporting) is not
 used and not counted (see Details).}
 
-\item{units}{Character, default \code{"metric"} (when not given). Weather
+\item{skip.stations}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. \code{TRUE}: a
+flagged station is skipped and the next nearest station tried (the flag
+is kept in the log). \code{FALSE}: a flagged station is kept and
+flagged for the user (NOTE, log, data.check tab).}
+
+\item{station.check}{(optional, default = \code{4}) Whole number, 3 or more, default \code{4}. Number of
+nearby stations to compare with (the nearest that have daily
+summaries). At least 3 are needed: with fewer the station is not
+checked; with 3 or more but fewer than \code{station.check} it is
+checked against those found. Either way a NOTE says so.}
+
+\item{station.max}{(optional, default = \code{10}) Numeric, default \code{10}. Stop once this many stations
+(nearest first) are listed for a site. \code{Inf} lists every station out
+to \code{max(distance.max)}.}
+
+\item{station.type}{(optional, default = \code{c("pws", "airport")}) Character, default \code{c("pws", "airport")}. Which
+Weather Underground station types to include.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplify or remove
+non-ASCII characters in each loaded file (as in
+\code{batz.generate_suntimes.arulist()}), so e.g. a latitude followed by
+a degree sign still reads as a number.}
+
+\item{sunregion}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. \code{TRUE}: the weather
+stations are found from \code{$sunregion} and its
+\code{$sunregion.latitude} / \code{$sunregion.longitude}. \code{FALSE}:
+from \code{$aru.name} and its \code{$latitude} / \code{$longitude}.}
+
+\item{temp.check}{(optional, default = \code{2}) Number, default \code{2}. Accepted difference (C)
+between the station's daily average / maximum / minimum temperature and
+the median of the nearby stations' (\code{""} / \code{NULL}: not
+checked). Used when \code{weather.type} includes Temperature.}
+
+\item{units}{(optional, default = \code{c("metric", "imperial", "both")}) Character, default \code{"metric"} (when not given). Weather
 Underground gives imperial units; metric columns are converted to the
 units Weather Underground itself uses for metric (°C, km/h, hPa, mm, km).
 \code{"metric"}: metric columns only. \code{"imperial"}: imperial only.
@@ -110,7 +185,13 @@ follow \code{name.standard_suggested.metric} /
 \code{name.standard_suggested.imperial} in
 \code{wunderground_headers_20261104.csv} (see Value).}
 
-\item{weather.type}{Character, default \code{c("Temperature", "Dew Point",
+\item{weather.patched}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE}: a station
+counts when it adds data the stations already picked don't have - an hour
+(station local time) with no value yet for one of the
+\code{weather.type}s - even if it doesn't record every type. Use it to fill
+gaps from several stations.}
+
+\item{weather.type}{(optional, default = \code{c("Temperature", "Dew Point", "Humidity", "Wind", "Wind Speed", "Wind Gust", "Pressure", "Precip.", "UV", "Solar")}) Character, default \code{c("Temperature", "Dew Point",
   "Humidity", "Wind", "Wind Speed", "Wind Gust", "Pressure", "Precip.",
   "UV", "Solar")}. The kinds of data required (wunderground.com table
 headers, matched ignoring case; \code{"Condition"} and
@@ -118,108 +199,27 @@ headers, matched ignoring case; \code{"Condition"} and
 doesn't record all of them over the dates is not counted (unless
 \code{weather.patched = TRUE}). An unknown type stops the function.}
 
-\item{weather.patched}{Logical, default \code{FALSE}. \code{TRUE}: a station
-counts when it adds data the stations already picked don't have - an hour
-(station local time) with no value yet for one of the
-\code{weather.type}s - even if it doesn't record every type. Use it to fill
-gaps from several stations.}
-
-\item{data.check}{Logical, default \code{TRUE}. Step 2 of picking a
-station: after it passes the check that it records the data needed,
-compare its daily values with the stations around it (see
-\strong{data.check} in Details). \code{FALSE}: no comparison.}
-
-\item{temp.check}{Number, default \code{2}. Accepted difference (C)
-between the station's daily average / maximum / minimum temperature and
-the median of the nearby stations' (\code{""} / \code{NULL}: not
-checked). Used when \code{weather.type} includes Temperature.}
-
-\item{precip.check}{Number, default \code{5}. Accepted difference
-(mm/day) in daily precipitation total (\code{""} / \code{NULL}: not
-checked). Used when \code{weather.type} includes Precip.}
-
-\item{wind.check}{Number, default \code{2}. Accepted difference (m/s) in
+\item{wind.check}{(optional, default = \code{2}) Number, default \code{2}. Accepted difference (m/s) in
 daily average / maximum / minimum wind speed (\code{""} / \code{NULL}:
 not checked). Used when \code{weather.type} includes Wind or Wind
 Speed.}
 
-\item{station.check}{Whole number, 3 or more, default \code{4}. Number of
-nearby stations to compare with (the nearest that have daily
-summaries). At least 3 are needed: with fewer the station is not
-checked; with 3 or more but fewer than \code{station.check} it is
-checked against those found. Either way a NOTE says so.}
-
-\item{distance.check}{Number, default \code{5}. Distance (km) from the
-station being checked within which the comparison stations must be;
-\code{""}: no distance limit (the nearest stations Weather Underground
-returns for the point, up to 10).}
-
-\item{day.check}{Whole number, default \code{7}. Number of days of data
-to check in each \code{interval.check} window; \code{""}: every date.}
-
-\item{interval.check}{Character, default \code{"random"}. How the dates
-are cut into windows: \code{"random"} one window, the whole date range;
-\code{"month"} one window every 30 days; \code{"season"} one window
-every 120 days (from the first date).}
-
-\item{sample.check}{Character, default \code{"random"}. Which days in
-each window: \code{"random"} \code{day.check} days at random
-(repeatable: the same days on a re-run); \code{"consecutive"}
-\code{day.check} days in a row from the window's first day. A window
-shorter than \code{day.check} days is checked on all its days.}
-
-\item{flag.check}{Number between 0 and 1, default \code{0.5}. A value is
-flagged when it is outside the accepted difference on more than this
-proportion of the days checked.}
-
-\item{skip.stations}{Logical, default \code{TRUE}. \code{TRUE}: a
-flagged station is skipped and the next nearest station tried (the flag
-is kept in the log). \code{FALSE}: a flagged station is kept and
-flagged for the user (NOTE, log, data.check tab).}
-
-\item{date.start, date.end}{Character \code{"YYYY-MM-DD"} (or Date), default
-\code{NULL}: each ARU's dates come from the ARU list (Details, "Dates").
-When given, each replaces that date of the ARU list for every ARU (one
-can be given without the other). Dates after today: see Details,
-"Dates".}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the Excel
-workbook is saved in (created if needed), named
-\verb{<project.name>_weatherdata_<YYYYMMDD>to<YYYYMMDD>_<YYYYMMDDHHMMSS>.xlsx}
-(the first and last date downloaded, then the time of the run;
-\verb{weatherdata_...} when \code{project.name} is blank). Tabs: see
-Value. It is saved also when no data was downloaded (the log says why).}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
-\code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
-\code{"print"}: nothing is saved; each
-output (plot or table) is printed instead. \code{"generate <number>"}
-(e.g. \code{"generate 5"}): nothing is saved; up to \code{<number>}
-outputs are created as objects in the R global environment, each named
-after the file it would have been saved as, without the extension and the
-time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
-creates every output.}
-
-\item{project.name}{Character, default \code{""}. Written in the
-\code{$project.name} column of \code{$weatherstation.data}, and first part of the file
-name (spaces become "-").}
-
-\item{...}{The old argument \code{save} is still read as \code{save.auto}
+\item{...}{(optional) The old argument \code{save} is still read as \code{save.auto}
 (WARNING); when \code{save.auto} is also given, \code{save} is ignored.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

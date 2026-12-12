@@ -6,47 +6,48 @@
 #' family or growth habit. The base table can be extended or replaced with
 #' extra plant lists (\code{reference.data}, \code{pattern}).
 #'
-#' @param data A character (or factor) vector of tree/shrub names. A data
+#' @param data (required) A character (or factor) vector of tree/shrub names. A data
 #'   frame is not accepted (error).
-#' @param head.out Character vector, default \code{"common.name"}. One or
-#'   more reference-table columns to return (see Details for the columns).
-#'   An unknown column stops with an error listing the valid ones.
-#' @param dir.load Character, default \code{getwd()}. Folder searched for the
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param dir.load (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder searched for the
 #'   base reference file (\code{load.pattern}) and for extra files
 #'   (\code{pattern}).
 #'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 #'   every folder must exist, and a file found more than once is read once.
-#' @param load.pattern Character vector of file-name wildcards, default
+#' @param dir.sub (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Also search subfolders of
+#'   \code{dir.load} (for both \code{load.pattern} and \code{pattern}).
+#' @param load.pattern (optional, default = \code{c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*")}) Character vector of file-name wildcards, default
 #'   \code{c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*")}.
 #'   The base reference file (CSV, XLSX or XLS); matching ignores case. If
 #'   several files match, the first is used and a NOTE is printed.
-#' @param dir.sub Logical, default \code{TRUE}. Also search subfolders of
-#'   \code{dir.load} (for both \code{load.pattern} and \code{pattern}).
-#' @param pattern Character vector of file names/wildcards, default
+#' @param head.out (optional, default = \code{"common.name"}) Character vector, default \code{"common.name"}. One or
+#'   more reference-table columns to return (see Details for the columns).
+#'   An unknown column stops with an error listing the valid ones.
+#' @param pattern (optional, default = \code{"plant.names.csv"}) Character vector of file names/wildcards, default
 #'   \code{"plant.names.csv"}. Extra reference files to load when
 #'   \code{reference.data} is \code{"append"} or \code{"overwrite"};
 #'   ignored for \code{"default"}.
-#' @param reference.data Character, default \code{"default"}. One of
+#' @param reference.data (optional, default = \code{"default"}) Character, default \code{"default"}. One of
 #'   \code{"default"} (base table only), \code{"append"} (base table plus
 #'   the rows of every usable \code{pattern} file) or \code{"overwrite"}
 #'   (only the rows of the \code{pattern} files; the base table is used if
 #'   none is usable).
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE},
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 #'   accented letters and common symbols are simplified (\code{é} to
 #'   \code{e}, \code{×} to \code{X}, curly quotes to straight quotes) and
 #'   other non-ASCII characters (e.g. \code{°}, \code{µ}, \code{™}) are
 #'   removed, in every reference file (headers and values) and in
 #'   \code{data}.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -154,19 +155,21 @@
 #'
 #' @export
 batz.treeusa_recode.names <- function(data,
-                                       head.out       = "common.name",
-                                       dir.load       = getwd(),
-                                       load.pattern   = c("*USA.treeshrub_recode.names*",
+                                      dir.load       = getwd(),
+                                      dir.sub        = TRUE,
+                                      load.pattern   = c("*USA.treeshrub_recode.names*",
                                                            "*tree_species_and_shrubs*"),
-                                       dir.sub        = TRUE,
-                                       pattern        = "plant.names.csv",
-                                       reference.data = "default",
-                                       strip.special  = TRUE,
-                                       beep.finished  = FALSE,
-                                       beep.success   = 4,
-                                       beep.failure   = 9,
-                                       beep.mixed     = 6) {
+                                      head.out       = "common.name",
+                                      pattern        = "plant.names.csv",
+                                      reference.data = "default",
+                                      strip.special  = TRUE,
+                                      beep.finished  = FALSE,
+                                      beep.success   = 4,
+                                      beep.failure   = 9,
+                                      beep.mixed     = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.treeusa_recode.names")
 
   match.cols <- c("scientific_name", "common.name", "common.name2")
   plant.schema.cols <- c("scientific_name", "common.name", "common.name2", "genus", "family",

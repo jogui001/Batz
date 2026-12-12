@@ -6,8 +6,8 @@
 \usage{
 batz.merge_aru.meta(
   dir.load = getwd(),
-  load.pattern = c("*.csv", "*.xlsx"),
   dir.sub = FALSE,
+  load.pattern = c("*.csv", "*.xlsx"),
   log.file = FALSE,
   strip.special = TRUE,
   beep.finished = FALSE,
@@ -17,39 +17,39 @@ batz.merge_aru.meta(
 )
 }
 \arguments{
-\item{dir.load}{Character, default \code{getwd()}. Folder to search.
+\item{dir.load}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder to search.
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 every folder must exist, and a file found more than once is read once.}
 
-\item{load.pattern}{Character vector, default \code{c("*.csv", "*.xlsx")}.
+\item{dir.sub}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE}: also search every
+sub-folder of \code{dir.load}.}
+
+\item{load.pattern}{(optional, default = \code{c("*.csv", "*.xlsx")}) Character vector, default \code{c("*.csv", "*.xlsx")}.
 File-name patterns (wildcards \code{*} and \code{?}, case ignored) of the
 files to scan. Only \code{.csv} and \code{.xlsx} files are read.}
 
-\item{dir.sub}{Logical, default \code{FALSE}. \code{TRUE}: also search every
-sub-folder of \code{dir.load}.}
-
-\item{log.file}{Logical, default \code{FALSE}. \code{TRUE}: the returned list
+\item{log.file}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE}: the returned list
 also has \code{$arumeta.mergelog} (see Value).}
 
-\item{strip.special}{Logical, default \code{TRUE}. \code{TRUE}: simplifies
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. \code{TRUE}: simplifies
 accented letters and common symbols and removes other non-ASCII characters
 from headers and text data after loading (see Details). Files are always
 read with a UTF-8/Latin-1 fallback, so a stray degree sign can't stop
 them loading.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

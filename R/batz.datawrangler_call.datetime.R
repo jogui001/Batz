@@ -41,29 +41,29 @@
 #' formatted with \code{time.format.out}. Blank or NA elements in \code{date}
 #' or \code{time} give NA in the result.
 #'
-#' @param date Character (or coercible) vector of recorded dates, e.g.
+#' @param date (required) Character (or coercible) vector of recorded dates, e.g.
 #'   \code{$date}.
-#' @param time Character (or coercible) vector of recorded times, e.g.
+#' @param time (required) Character (or coercible) vector of recorded times, e.g.
 #'   \code{$time}. Must be the same length as \code{date}, otherwise the
 #'   function stops.
-#' @param date.format.in Character vector, default \code{c("\%Y\%m\%d")}.
+#' @param date.format.in (optional, default = \code{c("\%Y\%m\%d")}) Character vector, default \code{c("\%Y\%m\%d")}.
 #'   Preferred date format(s), used only when several built-in date formats
 #'   fit the data but disagree. See Details.
-#' @param time.format.in Character vector, default \code{c("\%H\%M\%S")}.
+#' @param time.format.in (optional, default = \code{c("\%H\%M\%S")}) Character vector, default \code{c("\%H\%M\%S")}.
 #'   Same role as \code{date.format.in}, for \code{time}.
-#' @param time.format.out Character, default
+#' @param time.format.out (optional, default = \code{"\%Y-\%m-\%d \%H:\%M:\%S"}) Character, default
 #'   \code{"\%Y-\%m-\%d \%H:\%M:\%S"}. \code{strftime()}-style format of the
 #'   returned date-time strings.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -86,14 +86,15 @@
 #' @seealso \code{\link{batz.merge_vetted.acoustics}}
 #'
 #' @export
-batz.datawrangler_call.datetime <- function(date, time,
-                                             date.format.in = c("%Y%m%d"),
-                                             time.format.in = c("%H%M%S"),
-                                             time.format.out = "%Y-%m-%d %H:%M:%S",
-                                             beep.finished = FALSE,
-                                             beep.success = 4,
-                                             beep.failure = 9,
-                                             beep.mixed = 6) {
+batz.datawrangler_call.datetime <- function(date,
+                                            time,
+                                            date.format.in = c("%Y%m%d"),
+                                            time.format.in = c("%H%M%S"),
+                                            time.format.out = "%Y-%m-%d %H:%M:%S",
+                                            beep.finished = FALSE,
+                                            beep.success = 4,
+                                            beep.failure = 9,
+                                            beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
 
   if (length(date) != length(time)) {

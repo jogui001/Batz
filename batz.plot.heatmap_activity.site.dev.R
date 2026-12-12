@@ -27,7 +27,7 @@ vetted.copy <- vetted
 
 pass <- function(name) cat("PASS -", name, "\n")
 run <- function(fl = fig.list, po = plotopts, d = vetted, ...) {
-  batz.plot.heatmap_activity.site(d, fl, po, groupby.date = "date-12", dir.save = dir.out, ...)
+  batz.plot.heatmap_activity.site(data = d, fig.list = fl, aes.plotopts = po, groupby.date = "date-12", dir.save = dir.out, ...)
 }
 
 ## ---- TEST 1: model plot on real data ---------------------------------------

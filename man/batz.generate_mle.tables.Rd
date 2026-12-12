@@ -5,22 +5,23 @@
 \title{Merge Kaleidoscope MLE summary tables and write the standard MLE tables}
 \usage{
 batz.generate_mle.tables(
+  aru.list = NULL,
+  project.name = util_session.default("project.name", ""),
   dir.load = getwd(),
-  load.pattern = c("*Site_byNight*.csv"),
   dir.sub = TRUE,
+  load.pattern = c("*Site_byNight*.csv"),
+  save.auto = TRUE,
+  dir.save = getwd(),
+  bat.names.out = "code4",
+  date.format = "\%Y-\%m-\%d",
   duplicates.remove = TRUE,
   log.file = TRUE,
-  bat.names.out = "code4",
-  strip.special = TRUE,
-  project.name = "",
-  table.style = c("table1", "table2", "table3", "table4"),
-  pvalue.dp = 3,
   pvalue.cuts = c(0.05, 0.01),
+  pvalue.dp = 3,
   pvalue.symbol = "*",
+  strip.special = TRUE,
+  table.style = c("table1", "table2", "table3", "table4"),
   zero.symbol = "0",
-  date.format = "\%Y-\%m-\%d",
-  dir.save = getwd(),
-  save.auto = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -28,35 +29,73 @@ batz.generate_mle.tables(
 )
 }
 \arguments{
-\item{dir.load}{Character, default \code{getwd()}. Folder(s) to search.}
+\item{aru.list}{(optional, default = \code{NULL}) A data frame, or the path of a CSV
+file, with \code{$aru.name} and \code{$aru.label}; \code{$date.start}
+and \code{$date.end} are needed only for ARUs listed with more than one
+label (e.g. an \verb{*arulist.csv}). When given, every table shows
+\code{$aru.label} as the Site, matched by the file's Site
+(\code{$aru.name}) and the night's date falling in \code{$date.start} -
+\code{$date.end} (see \code{\link{batz.datawrangler_rename_arulist}}).
+\code{NULL}: the Site is the file's Site. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{load.pattern}{Character vector, default
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the
+workbook name: \verb{<project.name>_mle.tables_<YYYYMMDDHHMMSS>.xlsx}
+(blank: no prefix).}
+
+\item{dir.load}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder(s) to search.}
+
+\item{dir.sub}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Also search subfolders.}
+
+\item{load.pattern}{(optional, default = \code{c("*Site_byNight*.csv")}) Character vector, default
 \code{c("*Site_byNight*.csv")}. Wildcard (glob) file-name pattern(s) of
 the files to load; matching is case-insensitive.}
 
-\item{dir.sub}{Logical, default \code{TRUE}. Also search subfolders.}
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the workbook is saved in
+\code{dir.save}. \code{FALSE}: nothing is saved. \code{"BOTH"}: saved
+and printed. \code{"print"}: nothing is saved; the tables are printed
+instead. \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing
+is saved; the tables are created as objects in the R global environment,
+named after the file without the extension and the time stamp.}
 
-\item{duplicates.remove}{Logical, default \code{TRUE}. Remove repeated
-rows (same site, date and values) from \code{mle.merged}.}
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the workbook is
+saved in (created if needed).}
 
-\item{log.file}{Logical, default \code{TRUE}. Create
-\code{mle.merged_log.file} (skipped files) when a file was skipped.}
-
-\item{bat.names.out}{Character, default \code{"code4"}. Species name
+\item{bat.names.out}{(optional, default = \code{"code4"}) Character, default \code{"code4"}. Species name
 format of the table headers, passed as \code{batname.format.out} to
 \code{\link{batz.batusa_recode.names}} (e.g. \code{"code4"},
 \code{"code6"}, \code{"common_name"}, \code{"scientific_name"}). Codes
 (\code{code4}, \code{code6}) are written in capitals (\code{MYLE}). A
 name that does not match is kept as it is.}
 
-\item{strip.special}{Logical, default \code{TRUE}. Simplify or remove
+\item{date.format}{(optional, default = \code{"\%Y-\%m-\%d"}) Character, default \code{"\%Y-\%m-\%d"}. Display
+format of the dates in the workbook (\code{strptime} codes; the cells
+stay Excel dates). \code{\%Y} = 4-digit year, \code{\%y} = 2-digit year,
+\code{\%m} = month number, \code{\%b} / \code{\%B} = month name,
+\code{\%d} = day.}
+
+\item{duplicates.remove}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Remove repeated
+rows (same site, date and values) from \code{mle.merged}.}
+
+\item{log.file}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Create
+\code{mle.merged_log.file} (skipped files) when a file was skipped.}
+
+\item{pvalue.cuts}{(optional, default = \code{c(0.05, 0.01)}) Numeric, default \code{c(0.05, 0.01)}. Significance
+levels. A p-value above the highest is shown as a number; one at or
+below the highest and at or above the next is replaced by the first
+symbol (\code{*}); one below the lowest by the last (\code{**}).}
+
+\item{pvalue.dp}{(optional, default = \code{3}) Integer, default \code{3}. Largest number of decimal
+places of a p-value shown on the \code{P-values} sheet (trailing zeros
+dropped: \code{1}, not \code{1.000}; \code{0.98}, not \code{0.980}).}
+
+\item{pvalue.symbol}{(optional, default = \code{"*"}) Character, default \code{"*"}. One symbol, repeated
+for each level (\code{*}, \code{**}, ...), or one symbol per level
+(e.g. \code{c("*", "**")}, the same length as \code{pvalue.cuts}).}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplify or remove
 non-ASCII characters in each loaded file.}
 
-\item{project.name}{Character, default \code{""}. First part of the
-workbook name: \verb{<project.name>_mle.tables_<YYYYMMDDHHMMSS>.xlsx}
-(blank: no prefix).}
-
-\item{table.style}{Character, default \code{"table1"}: the layout of the
+\item{table.style}{(optional, default = \code{c("table1", "table2", "table3", "table4")}) Character, default \code{"table1"}: the layout of the
 \code{P-values} and \code{Numbers} sheets. \code{"table1"}: one table,
 each site's nights followed by its "All \if{html}{\out{<n>}} Nights" row.
 \code{"table2"}: one table per site, each with its own header, one
@@ -66,60 +105,34 @@ Nights" rows only, one row per site. \code{"table4"}: as
 (first night of the detector), \code{Date End} (last night) and
 \code{Total Nights} (number of nights).}
 
-\item{pvalue.dp}{Integer, default \code{3}. Largest number of decimal
-places of a p-value shown on the \code{P-values} sheet (trailing zeros
-dropped: \code{1}, not \code{1.000}; \code{0.98}, not \code{0.980}).}
-
-\item{pvalue.cuts}{Numeric, default \code{c(0.05, 0.01)}. Significance
-levels. A p-value above the highest is shown as a number; one at or
-below the highest and at or above the next is replaced by the first
-symbol (\code{*}); one below the lowest by the last (\code{**}).}
-
-\item{pvalue.symbol}{Character, default \code{"*"}. One symbol, repeated
-for each level (\code{*}, \code{**}, ...), or one symbol per level
-(e.g. \code{c("*", "**")}, the same length as \code{pvalue.cuts}).}
-
-\item{zero.symbol}{Character, default \code{"0"}: how a count of 0 is
+\item{zero.symbol}{(optional, default = \code{"0"}) Character, default \code{"0"}: how a count of 0 is
 shown on the \code{P-values} (passes) and \code{Numbers} sheets.
 \code{"0"}: unchanged; \code{""}: blank; \code{"-"} (or any other text):
 that text. Only a value of exactly 0 is replaced (10 stays 10).}
 
-\item{date.format}{Character, default \code{"\%Y-\%m-\%d"}. Display
-format of the dates in the workbook (\code{strptime} codes; the cells
-stay Excel dates). \code{\%Y} = 4-digit year, \code{\%y} = 2-digit year,
-\code{\%m} = month number, \code{\%b} / \code{\%B} = month name,
-\code{\%d} = day.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the workbook is
-saved in (created if needed).}
-
-\item{save.auto}{Default \code{TRUE}: the workbook is saved in
-\code{dir.save}. \code{FALSE}: nothing is saved. \code{"BOTH"}: saved
-and printed. \code{"print"}: nothing is saved; the tables are printed
-instead. \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing
-is saved; the tables are created as objects in the R global environment,
-named after the file without the extension and the time stamp.}
-
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}
 }
 \value{
-Invisibly, a list: \code{$mle.merged}, \code{$tables} (the three
-sheets as data frames, formatted as written), \code{$file} (workbook
+Invisibly, a list: \code{$mle.merged}, \code{$tables} (the
+\code{Raw}, \code{P-values} and \code{Numbers} sheets as data frames,
+formatted as written, and \code{$both}: one row per night and summary,
+Site, Date, Files, ID, Bats, NoID, \code{passes.<species>}, HiF, LoF,
+Total, \code{pvalue.<species>}), \code{$file} (workbook
 path or \code{NA}) and, when \code{log.file = TRUE} and a file was
 skipped, \code{$mle.merged_log.file}. \code{mle.merged} (and the log)
 are also assigned in the calling environment.
@@ -130,8 +143,10 @@ test) file in a folder, merges them into one table
 (\code{mle.merged}), and writes an Excel workbook of the standard MLE
 tables: \code{Raw} (every column as read), \code{P-values} (passes and
 species p-values), \code{Numbers} (number of files and species
-passes) and \code{function.setting} (one row per argument:
-\code{$setting}, \code{$value.entered}, \code{$value.used}).
+passes), \code{both} (the Numbers and P-values tables of each site, one
+after the other) and \code{function.setting} (one row per argument:
+\code{$setting}, \code{$value.entered}, \code{$value.used}). With
+\code{aru.list}, the sites are renamed with \code{$aru.label}.
 }
 \details{
 \strong{Input files.} Kaleidoscope's \verb{*_bySite_byNight*.csv}
@@ -152,8 +167,16 @@ number of night rows. Sites are in the order of the files (sorted by
 path), nights by date. A site found in more than one file is listed
 once per file (NOTE).
 
+\strong{aru.list.} Each night row gets the \code{$aru.label} of the
+\code{aru.list} row with its \code{$aru.name} (and, for an ARU listed with
+more than one label, whose \code{$date.start} - \code{$date.end} holds the
+night). The \verb{All <n> Nights} row takes the label of its nights (two
+or more labels: joined with " / ", NOTE). A row without a label keeps its
+\code{$aru.name} as the Site (NOTE).
+
 \strong{mle.merged} has one row per night and per site summary:
-\code{$aru.name} (the file's Site), \code{$date} (Date; \code{NA} on the
+\code{$aru.name} (the file's Site), \code{$aru.label} (only with
+\code{aru.list}), \code{$date} (Date; \code{NA} on the
 summary row), \code{$row.type} (\code{"night"} / \code{"all nights"}),
 \code{$passes.hif}, \code{$passes.lof}, \code{$passes.total},
 \code{$pvalue.<species>}, \code{$passes.<species>}, \code{$files.n},
@@ -176,11 +199,17 @@ formatted with \code{pvalue.dp}, \code{pvalue.cuts},
 \code{pvalue.symbol}; passes with \code{zero.symbol}.
 \item \code{Numbers}: Site, Date, Number of Files, Species Passes; with
 \code{zero.symbol}.
+\item \code{both}: for each site, its Numbers table (Date, Number of
+Files, Species Passes, Site), one empty row, its P-values table (Date,
+Passes, an empty column, Species P-values, Site), one empty row; every
+night and the "All <n> Nights" row whatever the \code{table.style}. A
+line right of Number of Files and left of Species P-values.
 }
 }
 \examples{
 \dontrun{
-batz.generate_mle.tables(dir.load = "path/to/MLE", dir.save = "path/to/out",
+batz.generate_mle.tables(aru.list = read.csv("Norcross.arulist.csv"),
+                         dir.load = "path/to/MLE", dir.save = "path/to/out",
                          project.name = "Norcross", table.style = "table2",
                          zero.symbol = "-", date.format = "\%m/\%d/\%Y")
 head(mle.merged)
@@ -188,5 +217,5 @@ head(mle.merged)
 
 }
 \seealso{
-\code{\link{batz.batusa_recode.names}}
+\code{\link{batz.batusa_recode.names}}, \code{\link{batz.datawrangler_rename_arulist}}
 }

@@ -6,25 +6,27 @@
 #' at two or more locations), \code{$date.start} and \code{$date.end} of those
 #' rows decide which label each record gets.
 #'
-#' @param data A data frame with \code{$aru.name}, e.g. \code{vetted.merged}
+#' @param aru.list (required) A data frame, or the path of a CSV file, with
+#'   \code{$aru.name} and \code{$aru.label}; \code{$date.start} and
+#'   \code{$date.end} are needed only for ARUs listed with more than one
+#'   label. E.g. an \verb{*arulist.csv}.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param data (required) A data frame with \code{$aru.name}, e.g. \code{vetted.merged}
 #'   from \code{\link{batz.merge_vetted.acoustics}}. For ARUs with more than
 #'   one label it also needs a date: \code{$date.monitoringnight}, else
 #'   \code{$date}, else \code{$call.datetime} (see Details). Headers are
 #'   matched ignoring case and "." / "_" / spaces.
-#' @param aru.list A data frame, or the path of a CSV file, with
-#'   \code{$aru.name} and \code{$aru.label}; \code{$date.start} and
-#'   \code{$date.end} are needed only for ARUs listed with more than one
-#'   label. E.g. an \verb{*arulist.csv}.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -68,9 +70,16 @@
 #' }
 #'
 #' @export
-batz.datawrangler_rename_arulist <- function(data, aru.list,
-                                             beep.finished = FALSE, beep.success = 4, beep.failure = 9, beep.mixed = 6) {
+batz.datawrangler_rename_arulist <- function(aru.list,
+                                             data,
+                                             beep.finished = FALSE,
+                                             beep.success = 4,
+                                             beep.failure = 9,
+                                             beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.datawrangler_rename_arulist")
+  if (!missing(aru.list) && util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.datawrangler_rename_arulist")
   FN <- "batz.datawrangler_rename_arulist"
   if (is.character(aru.list) && length(aru.list) == 1) {
     if (!file.exists(aru.list)) stop(FN, ": aru.list file not found: ", aru.list, call. = FALSE)

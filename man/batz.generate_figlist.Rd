@@ -5,10 +5,10 @@
 \title{Excel template of every fig.list heading, with descriptions}
 \usage{
 batz.generate_figlist(
-  functions = "",
-  project.name = "",
-  dir.save = getwd(),
+  project.name = util_session.default("project.name", ""),
   save.auto = TRUE,
+  dir.save = getwd(),
+  functions = "",
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -16,21 +16,10 @@ batz.generate_figlist(
 )
 }
 \arguments{
-\item{functions}{Character, default \code{""} (or \code{NULL}): every
-Batz plot function (\code{batz.plot.*}). Plot functions to include, one
-row each. \code{"batz."} or \code{"batz.plot."} may be left out (e.g.
-\code{"plot.bar_activity.site"} or \code{"bar_activity.site"}); case
-and spaces are ignored, and a name that is part of exactly one plot
-function name is read as that function (NOTE). Plot functions that take
-no fig.list get no row (NOTE).}
-
-\item{project.name}{Character, default \code{""}. First part of the file
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
 name. Blank = no project part.}
 
-\item{dir.save}{Character, default \code{getwd()}. Folder the workbook is
-saved in (created if needed). \code{NULL} = no file.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; each
 output (plot or table) is printed instead. \code{"generate <number>"}
@@ -40,19 +29,30 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the workbook is
+saved in (created if needed). \code{NULL} = no file.}
+
+\item{functions}{(optional, default = \code{""}) Character, default \code{""} (or \code{NULL}): every
+Batz plot function (\code{batz.plot.*}). Plot functions to include, one
+row each. \code{"batz."} or \code{"batz.plot."} may be left out (e.g.
+\code{"plot.bar_activity.site"} or \code{"bar_activity.site"}); case
+and spaces are ignored, and a name that is part of exactly one plot
+function name is read as that function (NOTE). Plot functions that take
+no fig.list get no row (NOTE).}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

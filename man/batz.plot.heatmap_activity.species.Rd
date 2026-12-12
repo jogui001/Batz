@@ -6,21 +6,21 @@
 \usage{
 batz.plot.heatmap_activity.species(
   data,
-  fig.list = NULL,
-  aes.plotopts = NULL,
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  fig.list = util_session.default("fig.list", NULL),
+  project.name = util_session.default("project.name", "new.project"),
+  save.auto = TRUE,
+  dir.save = getwd(),
+  aes.style = "override.value",
+  bin.colors = c("white", "#FFFF80", "#FFFF00", "#FFAA00", "#FF5500", "#FF0000"),
+  bin.intervals = "15 min",
+  bin.scale = "discrete",
+  bin.values = c(0, 1, 10, 25, 50),
   date.col = "date.monitoringnight",
   time.col = "pool.start",
-  bin.intervals = "15 min",
-  bin.values = c(0, 1, 10, 25, 50),
-  bin.colors = c("white", "#FFFF80", "#FFFF00", "#FFAA00", "#FF5500", "#FF0000"),
-  bin.scale = "discrete",
-  time.start = "15:00",
   time.end = "08:00",
   time.interval = "1 hour",
-  project.name = "new.project",
-  aes.style = "override.value",
-  dir.save = getwd(),
-  save.auto = TRUE,
+  time.start = "15:00",
   ...,
   beep.finished = FALSE,
   beep.success = 4,
@@ -29,27 +29,11 @@ batz.plot.heatmap_activity.species(
 )
 }
 \arguments{
-\item{data}{Data frame to plot. Needs a date column (see Details), the
+\item{data}{(required) Data frame to plot. Needs a date column (see Details), the
 \code{time.col} column and \code{$observations.count} (or \code{$obs}).
-\code{$group} and \code{$spp.id} are used to split and select plots.}
+\code{$group} and \code{$spp.id} are used to split and select plots. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{fig.list}{Optional data frame, one row per plot (see Details).
-\code{NULL} (default) = one plot per group x spp.id.
-Cells holding "NA" (a heading not used by this plot type, as in
-\code{\link{batz.generate_figlist}}) or the template's
-\code{"optional_<example>"} (an optional heading left as it is, e.g.
-\code{"optional_2026-04-03"}) are treated as blank.
-Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-plotted; rows with \code{FALSE}, any other entry or a blank are
-skipped (NOTE). A fig.list with no \code{$plot} column has every
-row plotted (NOTE).
-\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-(its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
-\code{$fig.list} table). Headers are matched ignoring case and
-"." / "_" / space (\code{time_start} is read as \code{$time.start}).}
-
-\item{aes.plotopts}{Optional plot-settings data frame
+\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional plot-settings data frame
 (\code{pltop.heatmap_activity.species.csv}) with \code{$category},
 \code{$parameter}, \code{$default.value}, plus the \code{aes.style}
 column. Default \code{NULL}: the built-in settings are used (NOTE): the
@@ -73,55 +57,27 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \code{strip.text.face}): a blank row keeps the function's own value; the
 \code{.x} / \code{.y} rows override the general one for that axis.}
 
-\item{date.col}{Character, default \code{"date.monitoringnight"}. Date
-column, and the day layout: \code{"date.monitoringnight"} (noon to
-noon) or \code{"date.calendar"} (midnight to midnight).}
+\item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional data frame, one row per plot (see Details).
+\code{NULL} (default) = one plot per group x spp.id.
+Cells holding "NA" (a heading not used by this plot type, as in
+\code{\link{batz.generate_figlist}}) or the template's
+\code{"optional_<example>"} (an optional heading left as it is, e.g.
+\code{"optional_2026-04-03"}) are treated as blank.
+Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+plotted; rows with \code{FALSE}, any other entry or a blank are
+skipped (NOTE). A fig.list with no \code{$plot} column has every
+row plotted (NOTE).
+\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+(its \code{fig.list} tab), or a list of data frames such as the template
+workbook loaded with \code{batz.datawrangler_load.files()} (its
+\code{$fig.list} table). Headers are matched ignoring case and
+"." / "_" / space (\code{time_start} is read as \code{$time.start}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{time.col}{Character, default \code{"pool.start"}. Column holding
-each record's time of day.}
-
-\item{bin.intervals}{Character, default \code{"15 min"}. Height of each
-time bin, e.g. \code{"15 min"}, \code{"30 min"}, \code{"1 hour"}. Must
-divide evenly into 24 hours.}
-
-\item{bin.values}{Numeric, default \code{c(0, 1, 10, 25, 50)} (or text
-\code{"0;1;10;25;50"} in fig.list/plotopts), in increasing order. See
-Details, "Colour scale".}
-
-\item{bin.colors}{Character, default \code{c("white", "#FFFF80",
-  "#FFFF00", "#FFAA00", "#FF5500", "#FF0000")}. Colours (separated by
-\code{";"} in fig.list/plotopts) or one palette name (see Details).}
-
-\item{bin.scale}{Character, default \code{"discrete"}; or
-\code{"continuous"}. See Details, "Colour scale".}
-
-\item{time.start}{Character, default \code{"15:00"}. Time at the bottom
-of the Y axis (HH:MM).}
-
-\item{time.end}{Character, default \code{"08:00"}. Time at the top of
-the Y axis (HH:MM). With \code{"date.monitoringnight"} it may be after
-midnight.}
-
-\item{time.interval}{Character, default \code{"1 hour"}. Spacing of the
-Y-axis labels.}
-
-\item{project.name}{Character, default \code{"new.project"}. First part
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 of the file name when \code{fig.list = NULL} (fig.list plots are named
 from \code{$plot.name}).}
 
-\item{aes.style}{Character, default \code{"override.value"}. Column of
-\code{aes.plotopts} that overrides \code{$default.value} when filled. An
-old \code{overide.value} column is still read when
-\code{aes.style = "override.value"} and there is no
-\code{override.value} column.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the PNG(s) are
-saved in (created if needed).
-A legend at the top or bottom that is wider than the saved image is
-wrapped over two or more lines, and the saved height grows by the
-extra legend height so the panels keep their size.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved; each plot is only printed (drawn).
 \code{"BOTH"}: each plot is saved and printed.
 \code{"print"}: nothing is saved; each
@@ -132,25 +88,69 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{...}{Plotopts settings typed into the call (e.g.
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNG(s) are
+saved in (created if needed).
+A legend at the top or bottom that is wider than the saved image is
+wrapped over two or more lines, and the saved height grows by the
+extra legend height so the panels keep their size.}
+
+\item{aes.style}{(optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Column of
+\code{aes.plotopts} that overrides \code{$default.value} when filled. An
+old \code{overide.value} column is still read when
+\code{aes.style = "override.value"} and there is no
+\code{override.value} column.}
+
+\item{bin.colors}{(optional, default = \code{c("white", "#FFFF80", "#FFFF00", "#FFAA00", "#FF5500", "#FF0000")}) Character, default \code{c("white", "#FFFF80",
+  "#FFFF00", "#FFAA00", "#FF5500", "#FF0000")}. Colours (separated by
+\code{";"} in fig.list/plotopts) or one palette name (see Details).}
+
+\item{bin.intervals}{(optional, default = \code{"15 min"}) Character, default \code{"15 min"}. Height of each
+time bin, e.g. \code{"15 min"}, \code{"30 min"}, \code{"1 hour"}. Must
+divide evenly into 24 hours.}
+
+\item{bin.scale}{(optional, default = \code{"discrete"}) Character, default \code{"discrete"}; or
+\code{"continuous"}. See Details, "Colour scale".}
+
+\item{bin.values}{(optional, default = \code{c(0, 1, 10, 25, 50)}) Numeric, default \code{c(0, 1, 10, 25, 50)} (or text
+\code{"0;1;10;25;50"} in fig.list/plotopts), in increasing order. See
+Details, "Colour scale".}
+
+\item{date.col}{(optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}. Date
+column, and the day layout: \code{"date.monitoringnight"} (noon to
+noon) or \code{"date.calendar"} (midnight to midnight).}
+
+\item{time.col}{(optional, default = \code{"pool.start"}) Character, default \code{"pool.start"}. Column holding
+each record's time of day.}
+
+\item{time.end}{(optional, default = \code{"08:00"}) Character, default \code{"08:00"}. Time at the top of
+the Y axis (HH:MM). With \code{"date.monitoringnight"} it may be after
+midnight.}
+
+\item{time.interval}{(optional, default = \code{"1 hour"}) Character, default \code{"1 hour"}. Spacing of the
+Y-axis labels.}
+
+\item{time.start}{(optional, default = \code{"15:00"}) Character, default \code{"15:00"}. Time at the bottom
+of the Y axis (HH:MM).}
+
+\item{...}{(optional) Plotopts settings typed into the call (e.g.
 \code{legend.position = "top"}, \code{plot.width = 8}); a vector is
 joined with ";". Used before the fig.list row and \code{aes.plotopts}
 (see "Where each setting comes from"). A NOTE lists the settings used
 and any name the function does not use.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

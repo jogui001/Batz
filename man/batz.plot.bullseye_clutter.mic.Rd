@@ -7,23 +7,23 @@
 batz.plot.bullseye_clutter.mic(
   data,
   mic,
-  aes.plotopts = NULL,
-  project.name = "new.project",
-  aes.style = "override.value",
-  dir.save = getwd(),
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  project.name = util_session.default("project.name", "new.project"),
   save.auto = TRUE,
-  sub.plots = c("canopy.bull", "mic.bar", "mic.bull", "understory.bull"),
-  cover.arrows = TRUE,
+  dir.save = getwd(),
+  aes.style = "override.value",
   arrow.panel = "first",
-  panel.labels = NULL,
-  title.size.adjust = 0,
-  mean.cover = TRUE,
-  quadrant.cover = TRUE,
   auto.scale = TRUE,
-  subplot.size.height = 3,
-  subplot.size.width = 2,
+  cover.arrows = TRUE,
+  mean.cover = TRUE,
+  panel.labels = NULL,
+  quadrant.cover = TRUE,
   strip.special = TRUE,
   strip.special.plotopts = FALSE,
+  sub.plots = c("canopy.bull", "mic.bar", "mic.bull", "understory.bull"),
+  subplot.size.height = 3,
+  subplot.size.width = 2,
+  title.size.adjust = 0,
   ...,
   beep.finished = FALSE,
   beep.success = 4,
@@ -32,23 +32,23 @@ batz.plot.bullseye_clutter.mic(
 )
 }
 \arguments{
-\item{data}{Data frame of the habitat-cover assessment, one row per
+\item{data}{(required) Data frame of the habitat-cover assessment, one row per
 quadrant per ARU. Headers are standardized on receipt, so raw spreadsheet
 headers work. Required columns (any spelling that standardizes to these):
 \code{"ARU Label"} (\code{$aru.label}), \code{"Select the quadrant you are
   assessing"}, \code{"Canopy cover"}, \code{"Understory cover"}. Every ARU
 to be plotted needs the four quadrants \code{"northeast"},
 \code{"southeast"}, \code{"southwest"} and \code{"northwest"} (case and
-spaces ignored).}
+spaces ignored). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{mic}{Data frame of microphone deployment data, one row per ARU (the
+\item{mic}{(required) Data frame of microphone deployment data, one row per ARU (the
 first row is used if there are more). Headers are standardized on
 receipt. Required columns: \code{"ARU Label"}, \code{"Microphone Height"}
 (m), \code{"Horizontal Microphone Orientation"} (compass bearing, degrees)
 and \code{"Vertical Microphone Orientation"} (degrees: 0 = level,
-90 = straight up, 270 = straight down).}
+90 = straight up, 270 = straight down). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{aes.plotopts}{Data frame of plot settings, one row per parameter
+\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
 (e.g. \code{pltop.bullseye_clutter.mic.csv}, see
 \code{\link{batz.generate_plotopts}}). Needs \code{$category},
 \code{$parameter} and \code{$default.value}; an \code{$override.value}
@@ -75,19 +75,10 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \code{strip.text.face}): a blank row keeps the function's own value; the
 \code{.x} / \code{.y} rows override the general one for that axis.}
 
-\item{project.name}{Character, default \code{"new.project"}. First part of
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part of
 each saved file name.}
 
-\item{aes.style}{Character, default \code{"override.value"}. Column of
-\code{aes.plotopts} checked first for each parameter; \code{$default.value}
-is used when that column is missing or blank for the row. An old
-\code{$overide.value} column is still read when \code{aes.style =
-  "override.value"} and that column is absent.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the PNG files are
-saved in (it must exist).}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved; each plot is only printed (drawn).
 \code{"BOTH"}: each plot is saved and printed.
 \code{"print"}: nothing is saved; each
@@ -98,7 +89,51 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{sub.plots}{Character vector, default \code{c("canopy.bull", "mic.bar",
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNG files are
+saved in (it must exist).}
+
+\item{aes.style}{(optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Column of
+\code{aes.plotopts} checked first for each parameter; \code{$default.value}
+is used when that column is missing or blank for the row. An old
+\code{$overide.value} column is still read when \code{aes.style =
+  "override.value"} and that column is absent.}
+
+\item{arrow.panel}{(optional, default = \code{"first"}) Character, default \code{"first"}. With
+\code{cover.arrows = TRUE}: \code{"first"} draws the arrow on the first
+canopy/understory bullseye in \code{sub.plots} only; \code{"all"} draws it
+on every one.}
+
+\item{auto.scale}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. \code{TRUE}: figure width is
+6.5 in and height is \code{$plot.height}. \code{FALSE}: each panel is
+\code{subplot.size.width} wide and the figure is
+\code{subplot.size.height} high.}
+
+\item{cover.arrows}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Draw the horizontal
+microphone orientation arrow on the canopy/understory bullseyes (see
+\code{arrow.panel}). Does not affect \code{"mic.bar"} or \code{"mic.bull"}.}
+
+\item{mean.cover}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Draw the dashed circle at the
+mean of the four quadrants on the canopy/understory bullseyes.}
+
+\item{panel.labels}{(optional, default = \code{NULL}) Character vector or \code{NULL} (default). One label
+per \code{sub.plots} entry (e.g. \code{c("(a)", "(b)", "(c)", "(d)")}),
+drawn at the bottom right of each panel. \code{NULL} draws none.}
+
+\item{quadrant.cover}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Draw the four quadrant
+wedges on the canopy/understory bullseyes.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplify accented
+letters and symbols (\code{é} to \code{e}, \code{×} to \code{X}) and
+remove other non-ASCII characters (\code{°}, \code{µ}, ...) in \code{data}
+and \code{mic}, headers included, before anything else.}
+
+\item{strip.special.plotopts}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Same for
+\code{aes.plotopts}. With \code{FALSE}, \code{aes.plotopts} is left as is (so
+labels keep symbols such as \code{°}), but the function stops with an
+error naming the rows if it holds characters that cannot be read in this
+R session.}
+
+\item{sub.plots}{(optional, default = \code{c("canopy.bull", "mic.bar", "mic.bull", "understory.bull")}) Character vector, default \code{c("canopy.bull", "mic.bar",
   "mic.bull", "understory.bull")}. Which panels to draw, left to right.
 Allowed values: \code{"canopy.bull"} (canopy cover bullseye),
 \code{"mic.bar"} (microphone height bar with orientation icon),
@@ -106,53 +141,18 @@ Allowed values: \code{"canopy.bull"} (canopy cover bullseye),
 \code{"understory.bull"} (understory cover bullseye). Values may repeat;
 any other value stops with an error.}
 
-\item{cover.arrows}{Logical, default \code{TRUE}. Draw the horizontal
-microphone orientation arrow on the canopy/understory bullseyes (see
-\code{arrow.panel}). Does not affect \code{"mic.bar"} or \code{"mic.bull"}.}
-
-\item{arrow.panel}{Character, default \code{"first"}. With
-\code{cover.arrows = TRUE}: \code{"first"} draws the arrow on the first
-canopy/understory bullseye in \code{sub.plots} only; \code{"all"} draws it
-on every one.}
-
-\item{panel.labels}{Character vector or \code{NULL} (default). One label
-per \code{sub.plots} entry (e.g. \code{c("(a)", "(b)", "(c)", "(d)")}),
-drawn at the bottom right of each panel. \code{NULL} draws none.}
-
-\item{title.size.adjust}{Number, default \code{0}. Points added to the panel
-title size after automatic sizing (e.g. \code{-2}); the result is at
-least 4 pt. Axis text and \code{panel.labels} are not changed.}
-
-\item{mean.cover}{Logical, default \code{TRUE}. Draw the dashed circle at the
-mean of the four quadrants on the canopy/understory bullseyes.}
-
-\item{quadrant.cover}{Logical, default \code{TRUE}. Draw the four quadrant
-wedges on the canopy/understory bullseyes.}
-
-\item{auto.scale}{Logical, default \code{TRUE}. \code{TRUE}: figure width is
-6.5 in and height is \code{$plot.height}. \code{FALSE}: each panel is
-\code{subplot.size.width} wide and the figure is
-\code{subplot.size.height} high.}
-
-\item{subplot.size.height}{Positive number, default \code{3}. Figure height
+\item{subplot.size.height}{(optional, default = \code{3}) Positive number, default \code{3}. Figure height
 in inches when \code{auto.scale = FALSE}; otherwise ignored.}
 
-\item{subplot.size.width}{Positive number, default \code{2}. Width of each
+\item{subplot.size.width}{(optional, default = \code{2}) Positive number, default \code{2}. Width of each
 panel in inches when \code{auto.scale = FALSE} (figure width =
 \code{subplot.size.width * length(sub.plots)}); otherwise ignored.}
 
-\item{strip.special}{Logical, default \code{TRUE}. Simplify accented
-letters and symbols (\code{é} to \code{e}, \code{×} to \code{X}) and
-remove other non-ASCII characters (\code{°}, \code{µ}, ...) in \code{data}
-and \code{mic}, headers included, before anything else.}
+\item{title.size.adjust}{(optional, default = \code{0}) Number, default \code{0}. Points added to the panel
+title size after automatic sizing (e.g. \code{-2}); the result is at
+least 4 pt. Axis text and \code{panel.labels} are not changed.}
 
-\item{strip.special.plotopts}{Logical, default \code{FALSE}. Same for
-\code{aes.plotopts}. With \code{FALSE}, \code{aes.plotopts} is left as is (so
-labels keep symbols such as \code{°}), but the function stops with an
-error naming the rows if it holds characters that cannot be read in this
-R session.}
-
-\item{...}{Plot settings typed into the call, named as the
+\item{...}{(optional) Plot settings typed into the call, named as the
 \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
 columns), e.g. \code{legend.position = "bottom"},
 \code{plot.width = 8}. A vector is joined with ";". Each setting is
@@ -161,19 +161,19 @@ taken from the function call, then \code{aes.plotopts} (its custom-style column,
 \code{aes.plotopts}. A NOTE lists the settings used and any name the
 function does not use.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

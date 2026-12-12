@@ -6,13 +6,13 @@
 \usage{
 batz.datawrangler_headers.acceptold(
   data,
-  function.name,
-  filename = deparse(substitute(data)),
-  path = NA_character_,
-  log.file = FALSE,
   headers.table = NULL,
   dir.load = NULL,
+  function.name,
   file.name = "batz_headers_acceptold.csv",
+  filename = deparse(substitute(data)),
+  log.file = FALSE,
+  path = NA_character_,
   strip.special = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
@@ -21,56 +21,56 @@ batz.datawrangler_headers.acceptold(
 )
 }
 \arguments{
-\item{data}{A data frame whose column names are checked.}
+\item{data}{(required) A data frame whose column names are checked. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{function.name}{Character, required. Name of the calling \code{batz}
-function (e.g. \code{"batz.merge_vetted.acoustics"}); written to the
-conflict log.}
-
-\item{filename}{Character, default \code{deparse(substitute(data))} (the
-name of the object passed as \code{data}). File or object name for the
-log's \code{$filename} column.}
-
-\item{path}{Character, default \code{NA_character_}. Path of the file
-\code{data} came from, for the log's \code{$path} column.}
-
-\item{log.file}{Logical, default \code{FALSE}. If \code{TRUE}, a
-conflict log is attached to the result as
-\code{attr(result, "header.conflict.log")}.}
-
-\item{headers.table}{Data frame or \code{NULL} (default). A reference
+\item{headers.table}{(optional, default = \code{NULL}) Data frame or \code{NULL} (default). A reference
 table already read with \code{\link{batz.generate_headers.acceptold}}
 (useful when processing many files in a loop). If \code{NULL}, it is
-read with \code{batz.generate_headers.acceptold(dir.load, file.name)}.}
+read with \code{batz.generate_headers.acceptold(dir.load, file.name)}. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{dir.load}{Character, default \code{NULL}: the old-headers table
+\item{dir.load}{(optional, default = \code{NULL}) Character, default \code{NULL}: the old-headers table
 carried by the package (Batz_reference_db, tab \code{DB_headers.acceptold})
 is used. A folder reads the reference CSV from there instead. Used only
 when \code{headers.table = NULL}.}
 
-\item{file.name}{Character, default \code{"batz_headers_acceptold.csv"}.
+\item{function.name}{(required) Character, required. Name of the calling \code{batz}
+function (e.g. \code{"batz.merge_vetted.acoustics"}); written to the
+conflict log.}
+
+\item{file.name}{(optional, default = \code{"batz_headers_acceptold.csv"}) Character, default \code{"batz_headers_acceptold.csv"}.
 Reference CSV name; used only when \code{headers.table = NULL}.}
 
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE},
+\item{filename}{(optional, default = \code{deparse(substitute(data))}) Character, default \code{deparse(substitute(data))} (the
+name of the object passed as \code{data}). File or object name for the
+log's \code{$filename} column.}
+
+\item{log.file}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a
+conflict log is attached to the result as
+\code{attr(result, "header.conflict.log")}.}
+
+\item{path}{(optional, default = \code{NA_character_}) Character, default \code{NA_character_}. Path of the file
+\code{data} came from, for the log's \code{$path} column.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 \code{data} and a supplied \code{headers.table} are cleaned at the
 start: accented letters and common symbols are simplified
 (\code{é} to \code{e}, \code{×} to \code{X}) and other non-ASCII
 characters (e.g. \code{°}, \code{µ}, \code{™}) are removed, in column
 names and text values.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

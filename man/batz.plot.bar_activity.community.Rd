@@ -6,12 +6,12 @@
 \usage{
 batz.plot.bar_activity.community(
   data,
-  fig.list,
-  aes.plotopts = NULL,
-  project.name = "new.project",
-  aes.style = "override.value",
-  dir.save = getwd(),
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  fig.list = util_session.default("fig.list"),
+  project.name = util_session.default("project.name", "new.project"),
   save.auto = TRUE,
+  dir.save = getwd(),
+  aes.style = "override.value",
   strip.special = TRUE,
   strip.special.plotopts = FALSE,
   ...,
@@ -22,37 +22,16 @@ batz.plot.bar_activity.community(
 )
 }
 \arguments{
-\item{data}{Data frame from \code{\link{batz.generate_plotframe.bat.group}}.
+\item{data}{(required) Data frame from \code{\link{batz.generate_plotframe.bat.group}}.
 Headers are matched ignoring case and "." / "_" / space differences.
 Required columns: \code{$year}, \code{$community}, \code{$species},
 \code{$observation_count}, \code{$sites_sampled},
 \code{$sites_detected}, \code{$date.monitoringnight_sampled},
 \code{$date.monitoringnight_detected}, \code{$project}. A column named
 in a fig.list row's \code{$plot.group} must also exist, or that row is
-skipped (NOTE).}
+skipped (NOTE). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{fig.list}{Data frame, one row per plot. Required columns:
-\code{$plot.type}, \code{$plot.name}, \code{$plot.species},
-\code{$plot.set}, \code{$xaxe.title}, \code{$yaxe.title}. Optional:
-\code{$plot.year}, \code{$plot.group}, \code{$group.labels},
-\code{$community.exclude}, \code{$yaxe.title.right}. A row can also
-override any \code{aes.plotopts} parameter with a column of the same
-name. See Details.
-Cells holding "NA" (a heading not used by this plot type, as in
-\code{\link{batz.generate_figlist}}) or the template's
-\code{"optional_<example>"} (an optional heading left as it is, e.g.
-\code{"optional_2026-04-03"}) are treated as blank.
-Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-plotted; rows with \code{FALSE}, any other entry or a blank are
-skipped (NOTE). A fig.list with no \code{$plot} column has every
-row plotted (NOTE).
-\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-(its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
-\code{$fig.list} table). Headers are matched ignoring case and
-"." / "_" / space (\code{time_start} is read as \code{$time.start}).}
-
-\item{aes.plotopts}{Data frame of plot settings (plotopts), normally
+\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), normally
 \verb{pltop.bar_activity.community.csv}. Required columns: \code{$category},
 \code{$parameter}, \code{$default.value}. The custom style column
 (named by \code{aes.style}) and \code{$notes} are optional. See
@@ -78,23 +57,31 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \code{strip.text.face}): a blank row keeps the function's own value; the
 \code{.x} / \code{.y} rows override the general one for that axis.}
 
-\item{project.name}{Character, default \code{"new.project"}. First part
+\item{fig.list}{(required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
+\code{$plot.type}, \code{$plot.name}, \code{$plot.species},
+\code{$plot.set}, \code{$xaxe.title}, \code{$yaxe.title}. Optional:
+\code{$plot.year}, \code{$plot.group}, \code{$group.labels},
+\code{$community.exclude}, \code{$yaxe.title.right}. A row can also
+override any \code{aes.plotopts} parameter with a column of the same
+name. See Details.
+Cells holding "NA" (a heading not used by this plot type, as in
+\code{\link{batz.generate_figlist}}) or the template's
+\code{"optional_<example>"} (an optional heading left as it is, e.g.
+\code{"optional_2026-04-03"}) are treated as blank.
+Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+plotted; rows with \code{FALSE}, any other entry or a blank are
+skipped (NOTE). A fig.list with no \code{$plot} column has every
+row plotted (NOTE).
+\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+(its \code{fig.list} tab), or a list of data frames such as the template
+workbook loaded with \code{batz.datawrangler_load.files()} (its
+\code{$fig.list} table). Headers are matched ignoring case and
+"." / "_" / space (\code{time_start} is read as \code{$time.start}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 of each saved file name.}
 
-\item{aes.style}{Character, default \code{"override.value"}. Name of the
-\code{aes.plotopts} column checked first for each parameter. When that
-column does not exist, or its cell is blank, \code{$default.value} is
-used. With the default, an old \code{$overide.value} column is still
-read when there is no \code{$override.value} column. A non-blank
-fig.list value of the same name wins over both.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the PNGs are
-saved in (created if needed).
-A legend at the top or bottom that is wider than the saved image is
-wrapped over two or more lines, and the saved height grows by the
-extra legend height so the panels keep their size.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved; each plot is only printed (drawn).
 \code{"BOTH"}: each plot is saved and printed.
 \code{"print"}: nothing is saved; each
@@ -105,16 +92,29 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{strip.special}{Logical, default \code{TRUE}. TRUE simplifies
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNGs are
+saved in (created if needed).
+A legend at the top or bottom that is wider than the saved image is
+wrapped over two or more lines, and the saved height grows by the
+extra legend height so the panels keep their size.}
+
+\item{aes.style}{(optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Name of the
+\code{aes.plotopts} column checked first for each parameter. When that
+column does not exist, or its cell is blank, \code{$default.value} is
+used. With the default, an old \code{$overide.value} column is still
+read when there is no \code{$override.value} column. A non-blank
+fig.list value of the same name wins over both.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. TRUE simplifies
 accented letters and removes other non-ASCII characters in \code{data}
 (local copy only). FALSE leaves them as they are.}
 
-\item{strip.special.plotopts}{Logical, default \code{FALSE}. Same
+\item{strip.special.plotopts}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Same
 clean-up for \code{fig.list} and \code{aes.plotopts}. FALSE keeps their
 text, but a cell that cannot be read in this R session stops the
 function with an error. TRUE strips them instead.}
 
-\item{...}{Plot settings typed into the call, named as the
+\item{...}{(optional) Plot settings typed into the call, named as the
 \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
 columns), e.g. \code{legend.position = "bottom"},
 \code{plot.width = 8}. A vector is joined with ";". Each setting is
@@ -123,19 +123,19 @@ taken from the function call, then the fig.list row, then \code{aes.plotopts} (i
 \code{aes.plotopts}. A NOTE lists the settings used and any name the
 function does not use.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

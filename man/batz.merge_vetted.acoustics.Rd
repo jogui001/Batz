@@ -5,23 +5,23 @@
 \title{Merge vetted bat-acoustic-call files (k-Pro/Kaleidoscope or SonoBat) into one master table}
 \usage{
 batz.merge_vetted.acoustics(
+  project.name = util_session.default("project.name", ""),
   dir.load = getwd(),
-  load.pattern = c("*vetted.csv"),
   dir.sub = FALSE,
-  duplicates.remove = TRUE,
-  log.file = FALSE,
-  bat.names.out = "code4",
-  manid.kp = TRUE,
-  manid.sb = TRUE,
-  snake_case = FALSE,
-  strip.special = TRUE,
-  regions = c("ALL", "NABAT"),
+  load.pattern = c("*vetted.csv"),
+  save.auto = TRUE,
+  dir.save = getwd(),
   autoid.header_in = c("autoid"),
   autoid.header_out = c("auto.kp"),
+  bat.names.out = "code4",
+  duplicates.remove = TRUE,
+  log.file = FALSE,
+  manid.kp = TRUE,
+  manid.sb = TRUE,
+  regions = c("ALL", "NABAT"),
+  snake_case = FALSE,
+  strip.special = TRUE,
   vetting.summary = TRUE,
-  dir.save = getwd(),
-  save.auto = TRUE,
-  project.name = "",
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -29,80 +29,22 @@ batz.merge_vetted.acoustics(
 )
 }
 \arguments{
-\item{dir.load}{Character, default \code{getwd()}. Directory to search.
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
+names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.xlsx}
+(blank: no prefix).}
+
+\item{dir.load}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Directory to search.
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 every folder must exist, and a file found more than once is read once.}
 
-\item{load.pattern}{Character vector, default \code{c("*vetted.csv")}.
+\item{dir.sub}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also
+search subfolders of \code{dir.load}.}
+
+\item{load.pattern}{(optional, default = \code{c("*vetted.csv")}) Character vector, default \code{c("*vetted.csv")}.
 Wildcard (glob) file-name pattern(s) of the files to load; matching is
 case-insensitive.}
 
-\item{dir.sub}{Logical, default \code{FALSE}. If \code{TRUE}, also
-search subfolders of \code{dir.load}.}
-
-\item{duplicates.remove}{Logical, default \code{TRUE}. Remove exact
-duplicate rows from the merged table (before the columns are split,
-parsed and recoded).}
-
-\item{log.file}{Logical, default \code{FALSE}. If \code{TRUE}, also
-create \code{vetted.merged_log.file} when at least one file was
-skipped (see Details).}
-
-\item{bat.names.out}{Character, default \code{"code4"}. Output name
-format passed as \code{batname.format.out} to
-\code{\link{batz.batusa_recode.names}} (e.g. \code{"code4"},
-\code{"code6"}, \code{"common_name"}, \code{"scientific_name"},
-\code{"label_name"}, \code{"label2_name"}, \code{"label3_name"}).}
-
-\item{manid.kp}{Logical, default \code{TRUE}. Create \code{$manid.kp}
-(\code{$manid} with blanks filled from \code{$autoid.kp}).}
-
-\item{manid.sb}{Logical, default \code{TRUE}. Create \code{$manid.sb}
-(\code{$manid} with blanks filled from \code{$autoid.sb}).}
-
-\item{snake_case}{Logical, default \code{FALSE}. If \code{TRUE}, every
-\code{"."} in the output column names of \code{vetted.merged} and the
-log is replaced by \code{"_"} (\code{snake.headers()}), e.g.
-\code{$aru_name}. The log's \code{$strip.special} and count columns
-keep their names.}
-
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE},
-simplify or remove non-ASCII characters in each loaded file (see
-Details). Files are always read with a UTF-8/Latin-1 fallback.}
-
-\item{regions}{Character vector, default \code{c("ALL", "NABAT")}.
-Region(s) the bats were recorded in, passed to
-\code{\link{batz.batusa_recode.names}}. Only records of the
-\code{BAT Groupings}, \code{NABATFrequency Classes} and
-\code{bat.names} tables whose \code{$region} matches one of these (or
-is \code{All}) are used. A \code{$region} cell may list several regions
-separated by \code{;} or \code{,}; case and quotes are ignored.}
-
-\item{autoid.header_in}{Character vector, default \code{c("autoid")}.
-Other names for an auto-ID column, for vetting sheets not made with the
-standard BRI pipeline. Compared as a whole header after
-standardization (e.g. \code{"AUTO ID"} matches \code{AUTO ID} or
-\code{auto_id}, not \code{WA|Kaleidoscope|Auto ID}). Used only when the
-file does not already have the target column.}
-
-\item{autoid.header_out}{Character vector, default \code{c("auto.kp")},
-the same length as \code{autoid.header_in} (otherwise the function
-stops). The program each \code{autoid.header_in} header comes from:
-\code{"auto.kp"} (merged into \code{$autoid.kp}) or \code{"auto.sb"}
-(merged into \code{$autoid.sb}). Any other name is treated as another
-vetting program and becomes its own output column with exactly that
-name (after \code{$autoid.sb}; \code{NA} for files without it), recoded
-like the other ID columns.}
-
-\item{vetting.summary}{Logical, default \code{TRUE}. Make
-\code{vetted.merged_summary}, one row per \code{$aru.name} and
-\code{$species} with the number of files per ID column (see Details);
-saved when \code{save.auto = TRUE}.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder the Excel files
-are saved in (created if needed).}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; each output (table) is printed instead.
 \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing is saved;
@@ -111,23 +53,81 @@ environment, each named after the file it would have been saved as,
 without the extension and the time stamp (e.g. \code{vetted.merged});
 \code{"generate"} alone creates every output.}
 
-\item{project.name}{Character, default \code{""}. First part of the file
-names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.xlsx}
-(blank: no prefix).}
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the Excel files
+are saved in (created if needed).}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{autoid.header_in}{(optional, default = \code{c("autoid")}) Character vector, default \code{c("autoid")}.
+Other names for an auto-ID column, for vetting sheets not made with the
+standard BRI pipeline. Compared as a whole header after
+standardization (e.g. \code{"AUTO ID"} matches \code{AUTO ID} or
+\code{auto_id}, not \code{WA|Kaleidoscope|Auto ID}). Used only when the
+file does not already have the target column.}
+
+\item{autoid.header_out}{(optional, default = \code{c("auto.kp")}) Character vector, default \code{c("auto.kp")},
+the same length as \code{autoid.header_in} (otherwise the function
+stops). The program each \code{autoid.header_in} header comes from:
+\code{"auto.kp"} (merged into \code{$autoid.kp}) or \code{"auto.sb"}
+(merged into \code{$autoid.sb}). Any other name is treated as another
+vetting program and becomes its own output column with exactly that
+name (after \code{$autoid.sb}; \code{NA} for files without it), recoded
+like the other ID columns.}
+
+\item{bat.names.out}{(optional, default = \code{"code4"}) Character, default \code{"code4"}. Output name
+format passed as \code{batname.format.out} to
+\code{\link{batz.batusa_recode.names}} (e.g. \code{"code4"},
+\code{"code6"}, \code{"common_name"}, \code{"scientific_name"},
+\code{"label_name"}, \code{"label2_name"}, \code{"label3_name"}).}
+
+\item{duplicates.remove}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Remove exact
+duplicate rows from the merged table (before the columns are split,
+parsed and recoded).}
+
+\item{log.file}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also
+create \code{vetted.merged_log.file} when at least one file was
+skipped (see Details).}
+
+\item{manid.kp}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Create \code{$manid.kp}
+(\code{$manid} with blanks filled from \code{$autoid.kp}).}
+
+\item{manid.sb}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Create \code{$manid.sb}
+(\code{$manid} with blanks filled from \code{$autoid.sb}).}
+
+\item{regions}{(optional, default = \code{c("ALL", "NABAT")}) Character vector, default \code{c("ALL", "NABAT")}.
+Region(s) the bats were recorded in, passed to
+\code{\link{batz.batusa_recode.names}}. Only records of the
+\code{BAT Groupings}, \code{NABATFrequency Classes} and
+\code{bat.names} tables whose \code{$region} matches one of these (or
+is \code{All}) are used. A \code{$region} cell may list several regions
+separated by \code{;} or \code{,}; case and quotes are ignored.}
+
+\item{snake_case}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, every
+\code{"."} in the output column names of \code{vetted.merged} and the
+log is replaced by \code{"_"} (\code{snake.headers()}), e.g.
+\code{$aru_name}. The log's \code{$strip.special} and count columns
+keep their names.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
+simplify or remove non-ASCII characters in each loaded file (see
+Details). Files are always read with a UTF-8/Latin-1 fallback.}
+
+\item{vetting.summary}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Make
+\code{vetted.merged_summary}, one row per \code{$aru.name} and
+\code{$species} with the number of files per ID column (see Details);
+saved when \code{save.auto = TRUE}.}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

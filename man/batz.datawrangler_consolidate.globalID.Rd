@@ -7,8 +7,8 @@
 batz.datawrangler_consolidate.globalID(
   data,
   header.combo = c("project.name", "aru.name"),
-  header.uniqueid = c("globalid"),
   header.dates = c("date.habitat.assessment", "date.deployment", "date"),
+  header.uniqueid = c("globalid"),
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -16,37 +16,37 @@ batz.datawrangler_consolidate.globalID(
 )
 }
 \arguments{
-\item{data}{A data frame, a list of data frames (e.g. the output of
+\item{data}{(required) A data frame, a list of data frames (e.g. the output of
 \code{\link{batz.merge_sitevisit.acoustics}}), or a character vector of
 \code{.xlsx} / \code{.xls} / \code{.csv} file paths (every sheet of a
 workbook is read). All tables are consolidated together, so a site's
 earliest record is found across every table given.}
 
-\item{header.combo}{Character, default \code{c("project.name", "aru.name")}.
+\item{header.combo}{(optional, default = \code{c("project.name", "aru.name")}) Character, default \code{c("project.name", "aru.name")}.
 Headers whose unique combinations define a site.}
 
-\item{header.uniqueid}{Character, default \code{c("globalid")}. Header
-holding each record's unique ID. When more than one is given, the first
-one found in a table is used.}
-
-\item{header.dates}{Character, default \code{c("date.habitat.assessment",
+\item{header.dates}{(optional, default = \code{c("date.habitat.assessment", "date.deployment", "date")}) Character, default \code{c("date.habitat.assessment",
   "date.deployment", "date")}. Date headers used to find the earliest
 record. For each record the first of these headers (in the order given)
 with a readable date is used.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{header.uniqueid}{(optional, default = \code{c("globalid")}) Character, default \code{c("globalid")}. Header
+holding each record's unique ID. When more than one is given, the first
+one found in a table is used.}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

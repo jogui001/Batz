@@ -22,26 +22,14 @@
 #' \code{aes.plotopts} as a data frame, the path to its CSV, or the path to
 #' the pooled workbook (it reads its own \verb{pltop.*} tab).
 #'
-#' @param functions Character, default \code{""} (or \code{NULL}): every
-#'   Batz plot function (\code{batz.plot.*}) and every other function with
-#'   built-in settings (\code{batz.generate_aru.appendix}). Functions to
-#'   write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
-#'   (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
-#'   case and spaces are ignored, and a name that is part of exactly one plot
-#'   function name is read as that function (NOTE).
-#' @param project.name Character, default \code{"new project"}. Leading part
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new project"}) Character, default \code{"new project"}. Leading part
 #'   of each output file name, and the name of the column that holds the
 #'   project's own settings (written as \code{$override.value} in the
 #'   built-in table). \code{""}: the column keeps the name
 #'   \code{override.value} and the files are named
 #'   \verb{pltop.<function name without batz.plot.>.csv} and
 #'   \verb{pltop.pooled.xlsx}.
-#' @param file.format Character, default \code{c("csv", "xlsx")}: which
-#'   files to write. \code{"csv"}: one CSV per function. \code{"xlsx"}: one
-#'   pooled workbook with a tab per function. Both: both.
-#' @param dir.save Directory the settings files are written to (created if
-#'   missing). Default \code{getwd()}.
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 #'   \code{"print"}: nothing is saved; each
 #'   output (plot or table) is printed instead. \code{"generate <number>"}
@@ -50,20 +38,34 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param strip.special.plotopts Logical, default \code{FALSE}. \code{FALSE}
+#' @param dir.save (optional, default = \code{getwd()}) Directory the settings files are written to (created if
+#'   missing). Default \code{getwd()}.
+#' @param file.format (optional, default = \code{c("csv", "xlsx")}) Character, default \code{c("csv", "xlsx")}: which
+#'   files to write. \code{"csv"}: one CSV per function. \code{"xlsx"}: one
+#'   pooled workbook with a tab per function. Both: both.
+#' @param functions (optional, default = \code{""}) Character, default \code{""} (or \code{NULL}): every
+#'   Batz plot function (\code{batz.plot.*}) and every other function with
+#'   built-in settings (\code{batz.generate_aru.appendix}). Functions to
+#'   write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
+#'   (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
+#'   case and spaces are ignored, and a name that is part of exactly one plot
+#'   function name is read as that function (NOTE).
+#' @param strip.special.plotopts (optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{FALSE}
 #'   keeps every character (e.g. an axis label with a degree sign).
 #'   \code{TRUE} simplifies accented letters (e.g. e-acute to \code{"e"}) and
 #'   removes other non-ASCII characters in the copy.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param ... (optional) Not used. The old argument name \code{generate.files} is still
+#'   read as \code{functions}; any other argument stops with an error.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -125,11 +127,13 @@
 #' @seealso \code{\link{batz.util_refdb.sync}}, \code{\link{batz.generate_figlist}}
 #'
 #' @export
-batz.generate_plotopts <- function(functions = "",
-                                   project.name = "new project",
+batz.generate_plotopts <- function(project.name = util_session.default("project.name", "new project"),
+                                   save.auto = TRUE,
+                                   dir.save = getwd(),
                                    file.format = c("csv", "xlsx"),
-                                   dir.save = getwd(), save.auto = TRUE,
-                                   strip.special.plotopts = FALSE, ...,
+                                   functions = "",
+                                   strip.special.plotopts = FALSE,
+                                   ...,
                                    beep.finished = FALSE,
                                    beep.success = 4,
                                    beep.failure = 9,

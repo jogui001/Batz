@@ -5,30 +5,64 @@
 #' (\code{mle.merged}), and writes an Excel workbook of the standard MLE
 #' tables: \code{Raw} (every column as read), \code{P-values} (passes and
 #' species p-values), \code{Numbers} (number of files and species
-#' passes) and \code{function.setting} (one row per argument:
-#' \code{$setting}, \code{$value.entered}, \code{$value.used}).
+#' passes), \code{both} (the Numbers and P-values tables of each site, one
+#' after the other) and \code{function.setting} (one row per argument:
+#' \code{$setting}, \code{$value.entered}, \code{$value.used}). With
+#' \code{aru.list}, the sites are renamed with \code{$aru.label}.
 #'
-#' @param dir.load Character, default \code{getwd()}. Folder(s) to search.
-#' @param load.pattern Character vector, default
+#' @param aru.list (optional, default = \code{NULL}) A data frame, or the path of a CSV
+#'   file, with \code{$aru.name} and \code{$aru.label}; \code{$date.start}
+#'   and \code{$date.end} are needed only for ARUs listed with more than one
+#'   label (e.g. an \verb{*arulist.csv}). When given, every table shows
+#'   \code{$aru.label} as the Site, matched by the file's Site
+#'   (\code{$aru.name}) and the night's date falling in \code{$date.start} -
+#'   \code{$date.end} (see \code{\link{batz.datawrangler_rename_arulist}}).
+#'   \code{NULL}: the Site is the file's Site.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the
+#'   workbook name: \verb{<project.name>_mle.tables_<YYYYMMDDHHMMSS>.xlsx}
+#'   (blank: no prefix).
+#' @param dir.load (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder(s) to search.
+#' @param dir.sub (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Also search subfolders.
+#' @param load.pattern (optional, default = \code{c("*Site_byNight*.csv")}) Character vector, default
 #'   \code{c("*Site_byNight*.csv")}. Wildcard (glob) file-name pattern(s) of
 #'   the files to load; matching is case-insensitive.
-#' @param dir.sub Logical, default \code{TRUE}. Also search subfolders.
-#' @param duplicates.remove Logical, default \code{TRUE}. Remove repeated
-#'   rows (same site, date and values) from \code{mle.merged}.
-#' @param log.file Logical, default \code{TRUE}. Create
-#'   \code{mle.merged_log.file} (skipped files) when a file was skipped.
-#' @param bat.names.out Character, default \code{"code4"}. Species name
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the workbook is saved in
+#'   \code{dir.save}. \code{FALSE}: nothing is saved. \code{"BOTH"}: saved
+#'   and printed. \code{"print"}: nothing is saved; the tables are printed
+#'   instead. \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing
+#'   is saved; the tables are created as objects in the R global environment,
+#'   named after the file without the extension and the time stamp.
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the workbook is
+#'   saved in (created if needed).
+#' @param bat.names.out (optional, default = \code{"code4"}) Character, default \code{"code4"}. Species name
 #'   format of the table headers, passed as \code{batname.format.out} to
 #'   \code{\link{batz.batusa_recode.names}} (e.g. \code{"code4"},
 #'   \code{"code6"}, \code{"common_name"}, \code{"scientific_name"}). Codes
 #'   (\code{code4}, \code{code6}) are written in capitals (\code{MYLE}). A
 #'   name that does not match is kept as it is.
-#' @param strip.special Logical, default \code{TRUE}. Simplify or remove
+#' @param date.format (optional, default = \code{"\%Y-\%m-\%d"}) Character, default \code{"\%Y-\%m-\%d"}. Display
+#'   format of the dates in the workbook (\code{strptime} codes; the cells
+#'   stay Excel dates). \code{\%Y} = 4-digit year, \code{\%y} = 2-digit year,
+#'   \code{\%m} = month number, \code{\%b} / \code{\%B} = month name,
+#'   \code{\%d} = day.
+#' @param duplicates.remove (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Remove repeated
+#'   rows (same site, date and values) from \code{mle.merged}.
+#' @param log.file (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Create
+#'   \code{mle.merged_log.file} (skipped files) when a file was skipped.
+#' @param pvalue.cuts (optional, default = \code{c(0.05, 0.01)}) Numeric, default \code{c(0.05, 0.01)}. Significance
+#'   levels. A p-value above the highest is shown as a number; one at or
+#'   below the highest and at or above the next is replaced by the first
+#'   symbol (\code{*}); one below the lowest by the last (\code{**}).
+#' @param pvalue.dp (optional, default = \code{3}) Integer, default \code{3}. Largest number of decimal
+#'   places of a p-value shown on the \code{P-values} sheet (trailing zeros
+#'   dropped: \code{1}, not \code{1.000}; \code{0.98}, not \code{0.980}).
+#' @param pvalue.symbol (optional, default = \code{"*"}) Character, default \code{"*"}. One symbol, repeated
+#'   for each level (\code{*}, \code{**}, ...), or one symbol per level
+#'   (e.g. \code{c("*", "**")}, the same length as \code{pvalue.cuts}).
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplify or remove
 #'   non-ASCII characters in each loaded file.
-#' @param project.name Character, default \code{""}. First part of the
-#'   workbook name: \verb{<project.name>_mle.tables_<YYYYMMDDHHMMSS>.xlsx}
-#'   (blank: no prefix).
-#' @param table.style Character, default \code{"table1"}: the layout of the
+#' @param table.style (optional, default = \code{c("table1", "table2", "table3", "table4")}) Character, default \code{"table1"}: the layout of the
 #'   \code{P-values} and \code{Numbers} sheets. \code{"table1"}: one table,
 #'   each site's nights followed by its "All <n> Nights" row.
 #'   \code{"table2"}: one table per site, each with its own header, one
@@ -37,43 +71,20 @@
 #'   \code{"table3"}, with the Date column replaced by \code{Date Start}
 #'   (first night of the detector), \code{Date End} (last night) and
 #'   \code{Total Nights} (number of nights).
-#' @param pvalue.dp Integer, default \code{3}. Largest number of decimal
-#'   places of a p-value shown on the \code{P-values} sheet (trailing zeros
-#'   dropped: \code{1}, not \code{1.000}; \code{0.98}, not \code{0.980}).
-#' @param pvalue.cuts Numeric, default \code{c(0.05, 0.01)}. Significance
-#'   levels. A p-value above the highest is shown as a number; one at or
-#'   below the highest and at or above the next is replaced by the first
-#'   symbol (\code{*}); one below the lowest by the last (\code{**}).
-#' @param pvalue.symbol Character, default \code{"*"}. One symbol, repeated
-#'   for each level (\code{*}, \code{**}, ...), or one symbol per level
-#'   (e.g. \code{c("*", "**")}, the same length as \code{pvalue.cuts}).
-#' @param zero.symbol Character, default \code{"0"}: how a count of 0 is
+#' @param zero.symbol (optional, default = \code{"0"}) Character, default \code{"0"}: how a count of 0 is
 #'   shown on the \code{P-values} (passes) and \code{Numbers} sheets.
 #'   \code{"0"}: unchanged; \code{""}: blank; \code{"-"} (or any other text):
 #'   that text. Only a value of exactly 0 is replaced (10 stays 10).
-#' @param date.format Character, default \code{"\%Y-\%m-\%d"}. Display
-#'   format of the dates in the workbook (\code{strptime} codes; the cells
-#'   stay Excel dates). \code{\%Y} = 4-digit year, \code{\%y} = 2-digit year,
-#'   \code{\%m} = month number, \code{\%b} / \code{\%B} = month name,
-#'   \code{\%d} = day.
-#' @param dir.save Character, default \code{getwd()}. Folder the workbook is
-#'   saved in (created if needed).
-#' @param save.auto Default \code{TRUE}: the workbook is saved in
-#'   \code{dir.save}. \code{FALSE}: nothing is saved. \code{"BOTH"}: saved
-#'   and printed. \code{"print"}: nothing is saved; the tables are printed
-#'   instead. \code{"generate <number>"} (e.g. \code{"generate 5"}): nothing
-#'   is saved; the tables are created as objects in the R global environment,
-#'   named after the file without the extension and the time stamp.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -97,8 +108,16 @@
 #' path), nights by date. A site found in more than one file is listed
 #' once per file (NOTE).
 #'
+#' \strong{aru.list.} Each night row gets the \code{$aru.label} of the
+#' \code{aru.list} row with its \code{$aru.name} (and, for an ARU listed with
+#' more than one label, whose \code{$date.start} - \code{$date.end} holds the
+#' night). The \verb{All <n> Nights} row takes the label of its nights (two
+#' or more labels: joined with " / ", NOTE). A row without a label keeps its
+#' \code{$aru.name} as the Site (NOTE).
+#'
 #' \strong{mle.merged} has one row per night and per site summary:
-#' \code{$aru.name} (the file's Site), \code{$date} (Date; \code{NA} on the
+#' \code{$aru.name} (the file's Site), \code{$aru.label} (only with
+#' \code{aru.list}), \code{$date} (Date; \code{NA} on the
 #' summary row), \code{$row.type} (\code{"night"} / \code{"all nights"}),
 #' \code{$passes.hif}, \code{$passes.lof}, \code{$passes.total},
 #' \code{$pvalue.<species>}, \code{$passes.<species>}, \code{$files.n},
@@ -121,46 +140,58 @@
 #'     \code{pvalue.symbol}; passes with \code{zero.symbol}.
 #'   \item \code{Numbers}: Site, Date, Number of Files, Species Passes; with
 #'     \code{zero.symbol}.
+#'   \item \code{both}: for each site, its Numbers table (Date, Number of
+#'     Files, Species Passes, Site), one empty row, its P-values table (Date,
+#'     Passes, an empty column, Species P-values, Site), one empty row; every
+#'     night and the "All <n> Nights" row whatever the \code{table.style}. A
+#'     line right of Number of Files and left of Species P-values.
 #' }
 #'
-#' @return Invisibly, a list: \code{$mle.merged}, \code{$tables} (the three
-#'   sheets as data frames, formatted as written), \code{$file} (workbook
+#' @return Invisibly, a list: \code{$mle.merged}, \code{$tables} (the
+#'   \code{Raw}, \code{P-values} and \code{Numbers} sheets as data frames,
+#'   formatted as written, and \code{$both}: one row per night and summary,
+#'   Site, Date, Files, ID, Bats, NoID, \code{passes.<species>}, HiF, LoF,
+#'   Total, \code{pvalue.<species>}), \code{$file} (workbook
 #'   path or \code{NA}) and, when \code{log.file = TRUE} and a file was
 #'   skipped, \code{$mle.merged_log.file}. \code{mle.merged} (and the log)
 #'   are also assigned in the calling environment.
 #'
-#' @seealso \code{\link{batz.batusa_recode.names}}
+#' @seealso \code{\link{batz.batusa_recode.names}}, \code{\link{batz.datawrangler_rename_arulist}}
 #'
 #' @examples
 #' \dontrun{
-#' batz.generate_mle.tables(dir.load = "path/to/MLE", dir.save = "path/to/out",
+#' batz.generate_mle.tables(aru.list = read.csv("Norcross.arulist.csv"),
+#'                          dir.load = "path/to/MLE", dir.save = "path/to/out",
 #'                          project.name = "Norcross", table.style = "table2",
 #'                          zero.symbol = "-", date.format = "%m/%d/%Y")
 #' head(mle.merged)
 #' }
 #'
 #' @export
-batz.generate_mle.tables <- function(dir.load = getwd(),
-                                     load.pattern = c("*Site_byNight*.csv"),
+batz.generate_mle.tables <- function(aru.list = NULL,
+                                     project.name = util_session.default("project.name", ""),
+                                     dir.load = getwd(),
                                      dir.sub = TRUE,
+                                     load.pattern = c("*Site_byNight*.csv"),
+                                     save.auto = TRUE,
+                                     dir.save = getwd(),
+                                     bat.names.out = "code4",
+                                     date.format = "%Y-%m-%d",
                                      duplicates.remove = TRUE,
                                      log.file = TRUE,
-                                     bat.names.out = "code4",
-                                     strip.special = TRUE,
-                                     project.name = "",
-                                     table.style = c("table1", "table2", "table3", "table4"),
-                                     pvalue.dp = 3,
                                      pvalue.cuts = c(0.05, 0.01),
+                                     pvalue.dp = 3,
                                      pvalue.symbol = "*",
+                                     strip.special = TRUE,
+                                     table.style = c("table1", "table2", "table3", "table4"),
                                      zero.symbol = "0",
-                                     date.format = "%Y-%m-%d",
-                                     dir.save = getwd(),
-                                     save.auto = TRUE,
                                      beep.finished = FALSE,
                                      beep.success = 4,
                                      beep.failure = 9,
                                      beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.generate_mle.tables")
   FN <- "batz.generate_mle.tables"
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "BOTH" / "print" / "generate <n>"
   table.style <- match.arg(table.style)
@@ -254,6 +285,26 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
     blk <- match(paste(mle.merged$file, mle.merged$aru.name), unique(paste(mle.merged$file, mle.merged$aru.name)))
     mle.merged <- mle.merged[order(blk, mle.merged$row.type == "all nights", mle.merged$date), , drop = FALSE]
     rownames(mle.merged) <- NULL
+    ## aru.list: $aru.label of each night by $aru.name and $date.start - $date.end
+    ## (batz.datawrangler_rename_arulist); each "All <n> Nights" row takes the label of its nights
+    if (!is.null(aru.list)) {
+      night <- mle.merged$row.type == "night"
+      lab <- rep(NA_character_, nrow(mle.merged))
+      nl <- batz.datawrangler_rename_arulist(aru.list = aru.list,
+                                             data = data.frame(aru.name = mle.merged$aru.name[night],
+                                                               date = format(mle.merged$date[night], "%Y-%m-%d"),
+                                                               stringsAsFactors = FALSE))
+      lab[night] <- as.character(nl$aru.label)
+      bk <- paste(mle.merged$file, mle.merged$aru.name)
+      for (i in which(!night)) {
+        u <- unique(stats::na.omit(lab[night & bk == bk[i]]))
+        if (length(u) > 1) cat("NOTE: ", FN, " - ", mle.merged$aru.name[i], ": nights have more than one $aru.label (",
+                               paste(u, collapse = ", "), ") - the All Nights row is labelled \"", paste(u, collapse = " / "), "\".\n", sep = "")
+        if (length(u)) lab[i] <- paste(u, collapse = " / ")
+      }
+      if (any(is.na(lab))) cat("NOTE: ", FN, " - ", sum(is.na(lab)), " row(s) without an $aru.label keep their $aru.name as Site.\n", sep = "")
+      mle.merged <- cbind(mle.merged[1], aru.label = lab, mle.merged[-1], stringsAsFactors = FALSE)
+    }
   }
 
   ## --- 2. tables -----------------------------------------------------------------
@@ -276,7 +327,8 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
   spu <- if (tolower(bat.names.out) %in% c("code4", "code6")) toupper(sp) else sp
   n.nights <- if (nrow(mle.merged)) stats::ave(mle.merged$row.type == "night", mle.merged$file, mle.merged$aru.name, FUN = sum) else integer(0)
   date.col <- if (nrow(mle.merged)) ifelse(mle.merged$row.type == "all nights", paste0("All ", n.nights, " Nights"), NA_character_) else character(0)
-  base <- function() data.frame(Site = mle.merged$aru.name, Date = date.col, stringsAsFactors = FALSE, check.names = FALSE)
+  site.col <- if ("aru.label" %in% names(mle.merged)) ifelse(is.na(mle.merged$aru.label), mle.merged$aru.name, mle.merged$aru.label) else mle.merged$aru.name
+  base <- function() data.frame(Site = site.col, Date = date.col, stringsAsFactors = FALSE, check.names = FALSE)
   col.of <- function(pre) mle.merged[paste0(pre, sp)]
   passes <- if (nrow(mle.merged)) mle.merged[c("passes.hif", "passes.lof", "passes.total")] else NULL
   files.df <- if (nrow(mle.merged)) mle.merged[c("files.n", "files.id", "files.bats", "files.noid")] else NULL
@@ -291,6 +343,7 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
     names(pv)  <- c("Site", "Date", sub.pass, spu)
     names(nb)  <- c("Site", "Date", sub.files, spu)
     all.rows <- seq_len(nrow(mle.merged))
+    pv.all <- pv; nb.all <- nb   # every night and summary row, for the both sheet
     tab.rows <- if (table.style %in% c("table3", "table4")) which(mle.merged$row.type == "all nights") else all.rows
     pv <- pv[tab.rows, , drop = FALSE]; nb <- nb[tab.rows, , drop = FALSE]
     rownames(pv) <- NULL; rownames(nb) <- NULL
@@ -309,6 +362,8 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
                                          c("Species Passes", length(sp)), c("", 1), c("Number of Files", 4))),
       `P-values` = list(df = pv, rows = tab.rows, groups = list(c("Passes", 3), c("Species P-values", length(sp)))),
       Numbers = list(df = nb, rows = tab.rows, groups = list(c("Number of Files", 4), c("Species Passes", length(sp)))))
+    both <- cbind(nb.all[c("Site", "Date", sub.files)], stats::setNames(nb.all[spu], paste0("passes.", spu)),
+                  pv.all[sub.pass], stats::setNames(pv.all[spu], paste0("pvalue.", spu)))
   }
 
   ## --- 3. workbook -----------------------------------------------------------------
@@ -382,6 +437,60 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
     openxlsx::setColWidths(wb, name, cols = 1:nc, widths = c(16, if (nid == 4) c(12, 12, 8.7) else 17, rep(8.7, nc - nid)))
     invisible(wb)
   }
+  ## both sheet: per site, the Numbers table, one empty row, the P-values table, one empty row
+  write.both <- function(wb, name = "both") {
+    openxlsx::addWorksheet(wb, name, gridLines = TRUE)
+    font <- function(...) openxlsx::createStyle(fontName = "Aptos Narrow", fontSize = 11, halign = "center", valign = "center", ...)
+    s.date <- font(numFmt = xl.date(date.format))
+    nsp <- length(spu); c.sp <- 6:(5 + nsp); c.site <- 6 + nsp; nc <- c.site
+    site.key <- paste(mle.merged$file, mle.merged$aru.name)
+    blocks <- split(seq_len(nrow(mle.merged)), factor(site.key, levels = unique(site.key)))
+    put <- function(r0, rr, title, subs, vals) {
+      ## header: Date and Site merged over two rows; group titles merged over their columns
+      openxlsx::writeData(wb, name, "Date", startCol = 1, startRow = r0)
+      openxlsx::writeData(wb, name, title, startCol = 2, startRow = r0)
+      if (nsp) openxlsx::writeData(wb, name, if (title == "Passes") "Species P-values" else "Species Passes", startCol = 6, startRow = r0)
+      openxlsx::writeData(wb, name, "Site", startCol = c.site, startRow = r0)
+      openxlsx::writeData(wb, name, data.frame(t(c(NA, subs, rep(NA, 4 - length(subs)), spu))), startCol = 1, startRow = r0 + 1, colNames = FALSE)   # NA: empty cell
+      openxlsx::mergeCells(wb, name, cols = 1, rows = r0:(r0 + 1)); openxlsx::mergeCells(wb, name, cols = c.site, rows = r0:(r0 + 1))
+      openxlsx::mergeCells(wb, name, cols = 2:(1 + length(subs)), rows = r0)
+      if (nsp > 1) openxlsx::mergeCells(wb, name, cols = c.sp, rows = r0)
+      openxlsx::addStyle(wb, name, font(border = "Top", borderStyle = "thin"), rows = r0, cols = 1:nc, gridExpand = TRUE)
+      openxlsx::addStyle(wb, name, font(border = "Bottom", borderStyle = "thin"), rows = r0 + 1, cols = 1:nc, gridExpand = TRUE)
+      openxlsx::addStyle(wb, name, font(border = "TopBottom", borderStyle = "thin", wrapText = TRUE), rows = r0:(r0 + 1), cols = c(1, c.site), gridExpand = TRUE)
+      ## body: Excel dates on night rows, "All <n> Nights" on the summary row; Site last
+      rows.b <- r0 + 1 + seq_along(rr)
+      for (j in seq_along(rr)) {
+        i <- rr[j]
+        openxlsx::writeData(wb, name, if (mle.merged$row.type[i] == "night") mle.merged$date[i] else date.col[i], startCol = 1, startRow = rows.b[j])
+        v <- unlist(vals[j, , drop = TRUE], use.names = FALSE)
+        for (cc in seq_along(v)) {
+          x <- v[cc]; if (is.na(x) || !nzchar(as.character(x))) next
+          xn <- suppressWarnings(as.numeric(x))
+          openxlsx::writeData(wb, name, if (is.na(xn)) as.character(x) else xn, startCol = 1 + cc, startRow = rows.b[j])
+        }
+        openxlsx::writeData(wb, name, site.col[i], startCol = c.site, startRow = rows.b[j])
+      }
+      openxlsx::addStyle(wb, name, font(), rows = rows.b, cols = 1:nc, gridExpand = TRUE)
+      night.r <- rows.b[mle.merged$row.type[rr] == "night"]
+      if (length(night.r)) openxlsx::addStyle(wb, name, s.date, rows = night.r, cols = 1, gridExpand = TRUE)
+      ## Numbers: line right of Number of Files; P-values: line left of Species P-values
+      edge <- if (title == "Passes") list(b = "left", c = 6) else list(b = "right", c = 5)
+      openxlsx::addStyle(wb, name, font(border = edge$b, borderStyle = "thin"), rows = r0:max(rows.b), cols = edge$c, gridExpand = TRUE, stack = TRUE)
+      sum.r <- rows.b[mle.merged$row.type[rr] == "all nights"]
+      if (length(sum.r)) openxlsx::addStyle(wb, name, font(border = "TopBottom", borderStyle = "thin"), rows = sum.r, cols = 1:nc, gridExpand = TRUE, stack = TRUE)
+      max(rows.b)
+    }
+    r0 <- 1
+    for (rr in blocks) {
+      last <- put(r0, rr, "Number of Files", sub.files, cbind(nb.all[rr, sub.files, drop = FALSE], nb.all[rr, spu, drop = FALSE]))
+      r0 <- last + 2
+      last <- put(r0, rr, "Passes", sub.pass, cbind(pv.all[rr, sub.pass, drop = FALSE], .gap = "", pv.all[rr, spu, drop = FALSE]))
+      r0 <- last + 2
+    }
+    openxlsx::setColWidths(wb, name, cols = 1:nc, widths = c(13, rep(8.7, nc - 2), 16))
+    invisible(wb)
+  }
   pj <- if (is.null(project.name) || !length(project.name) || is.na(project.name[1]) || !nzchar(trimws(project.name[1]))) "" else
     paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(project.name[1]))), "_")
   out.file <- NA_character_
@@ -389,16 +498,19 @@ batz.generate_mle.tables <- function(dir.load = getwd(),
     if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
     wb <- openxlsx::createWorkbook()
     for (nm in names(groups)) write.sheet(wb, nm, groups[[nm]], table.style)
+    write.both(wb)
     f.out <- file.path(dir.save, paste0(pj, "mle.tables_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
     tbls <- lapply(groups, function(g) g$df[!startsWith(names(g$df), ".gap")])
+    tbls$both <- both
     tbls$function.setting <- sv$setting()
     util_save_setting_tab(wb, tbls$function.setting)
     res <- sv$out(tbls, f.out, function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE))
     if (sv$save && file.exists(f.out)) out.file <- f.out
   }
 
-  result <- list(mle.merged = mle.merged, tables = lapply(groups, function(g) g$df[!startsWith(names(g$df), ".gap")]),
-                 file = out.file)
+  tables <- lapply(groups, function(g) g$df[!startsWith(names(g$df), ".gap")])
+  if (length(groups)) tables$both <- both
+  result <- list(mle.merged = mle.merged, tables = tables, file = out.file)
   if (isTRUE(log.file)) {
     if (length(log.rows)) {
       result$mle.merged_log.file <- do.call(rbind, log.rows)

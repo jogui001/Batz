@@ -8,8 +8,8 @@ batz.batusa_recode.names(
   data,
   batname.format.out = "common_name",
   grammar.dash = TRUE,
-  strip.special = TRUE,
   regions = c("ALL", "NABAT"),
+  strip.special = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -17,11 +17,11 @@ batz.batusa_recode.names(
 )
 }
 \arguments{
-\item{data}{A vector, or a data frame, of bat identifiers. For a data
+\item{data}{(required) A vector, or a data frame, of bat identifiers. For a data
 frame every column is recoded and a data frame of the same size (all
-columns character, same names) is returned.}
+columns character, same names) is returned. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{batname.format.out}{Character, default \code{"common_name"}. Output
+\item{batname.format.out}{(optional, default = \code{"common_name"}) Character, default \code{"common_name"}. Output
 format: any column of the bat reference table - \code{"scientific_name"},
 \code{"common_name"}, \code{"label_name"} (e.g. \code{"Big brown
   (EPFU)"}), \code{"label2_name"} (e.g. \code{"Big brown bat (EPFU)"}),
@@ -43,7 +43,7 @@ underscores and dashes are ignored (\code{"Common Name"} =
 Any other value stops with an error
 listing the accepted values.}
 
-\item{grammar.dash}{Logical, default \code{TRUE}. Output only:
+\item{grammar.dash}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Output only:
 \code{TRUE} returns values as written in the reference table
 (\code{"Silver-haired bat"}); \code{FALSE} replaces every hyphen in a
 matched value with a space (\code{"Silver haired bat"}). Hyphens are
@@ -51,30 +51,30 @@ always ignored when matching. In species pairs (e.g.
 \code{"Little brown bat; Indiana bat"}) a \code{","} is matched the same
 as \code{";"}, so older pair names still match.}
 
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE} and
+\item{regions}{(optional, default = \code{c("ALL", "NABAT")}) Character vector, default \code{c("ALL", "NABAT")}. Only
+reference records whose \code{$region} matches one of these are used
+(records marked \code{All} are always used). A \code{$region} cell may
+list several regions separated by \code{;} or \code{,}.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE} and
 \code{data} is a data frame, accented letters and common symbols are
 simplified (\code{é} to \code{e}, \code{×} to \code{X}) and other
 non-ASCII characters (e.g. \code{°}, \code{µ}) are removed from its
 names and text values before matching. A plain vector is not changed.}
 
-\item{regions}{Character vector, default \code{c("ALL", "NABAT")}. Only
-reference records whose \code{$region} matches one of these are used
-(records marked \code{All} are always used). A \code{$region} cell may
-list several regions separated by \code{;} or \code{,}.}
-
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

@@ -5,15 +5,15 @@
 \title{Merge and format raw temperature-logger exports}
 \usage{
 batz.merge_temp.logger(
+  project.name = util_session.default("project.name", ""),
   dir.load = getwd(),
-  load.pattern = c("*templog.csv", "*templog.meta.csv"),
   dir.sub = FALSE,
-  dir.save = getwd(),
+  load.pattern = c("*templog.csv", "*templog.meta.csv"),
   save.auto = TRUE,
-  write.output = TRUE,
-  project.name = "",
+  dir.save = getwd(),
   snake_case = FALSE,
   strip.special = TRUE,
+  write.output = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -21,25 +21,25 @@ batz.merge_temp.logger(
 )
 }
 \arguments{
-\item{dir.load}{Character. Directory to search for files matching
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First token of both
+output file names. \code{""} uses \code{"templog"}.}
+
+\item{dir.load}{(optional, default = \code{getwd()}) Character. Directory to search for files matching
 \code{load.pattern}. Default \code{getwd()}.
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 every folder must exist, and a file found more than once is read once.}
 
-\item{load.pattern}{Character vector of length 2, default
-\code{c("*templog.csv", "*templog.meta.csv")}. Wildcard (glob) patterns
-for (1) the raw datalogger files and (2) the station-metadata file(s).
-Files matching the second pattern are never treated as raw files.}
-
-\item{dir.sub}{Logical, default \code{FALSE}. If \code{TRUE}, also search
+\item{dir.sub}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also search
 every subdirectory of \code{dir.load}. Set it to \code{TRUE} if
 \code{templog.meta.csv} sits in a subfolder (e.g. \code{meta files/}),
 or it will not be found.}
 
-\item{dir.save}{Character. Directory the two Excel files are written to when
-\code{write.output = TRUE}. Default \code{getwd()}.}
+\item{load.pattern}{(optional, default = \code{c("*templog.csv", "*templog.meta.csv")}) Character vector of length 2, default
+\code{c("*templog.csv", "*templog.meta.csv")}. Wildcard (glob) patterns
+for (1) the raw datalogger files and (2) the station-metadata file(s).
+Files matching the second pattern are never treated as raw files.}
 
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; each
 output (plot or table) is printed instead. \code{"generate <number>"}
@@ -49,21 +49,16 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{write.output}{Logical, default \code{TRUE}. If \code{TRUE}, write
-\code{templog.notes} and \code{templog.merged} to Excel files in
-\code{dir.save} (see Value). \code{$rh} is rounded to 3 decimal places
-in the written file only.}
+\item{dir.save}{(optional, default = \code{getwd()}) Character. Directory the two Excel files are written to when
+\code{write.output = TRUE}. Default \code{getwd()}.}
 
-\item{project.name}{Character, default \code{""}. First token of both
-output file names. \code{""} uses \code{"templog"}.}
-
-\item{snake_case}{Logical, default \code{FALSE}. If \code{TRUE}, every
+\item{snake_case}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, every
 \code{"."} in the output column names of both tables (and the saved files) is
 replaced by \code{"_"} (\code{$date.time} -> \code{$date_time}). The
 special-character log columns (\code{$strip.special},
 \code{$accented.letters.header}, ...) keep their names.}
 
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE},
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 accented letters and common symbols are simplified (\code{é} -> \code{e},
 \code{×} -> \code{X}, curly quotes -> straight quotes) and other
 non-ASCII characters (e.g. \code{°}, \code{µ}) are removed, in each
@@ -72,19 +67,24 @@ UTF-8 with a Latin-1 fallback, whatever this is set to. Temperature-unit
 detection always uses the original header row, so this never changes
 \code{$temp.type}.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{write.output}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, write
+\code{templog.notes} and \code{templog.merged} to Excel files in
+\code{dir.save} (see Value). \code{$rh} is rounded to 3 decimal places
+in the written file only.}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

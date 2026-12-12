@@ -33,19 +33,19 @@ ok(identical(Batz:::util_save_objname("C:/x/acme_Test AYERS_20260626to20260629_2
 
 ## ---- 3. a CSV function: batz.generate_plotopts ---------------------------------
 d <- new.dir("plotopts")
-f <- batz.generate_plotopts(c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d)
+f <- batz.generate_plotopts(functions = c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d)
 ok(n.files(d) == 3 && length(f) == 3, "TRUE: 2 CSVs + pooled workbook saved")
 d <- new.dir("plotopts.false")
-f <- batz.generate_plotopts(c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d, save.auto = FALSE)
+f <- batz.generate_plotopts(functions = c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d, save.auto = FALSE)
 ok(!dir.exists(d) && length(f) == 0, "FALSE: nothing saved, dir.save not created")
-out <- capture.output(batz.generate_plotopts("batz.plot.heatmap_aru.time", project.name = "acme", dir.save = d, save.auto = "print"))
+out <- capture.output(batz.generate_plotopts(functions = "batz.plot.heatmap_aru.time", project.name = "acme", dir.save = d, save.auto = "print"))
 ok(!dir.exists(d) && any(grepl("acme_pltop.heatmap_aru.time.csv", out)) && any(grepl("font.family", out)), "\"print\": tables printed, nothing saved")
 suppressWarnings(rm(list = intersect(ls(globalenv()), c("acme_pltop.heatmap_aru.time", "acme_pltop.bar_activity.site", "acme_pltop.pooled")), envir = globalenv()))
-batz.generate_plotopts(c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d, save.auto = "generate 2")
+batz.generate_plotopts(functions = c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d, save.auto = "generate 2")
 ok(exists("acme_pltop.heatmap_aru.time", globalenv()) && exists("acme_pltop.bar_activity.site", globalenv()) &&
      !exists("acme_pltop.pooled", globalenv()) && !dir.exists(d), "\"generate 2\": first 2 outputs made as objects, the 3rd not")
 ok(is.data.frame(acme_pltop.heatmap_aru.time), "generated object is the table")
-batz.generate_plotopts(c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d, save.auto = "generate")
+batz.generate_plotopts(functions = c("batz.plot.heatmap_aru.time", "batz.plot.bar_activity.site"), project.name = "acme", dir.save = d, save.auto = "generate")
 ok(is.list(acme_pltop.pooled) && "pltop.bar_activity.site" %in% names(acme_pltop.pooled), "\"generate\": all, workbook = list of its tabs")
 
 ## ---- 4. a plot function: batz.plot.heatmap_aru.time ---------------------------
@@ -58,19 +58,19 @@ fl$plot <- TRUE; fl$plot.set <- "AYERS"; fl$plot.name <- "Test AYERS"
 fl$date.start <- "6/26/2026"; fl$date.end <- "6/29/2026"; fl$xaxe.interval <- "4"
 fl2 <- rbind(fl, transform(fl, plot.name = "Second"))
 d <- new.dir("heat")
-r <- batz.plot.heatmap_aru.time(pf, fl2, project.name = "acme", dir.save = d)
+r <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl2, project.name = "acme", dir.save = d)
 ok(n.files(d) == 2, "TRUE: 2 PNGs saved")
 d <- new.dir("heat.false")
-pdf(file.path(tempdir(), "shown.pdf")); r <- batz.plot.heatmap_aru.time(pf, fl2, project.name = "acme", dir.save = d, save.auto = FALSE); dev.off()
+pdf(file.path(tempdir(), "shown.pdf")); r <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl2, project.name = "acme", dir.save = d, save.auto = FALSE); dev.off()
 ok(n.files(d) == 0 && length(r$ggplots) == 2 && file.size(file.path(tempdir(), "shown.pdf")) > 5000,
    "FALSE (plot function): no PNG; each plot printed instead; plots still returned")
 d2 <- new.dir("heat.both")
-pdf(file.path(tempdir(), "shown2.pdf")); r <- batz.plot.heatmap_aru.time(pf, fl2, project.name = "acme", dir.save = d2, save.auto = "BOTH"); dev.off()
+pdf(file.path(tempdir(), "shown2.pdf")); r <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl2, project.name = "acme", dir.save = d2, save.auto = "BOTH"); dev.off()
 ok(n.files(d2) == 2 && file.size(file.path(tempdir(), "shown2.pdf")) > 5000, "\"BOTH\": 2 PNGs saved and the plots printed")
-pdf(NULL); out <- capture.output(batz.plot.heatmap_aru.time(pf, fl2, project.name = "acme", dir.save = d, save.auto = "print")); dev.off()
+pdf(NULL); out <- capture.output(batz.plot.heatmap_aru.time(data = pf, fig.list = fl2, project.name = "acme", dir.save = d, save.auto = "print")); dev.off()
 ok(n.files(d) == 0 && sum(grepl("^---- acme_", out)) == 2, "\"print\": 2 plots printed, nothing saved")
 rm(list = ls(globalenv(), pattern = "^acme_(Test|Second)"), envir = globalenv())
-batz.plot.heatmap_aru.time(pf, fl2, project.name = "acme", dir.save = d, save.auto = "generate 1")
+batz.plot.heatmap_aru.time(data = pf, fig.list = fl2, project.name = "acme", dir.save = d, save.auto = "generate 1")
 made <- ls(globalenv(), pattern = "^acme_(Test|Second)")
 print(made)
 ok(identical(made, "acme_Test.AYERS_20260626to20260629") && inherits(get(made), "ggplot") && n.files(d) == 0,

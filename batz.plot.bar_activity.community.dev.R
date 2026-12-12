@@ -27,7 +27,7 @@ plfr <- suppressWarnings(batz.generate_plotframe.bat.group(vetted, groupby.date 
 plfr.copy <- plfr
 pass <- function(name) cat("PASS -", name, "\n")
 run <- function(fl = fig.list, po = plotopts, d = plfr, ...) {
-  batz.plot.bar_activity.community(d, fl, po, dir.save = dir.out, ...)
+  batz.plot.bar_activity.community(data = d, fig.list = fl, aes.plotopts = po, dir.save = dir.out, ...)
 }
 
 ## ---- TEST 1: model plot ---------------------------------------------------------

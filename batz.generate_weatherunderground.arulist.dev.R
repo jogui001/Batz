@@ -50,7 +50,7 @@ local({
     if (id == "S1") x$Solar[substr(x$date.time, 1, 10) == "2026-06-27"] <- NA          # S1 has no Solar on 6/27
     x
   }, ns)
-  w0 <- batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), sunregion = TRUE, api.key = "offline",
+  w0 <- batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), sunregion = TRUE, api.key = "offline",
                                                  weather.type = c("Temperature", "Solar"), weather.patched = TRUE,
                                                  station.max = 2, save.auto = FALSE, data.check = FALSE)
   print(got$calls)
@@ -194,7 +194,7 @@ local({
 })
 
 ## ---- TEST 1: sunregion = TRUE (default) - stations found from $sunregion ----------
-w1 <- batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), station.max = 2, dir.save = dir.t, project.name = "Bristol NH")
+w1 <- batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), station.max = 2, dir.save = dir.t, project.name = "Bristol NH")
 w1$weatherstation.list
 w1$log[, c("aru.name", "site", "date.start_weather", "date.end_weather", "status", "stations.picked",
            "stations.multiple", "stations.multiple_detail", "data.reused")]
@@ -206,29 +206,29 @@ stopifnot(identical(names(w1$weatherstation.data)[1:8],
           grepl("^Bristol-NH_weatherdata_20260626to20260702_\\d{14}\\.xlsx$", basename(w1$file)))
 
 ## ---- TEST 2: sunregion = FALSE - stations found from $aru.name / $latitude / $longitude ----
-w2 <- batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), sunregion = FALSE, station.max = 1, save.auto = FALSE)
+w2 <- batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), sunregion = FALSE, station.max = 1, save.auto = FALSE)
 stopifnot(identical(w2$log$site, c("Clerk", "SugarHill", "bri")))
 w2$log[, c("aru.name", "site.latitude", "site.longitude", "stations.picked", "data.reused")]
 
 ## ---- TEST 3: patched from several stations - the log says which ARUs needed more than one ----
-w3 <- batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), station.max = 5, weather.patched = TRUE,
+w3 <- batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), station.max = 5, weather.patched = TRUE,
                                                weather.type = c("Temperature", "Solar", "UV"), save.auto = FALSE)
 w3$log[, c("aru.name", "stations.multiple", "stations.multiple_detail")]
 
 ## ---- TEST 4: date.start / date.end replace the ARU list's dates; airports; units ----
-w4 <- batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), station.max = 1, station.type = "airport",
+w4 <- batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), station.max = 1, station.type = "airport",
                                                weather.type = c("Temperature", "Wind Speed", "Condition"), units = "both",
                                                date.start = "2026-07-01", date.end = "2026-07-01", save.auto = FALSE)
 stopifnot(all(w4$log$date.start_weather == "2026-07-01"))
 names(w4$weatherstation.data)
 
 ## ---- TEST 5: errors (no API calls) -------------------------------------------------
-try(batz.generate_weatherunderground.arulist(dir.t, load.pattern = "*nothing.csv", api.key = "x"))      # no files
-try(batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), date.start = "2026-07-01", api.key = "x"))   # date.end missing
-try(batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), weather.type = "Rain", api.key = "x"))
+try(batz.generate_weatherunderground.arulist(dir.load = dir.t, load.pattern = "*nothing.csv", api.key = "x"))      # no files
+try(batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), date.start = "2026-07-01", api.key = "x"))   # date.end missing
+try(batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), weather.type = "Rain", api.key = "x"))
 write.csv(al[c("aru.name", "date.start", "date.end")], file.path(dir.t, "no.coords.arulist.csv"), row.names = FALSE)
-try(batz.generate_weatherunderground.arulist(dir.t, load.pattern = "no.coords.arulist.csv", api.key = "x"))   # missing headers
-e <- try(batz.generate_weatherunderground.arulist(file.path(dir.t, "al"), api.key = "x", plot = TRUE), silent = TRUE)
+try(batz.generate_weatherunderground.arulist(dir.load = dir.t, load.pattern = "no.coords.arulist.csv", api.key = "x"))   # missing headers
+e <- try(batz.generate_weatherunderground.arulist(dir.load = file.path(dir.t, "al"), api.key = "x", plot = TRUE), silent = TRUE)
 stopifnot(grepl("unknown argument\\(s\\): plot", e))
 
 ## ---- TEST 6: data = an ARU list already in R; date.start / date.end rules (2026-11-30) ----

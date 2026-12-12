@@ -32,18 +32,18 @@ pf <- batz.generate_plotframe.bat.group(v, groupby.date = "date-12", write.outpu
 fl <- rd("fig.list_bar.bat.group.csv"); fl$plot.set <- "South"
 po <- opts("batz.plot.bar_activity.community")
 fl$legend.position <- "top"                                                   # fig.list sets it
-b0 <- batz.plot.bar_activity.community(pf, fl, po, dir.save = dir.out)
-b1 <- batz.plot.bar_activity.community(pf, fl, po, dir.save = dir.out, legend.position = "left", yaxe.title = "INPUT")
+b0 <- batz.plot.bar_activity.community(data = pf, fig.list = fl, aes.plotopts = po, dir.save = dir.out)
+b1 <- batz.plot.bar_activity.community(data = pf, fig.list = fl, aes.plotopts = po, dir.save = dir.out, legend.position = "left", yaxe.title = "INPUT")
 ok(th(b0$ggplots[[1]], "legend.position") == "top", "bar: fig.list before plotopts")
 ok(th(b1$ggplots[[1]], "legend.position") == "left" && b1$ggplots[[1]]$labels$y == "INPUT", "bar: function call before fig.list")
 fl$legend.position <- NULL
-b2 <- batz.plot.bar_activity.community(pf, fl, po[po$parameter != "legend.position", ], dir.save = dir.out, legend.position = "right")
+b2 <- batz.plot.bar_activity.community(data = pf, fig.list = fl, aes.plotopts = po[po$parameter != "legend.position", ], dir.save = dir.out, legend.position = "right")
 ok(th(b2$ggplots[[1]], "legend.position") == "right", "bar: a setting in the call replaces a missing plotopts row")
-b3 <- batz.plot.bar_activity.community(pf, fl, po, dir.save = dir.out, legend.positon = "top")   # misspelt: NOTE, not used
+b3 <- batz.plot.bar_activity.community(data = pf, fig.list = fl, aes.plotopts = po, dir.save = dir.out, legend.positon = "top")   # misspelt: NOTE, not used
 
 fl2 <- rd("fig.list_heat.site.species.csv"); fl2$plot.set <- "OLMN;KA"
 po2 <- opts("batz.plot.heatmap_activity.site")
-h1 <- batz.plot.heatmap_activity.site(v, fl2, po2, groupby.date = "date-12", dir.save = dir.out,
+h1 <- batz.plot.heatmap_activity.site(data = v, fig.list = fl2, aes.plotopts = po2, groupby.date = "date-12", dir.save = dir.out,
                                   xaxe.title = "INPUT X", legend.position = "top")
 ok(h1$ggplots[[1]]$labels$x == "INPUT X", "heat.site.species: function call before fig.list")
 
@@ -58,10 +58,10 @@ flx <- function(type) data.frame(plot.type = type, plot.name = "t", facet.header
   facet.set = "EPFU;MYLU", myso = FALSE, all.detections = FALSE, `40khzmyo` = FALSE, facet.label = "code4", plot.set = "A1",
   pool = FALSE, date.format = "%b-%d", date.start = "2026-07-01", date.end = "2026-07-05", xaxe.interval = "1 day",
   xaxe.title = "Date", check.names = FALSE)
-o1 <- batz.plot.bar_activity.site(d, flx("bar_activity.site"), st, opts("batz.plot.bar_activity.site"), dir.save = dir.out,
+o1 <- batz.plot.bar_activity.site(data = d, fig.list = flx("bar_activity.site"), suntimes = st, aes.plotopts = opts("batz.plot.bar_activity.site"), dir.save = dir.out,
                                      legend.position = "left")
 ok(th(o1$ggplots[[1]], "legend.position") == "left", "observations: function call used")
-f1 <- batz.plot.barfloat_detect.1st.last(d, flx("barfloat_detect.1st.last"), st, opts("batz.plot.barfloat_detect.1st.last"), dir.save = dir.out,
+f1 <- batz.plot.barfloat_detect.1st.last(data = d, fig.list = flx("barfloat_detect.1st.last"), suntimes = st, aes.plotopts = opts("batz.plot.barfloat_detect.1st.last"), dir.save = dir.out,
                                      legend.position = "left", plot.width = 11, plot.height = 8.5)
 ok(th(f1$ggplots[[1]], "legend.position") == "left", "first.last: function call used")
 
@@ -96,9 +96,9 @@ ok(h2$ggplot$theme$plot.title$size == 30, "heatmap: function call before plotopt
 
 ## ---- no aes.default: the built-in plotopts (Batz_reference_db, pltop.* tabs) are used ------
 ## each call prints "NOTE: <function> - no aes.default given: the built-in settings (...) are used."
-b4 <- batz.plot.bar_activity.community(pf, fl, dir.save = dir.out)
+b4 <- batz.plot.bar_activity.community(data = pf, fig.list = fl, dir.save = dir.out)
 ok(length(b4$ggplots) == 1, "bar: runs with no aes.default")
-o4 <- batz.plot.bar_activity.site(d, flx("bar_activity.site"), st, dir.save = dir.out)
+o4 <- batz.plot.bar_activity.site(data = d, fig.list = flx("bar_activity.site"), suntimes = st, dir.save = dir.out)
 ok(length(o4$ggplots) >= 1, "observations: runs with no aes.default")
 k4 <- batz.plot.heatmap_activity.species(hm, dir.save = dir.out)
 c4 <- batz.plot.bar_activity.site(dd, spp.id = "kpauto", groupby.date = "monnight", dir.save = dir.out)

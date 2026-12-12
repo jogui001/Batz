@@ -63,6 +63,39 @@ ok(n5$`Date Start`[1] == as.Date("2026-05-28") && n5$`Date End`[1] == as.Date("2
    n5$`Total Nights`[2] == 1, "table4: first / last night and number of nights per detector")
 ok(identical(names(r$tables$Raw)[1:5], c("Site", "Date", "HiF", "LoF", "Total")), "Raw sheet: values as read")
 
+## ---- aru.list: Site renamed with $aru.label by $date.start - $date.end ----------------
+al <- data.frame(aru.name = c("Pond", "Pond", "Road"), aru.label = c("Pond North", "Pond South", "Road Gate"),
+                 date.start = c("5/28/2026", "5/29/2026", "6/1/2026"), date.end = c("5/28/2026", "5/31/2026", "6/1/2026"),
+                 stringsAsFactors = FALSE)
+r6 <- batz.generate_mle.tables(aru.list = al, dir.load = file.path(dir.t, "in"), dir.save = file.path(dir.t, "out6"), log.file = FALSE)
+m6 <- r6$mle.merged
+ok(identical(names(m6)[1:2], c("aru.name", "aru.label")), "aru.list: $aru.label added after $aru.name")
+ok(identical(m6$aru.label, c("Pond North", "Pond South", "Pond North / Pond South", "Road Gate", "Road Gate")),
+   "aru.list: label by date window; the All Nights row takes its nights' labels")
+ok(identical(r6$tables$Numbers$Site, m6$aru.label) && identical(r6$tables$Raw$Site, m6$aru.label), "aru.list: every table's Site is $aru.label")
+al2 <- data.frame(aru.name = "Pond", aru.label = "Pond Only", stringsAsFactors = FALSE)
+r7 <- batz.generate_mle.tables(aru.list = al2, dir.load = file.path(dir.t, "in"), save.auto = FALSE, log.file = FALSE)
+ok(identical(r7$tables$Numbers$Site, c("Pond Only", "Pond Only", "Pond Only", "Road", "Road")),
+   "aru.list: one label per ARU needs no dates; an ARU not in aru.list keeps its name")
+ok(identical(r$tables$Numbers$Site, m$aru.name) && !"aru.label" %in% names(m), "no aru.list: Site is the file's Site")
+
+## ---- both sheet: per site, Numbers table, empty row, P-values table, empty row ------------
+b <- openxlsx::read.xlsx(r6$file, sheet = "both", colNames = FALSE, skipEmptyRows = FALSE, skipEmptyCols = FALSE)
+print(b)
+ok(identical(openxlsx::getSheetNames(r6$file), c("Raw", "P-values", "Numbers", "both", "function.setting")), "sheet order: Raw, P-values, Numbers, both, function.setting")
+ok(identical(unname(unlist(b[1, c(1, 2, 6, 10)])), c("Date", "Number of Files", "Species Passes", "Site")), "both: Numbers header row")
+ok(identical(unname(unlist(b[2, 2:9])), c("Files", "ID", "Bats", "NoID", "MYLE", "MYSE", "MYLU", "EPFU")), "both: Numbers sub-headers")
+ok(b[5, 1] == "All 2 Nights" && all(is.na(b[6, ])), "both: All <n> Nights row then one empty row")
+ok(identical(unname(unlist(b[7, c(1, 2, 6, 10)])), c("Date", "Passes", "Species P-values", "Site")) &&
+   identical(unname(unlist(b[8, 2:4])), c("HiF", "LoF", "Total")) && is.na(b[8, 5]), "both: P-values header, empty column E")
+ok(b[9, 10] == "Pond North" && b[11, 10] == "Pond North / Pond South", "both: Site column (aru.label)")
+ok(b[13, 1] == "Date" && b[15, 10] == "Road Gate" && nrow(b) == 21, "both: next site after one empty row; 2 sites x 2 tables")
+ok(nrow(r6$tables$both) == 5 && identical(names(r6$tables$both)[1:7], c("Site", "Date", "Files", "ID", "Bats", "NoID", "passes.MYLE")),
+   "both: returned as one data frame")
+r8 <- batz.generate_mle.tables(dir.load = file.path(dir.t, "in"), dir.save = file.path(dir.t, "out8"), table.style = "table3", log.file = FALSE)
+b8 <- openxlsx::read.xlsx(r8$file, sheet = "both", colNames = FALSE, skipEmptyRows = FALSE)
+ok(nrow(b8) == 21, "both: every night and summary row whatever the table.style")
+
 cat("\nAll batz.generate_mle.tables() checks passed.\n")
 
 ## ---- 2. real files (edit paths) ------------------------------------------------------------

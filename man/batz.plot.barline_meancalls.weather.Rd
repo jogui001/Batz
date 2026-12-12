@@ -5,16 +5,16 @@
 \title{Mean nightly calls per ARU with evening temperature and a rain strip}
 \usage{
 batz.plot.barline_meancalls.weather(
+  arulist,
   data,
   weather,
-  arulist,
-  fig.list = NULL,
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  fig.list = util_session.default("fig.list", NULL),
   mobile.nights = NULL,
-  aes.plotopts = NULL,
-  aes.style = "override.value",
-  project.name = "new.project",
-  dir.save = getwd(),
+  project.name = util_session.default("project.name", "new.project"),
   save.auto = TRUE,
+  dir.save = getwd(),
+  aes.style = "override.value",
   ...,
   beep.finished = FALSE,
   beep.success = 4,
@@ -23,13 +23,20 @@ batz.plot.barline_meancalls.weather(
 )
 }
 \arguments{
-\item{data}{Data frame of per-ARU, per-night counts, normally the output
+\item{arulist}{(required) Data frame of the ARU deployments (an \verb{*arulist.csv}):
+\code{$aru.name}, \code{$aru.label}, \code{$sunregion},
+\code{$date.start}, \code{$date.end}. It says which ARUs are the
+stationary detectors of each sun region and sets the default date
+window (first \code{$date.start} to the night before the last
+\code{$date.end}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{data}{(required) Data frame of per-ARU, per-night counts, normally the output
 of \code{\link{batz.generate_plotframe.bat}} (one ARU per group):
 \code{$spp.id}, \code{$date} (the monitoring night; m/d/Y, Y-m-d or
 m/d/y), \code{$observations.count} and \code{$aru.name} (or
-\code{$group}). Headers are matched ignoring case and "." / "_" / spaces.}
+\code{$group}). Headers are matched ignoring case and "." / "_" / spaces. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{weather}{Data frame of weather records, normally
+\item{weather}{(required) Data frame of weather records, normally
 \code{$weatherstation.data} from
 \code{\link{batz.generate_weatherunderground.arulist}}: \code{$aru.name}
 (the ARUs the record is for; several separated by ";"), or, when there
@@ -38,16 +45,18 @@ by ";"), \code{$date.time} (station local
 time, \code{"YYYY-MM-DD HH:MM:SS"}), \code{$temperature.c} (or
 \code{$temperature.f}) and \code{$precipitation.mm_interval} (or
 \code{$precipitation.in_interval}; else \code{$precipitation.mm} /
-\code{$precipitation.in} as a running daily total).}
+\code{$precipitation.in} as a running daily total). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{arulist}{Data frame of the ARU deployments (an \verb{*arulist.csv}):
-\code{$aru.name}, \code{$aru.label}, \code{$sunregion},
-\code{$date.start}, \code{$date.end}. It says which ARUs are the
-stationary detectors of each sun region and sets the default date
-window (first \code{$date.start} to the night before the last
-\code{$date.end}).}
+\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL} (the built-in
+\code{pltop.barline_meancalls.weather} settings). A data frame, or the
+path of a settings \code{.csv} or a pooled \code{.xlsx} (tab
+\verb{pltop.barline_meancalls.weather}), with \code{$parameter},
+\code{$default.value} and the \code{aes.style} column (headers matched
+ignoring case and "." / "_" / spaces, e.g. \code{default value}). A
+setting missing from it takes the built-in value (NOTE). See Details
+for the settings.}
 
-\item{fig.list}{Optional, default \code{NULL}: one plot per sun region in
+\item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}: one plot per sun region in
 \code{arulist} that has data. Otherwise a data frame (or a \code{.csv}
 / \code{.xlsx} path, or a list holding \code{$fig.list}), one row per
 plot; only rows whose \code{$plot.type} is
@@ -61,36 +70,25 @@ Every other column is read as in
 \code{\link{batz.plot.bar_activity.site}} (e.g. \code{$facet.set},
 \code{$facet.label}, \code{$40khzmyo}, \code{$date.format},
 \code{$xaxe.interval}, \code{$y.scale}, \code{$y.custom},
-\code{$plot.dimensions}). Blank layout columns take the
-bar_activity.site fig.list template's values: \code{$facet.header}
+\code{$plot.dimensions}). A blank layout column takes the
+\code{aes.plotopts} row of the same name when it has a value (e.g.
+\code{facet.set}, \code{facet.label}), else the bar_activity.site fig.list
+template's value: \code{$facet.header}
 "sppid", \code{$facet.plot} TRUE, \code{$facet.set} "AllDet;NE",
 \code{$facet.label_format} "common_name", \code{$facet.label}
 "AllDet=All bats", \code{$all.detections} TRUE, \code{$myso} FALSE,
-\code{$40khzmyo} TRUE.}
+\code{$40khzmyo} TRUE. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{mobile.nights}{Optional data frame, default \code{NULL}:
+\item{mobile.nights}{(optional, default = \code{NULL}) Optional data frame, default \code{NULL}:
 \code{$sunregion} and \code{$date} (m/d/Y, Y-m-d, Excel serial, several
 separated by ";"). Gives the sun region of a mobile detector whose name
 has no number (e.g. \code{"MOB"}, \code{"MOBILE"}): the region whose
-list holds that night.}
+list holds that night. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{aes.plotopts}{Optional, default \code{NULL} (the built-in
-\code{pltop.barline_meancalls.weather} settings). A data frame, or the
-path of a settings \code{.csv} or a pooled \code{.xlsx} (tab
-\verb{pltop.barline_meancalls.weather}), with \code{$parameter},
-\code{$default.value} and the \code{aes.style} column. See Details for
-the settings.}
-
-\item{aes.style}{Character, default \code{"override.value"}. The
-\code{aes.plotopts} column read before \code{$default.value}.}
-
-\item{project.name}{Character, default \code{"new.project"}. First part
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 of the file name; blank leaves it out.}
 
-\item{dir.save}{Character, default \code{getwd()}. Folder the PNGs are
-saved in. \code{NULL}: nothing saved.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in
 \code{dir.save}. \code{FALSE}: no files are saved; each plot is only
 printed (drawn). \code{"BOTH"}: each plot is saved and printed.
 \code{"print"}: nothing is saved; each plot is printed instead.
@@ -99,7 +97,13 @@ plots are created as objects in the R global environment, named after
 the file they would have been saved as (without extension and time
 stamp); \code{"generate"} alone creates every plot.}
 
-\item{...}{Settings typed into the call, named as the \code{aes.plotopts}
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNGs are
+saved in. \code{NULL}: nothing saved.}
+
+\item{aes.style}{(optional, default = \code{"override.value"}) Character, default \code{"override.value"}. The
+\code{aes.plotopts} column read before \code{$default.value}.}
+
+\item{...}{(optional) Settings typed into the call, named as the \code{aes.plotopts}
 \code{$parameter} rows (e.g. \code{n.detectors = 3},
 \code{temp.range = c(5, 30)}), or as settings of
 \code{\link{batz.plot.bar_activity.site}} (e.g.
@@ -108,19 +112,19 @@ are passed on. A vector is joined with ";". The old names
 \code{bar.mean.fill} / \code{bar.mobile.fill} are read as
 \code{legend.groupval.colors} (WARNING).}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}
@@ -192,7 +196,9 @@ legend, plot size and save settings), so the plot has the same
 size, panel order and look. Only \code{yaxe.title} has its own
 default: "Mean number of observations per ARU". The bar colours
 are \code{legend.groupval.colors}: the first for the mean bars, the
-second for the mobile detector's bars. The PNG is saved at
+second for the mobile detector's bars (old \code{bar.mean.fill} /
+\code{bar.mobile.fill} rows are read as \code{legend.groupval.colors} when
+that row is blank or missing, WARNING). The PNG is saved at
 \code{$plot.dimensions} (fig.list) when given, else
 \code{plot.width} + \code{ggsave.width.pad} by \code{plot.height} +
 \code{ggsave.height.pad}, as batz.plot.bar_activity.site saves.

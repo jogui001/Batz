@@ -67,17 +67,10 @@
 #' when \code{site.label} is blank) and the date range is the first and last
 #' night in \code{data}.
 #'
-#' @param data Data frame with a monitoring-night date column and a
+#' @param data (required) Data frame with a monitoring-night date column and a
 #'   time-of-night column (see \code{date.col}, \code{time.col}).
-#' @param date.col Character, default \code{"date.monitoringnight"}. Column
-#'   of \code{data} with the monitoring-night date (a \code{Date}, or text
-#'   \code{as.Date()} can read, e.g. \code{"2025-06-01"}).
-#' @param time.col Character, default \code{"time"}. Column of \code{data}
-#'   with each detection's clock time, \code{"HH:MM"} or \code{"HH:MM:SS"}.
-#' @param bin.minutes Single positive number, default \code{30}. Bin width
-#'   in minutes; must divide evenly into 1440 (e.g. 15, 20, 30, 60),
-#'   otherwise the function stops.
-#' @param aes.plotopts Data frame of plot settings, one row per parameter
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
 #'   (e.g. \code{pltop.heatmap_activity.time.csv}), with \code{$category},
 #'   \code{$parameter}, \code{$default.value} and optionally an
 #'   \code{$override.value} column (see Details).
@@ -101,29 +94,9 @@
 #'   \code{legend.text.size}, \code{strip.text.size} (panel titles),
 #'   \code{strip.text.face}): a blank row keeps the function's own value; the
 #'   \code{.x} / \code{.y} rows override the general one for that axis.
-#' @param project.name Character, default \code{"new.project"}. First part
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 #'   of the saved file name.
-#' @param ... Plot settings typed into the call, named as the
-#'   \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
-#'   columns), e.g. \code{legend.position = "bottom"},
-#'   \code{plot.width = 8}. A vector is joined with ";". Each setting is
-#'   taken from the function call, then \code{aes.plotopts} (its custom-style column, then
-#'   \code{$default.value}). A setting given here does not need a row in
-#'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
-#'   function does not use.
-#' @param aes.style Character, default \code{"override.value"}. Column of
-#'   \code{aes.plotopts} checked first for each parameter; blank cells fall
-#'   back to \code{$default.value}. An old \code{overide.value} column is
-#'   still read when \code{aes.style = "override.value"} and there is no
-#'   \code{override.value} column.
-#' @param site.label Character, default \code{""}. Site part of the saved
-#'   file name (\code{"-heatmap"} is appended); blank uses \code{"heatmap"}.
-#' @param dir.save Character, default \code{getwd()}. Directory the PNG is
-#'   saved to.
-#'   A legend at the top or bottom that is wider than the saved image is
-#'   wrapped over two or more lines, and the saved height grows by the
-#'   extra legend height so the panels keep their size.
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved; each plot is only printed (drawn).
 #'   \code{"BOTH"}: each plot is saved and printed.
 #'   \code{"print"}: nothing is saved; each
@@ -133,22 +106,50 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE},
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Directory the PNG is
+#'   saved to.
+#'   A legend at the top or bottom that is wider than the saved image is
+#'   wrapped over two or more lines, and the saved height grows by the
+#'   extra legend height so the panels keep their size.
+#' @param aes.style (optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Column of
+#'   \code{aes.plotopts} checked first for each parameter; blank cells fall
+#'   back to \code{$default.value}. An old \code{overide.value} column is
+#'   still read when \code{aes.style = "override.value"} and there is no
+#'   \code{override.value} column.
+#' @param bin.minutes (optional, default = \code{30}) Single positive number, default \code{30}. Bin width
+#'   in minutes; must divide evenly into 1440 (e.g. 15, 20, 30, 60),
+#'   otherwise the function stops.
+#' @param date.col (optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}. Column
+#'   of \code{data} with the monitoring-night date (a \code{Date}, or text
+#'   \code{as.Date()} can read, e.g. \code{"2025-06-01"}).
+#' @param site.label (optional, default = \code{""}) Character, default \code{""}. Site part of the saved
+#'   file name (\code{"-heatmap"} is appended); blank uses \code{"heatmap"}.
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 #'   simplify or remove non-ASCII characters in \code{data} (see Details).
-#' @param strip.special.plotopts Logical, default \code{FALSE}. If
+#' @param strip.special.plotopts (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If
 #'   \code{TRUE}, clean \code{aes.plotopts} the same way, so a label such as
 #'   "Temperature (degree C)" loses its symbol. If \code{FALSE}, symbols are
 #'   kept and unreadable characters stop the function (see Details).
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param time.col (optional, default = \code{"time"}) Character, default \code{"time"}. Column of \code{data}
+#'   with each detection's clock time, \code{"HH:MM"} or \code{"HH:MM:SS"}.
+#' @param ... (optional) Plot settings typed into the call, named as the
+#'   \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
+#'   columns), e.g. \code{legend.position = "bottom"},
+#'   \code{plot.width = 8}. A vector is joined with ";". Each setting is
+#'   taken from the function call, then \code{aes.plotopts} (its custom-style column, then
+#'   \code{$default.value}). A setting given here does not need a row in
+#'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
+#'   function does not use.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -189,20 +190,22 @@
 #'
 #' @export
 batz.plot.heatmap_activity.time <- function(data,
-                                       date.col = "date.monitoringnight",
-                                       time.col = "time",
-                                       bin.minutes = 30,
-                                       aes.plotopts = NULL,
-                                       project.name = "new.project",
-                                       aes.style = "override.value",
-                                       site.label = "",
-                                       dir.save = getwd(), save.auto = TRUE,
-                                       strip.special = TRUE,
-                                       strip.special.plotopts = FALSE, ...,
-                                       beep.finished = FALSE,
-                                       beep.success = 4,
-                                       beep.failure = 9,
-                                       beep.mixed = 6) {
+                                            aes.plotopts = util_session.default("pltop.pooled", NULL),
+                                            project.name = util_session.default("project.name", "new.project"),
+                                            save.auto = TRUE,
+                                            dir.save = getwd(),
+                                            aes.style = "override.value",
+                                            bin.minutes = 30,
+                                            date.col = "date.monitoringnight",
+                                            site.label = "",
+                                            strip.special = TRUE,
+                                            strip.special.plotopts = FALSE,
+                                            time.col = "time",
+                                            ...,
+                                            beep.finished = FALSE,
+                                            beep.success = 4,
+                                            beep.failure = 9,
+                                            beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.heatmap_activity.time", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
@@ -214,6 +217,8 @@ batz.plot.heatmap_activity.time <- function(data,
   ## (header standardization/checks included). special.strip() returns
   ## non-data-frames unchanged and only modifies these local copies.
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.heatmap_activity.time")
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_aes_legacy(plotutil_dots(...), "batz.plot.heatmap_activity.time")   # old argument name aes.default / plotopts
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, "batz.plot.heatmap_activity.time")   # data frame, settings .csv path or pooled .xlsx path
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_default_plotopts("batz.plot.heatmap_activity.time")   # built-in settings

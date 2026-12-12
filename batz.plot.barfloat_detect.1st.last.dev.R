@@ -64,7 +64,7 @@ if (dir.exists(d.sum)) {
   f40  <- read.csv(list.files(d.sum, pattern = "fig.list.csv$", full.names = TRUE)[1])   # check.names = TRUE -> X40khzmyo
   f40  <- f40[tolower(f40$plot.type) %in% c("bar_activity.site", "call.observations") & f40$plot %in% c(TRUE, "TRUE", 1), ][1, ]
   f40$plot.type <- "barfloat_detect.1st.last"; f40$plot.set <- "CEMETERY"; f40$date.start <- "6/26/2026"; f40$date.end <- "7/2/2026"
-  r40 <- batz.plot.barfloat_detect.1st.last(d40, f40, st40, dir.save = tempdir())
+  r40 <- batz.plot.barfloat_detect.1st.last(data = d40, fig.list = f40, suntimes = st40, dir.save = tempdir())
   stopifnot(isTRUE(r40$plots[[1]]$khz.flag), "40kHzMyo" %in% r40$plots[[1]]$pd$crossbar.type)
   print(r40$ggplots[[1]])
   cat("40kHzMyo check passed\n")

@@ -6,10 +6,10 @@
 \usage{
 batz.treeusa_recode.names(
   data,
-  head.out = "common.name",
   dir.load = getwd(),
-  load.pattern = c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*"),
   dir.sub = TRUE,
+  load.pattern = c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*"),
+  head.out = "common.name",
   pattern = "plant.names.csv",
   reference.data = "default",
   strip.special = TRUE,
@@ -20,58 +20,58 @@ batz.treeusa_recode.names(
 )
 }
 \arguments{
-\item{data}{A character (or factor) vector of tree/shrub names. A data
-frame is not accepted (error).}
+\item{data}{(required) A character (or factor) vector of tree/shrub names. A data
+frame is not accepted (error). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{head.out}{Character vector, default \code{"common.name"}. One or
-more reference-table columns to return (see Details for the columns).
-An unknown column stops with an error listing the valid ones.}
-
-\item{dir.load}{Character, default \code{getwd()}. Folder searched for the
+\item{dir.load}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder searched for the
 base reference file (\code{load.pattern}) and for extra files
 (\code{pattern}).
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 every folder must exist, and a file found more than once is read once.}
 
-\item{load.pattern}{Character vector of file-name wildcards, default
+\item{dir.sub}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Also search subfolders of
+\code{dir.load} (for both \code{load.pattern} and \code{pattern}).}
+
+\item{load.pattern}{(optional, default = \code{c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*")}) Character vector of file-name wildcards, default
 \code{c("*USA.treeshrub_recode.names*", "*tree_species_and_shrubs*")}.
 The base reference file (CSV, XLSX or XLS); matching ignores case. If
 several files match, the first is used and a NOTE is printed.}
 
-\item{dir.sub}{Logical, default \code{TRUE}. Also search subfolders of
-\code{dir.load} (for both \code{load.pattern} and \code{pattern}).}
+\item{head.out}{(optional, default = \code{"common.name"}) Character vector, default \code{"common.name"}. One or
+more reference-table columns to return (see Details for the columns).
+An unknown column stops with an error listing the valid ones.}
 
-\item{pattern}{Character vector of file names/wildcards, default
+\item{pattern}{(optional, default = \code{"plant.names.csv"}) Character vector of file names/wildcards, default
 \code{"plant.names.csv"}. Extra reference files to load when
 \code{reference.data} is \code{"append"} or \code{"overwrite"};
 ignored for \code{"default"}.}
 
-\item{reference.data}{Character, default \code{"default"}. One of
+\item{reference.data}{(optional, default = \code{"default"}) Character, default \code{"default"}. One of
 \code{"default"} (base table only), \code{"append"} (base table plus
 the rows of every usable \code{pattern} file) or \code{"overwrite"}
 (only the rows of the \code{pattern} files; the base table is used if
 none is usable).}
 
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE},
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 accented letters and common symbols are simplified (\code{é} to
 \code{e}, \code{×} to \code{X}, curly quotes to straight quotes) and
 other non-ASCII characters (e.g. \code{°}, \code{µ}, \code{™}) are
 removed, in every reference file (headers and values) and in
 \code{data}.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

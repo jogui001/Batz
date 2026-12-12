@@ -674,22 +674,22 @@ batz.plot.bar_activity.site <- function(data, fig.list, suntimes,
 # -----------------------------------------------------------------------------
 cat("\n\n########## TEST 1: header checks catch real problems ##########\n")
 tryCatch(
-  batz.plot.bar_activity.site(plot.data.synth[, setdiff(names(plot.data.synth), "obs")],
-                                  aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.synth),
+  batz.plot.bar_activity.site(data = plot.data.synth[, setdiff(names(plot.data.synth), "obs")],
+                                  fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth),
   error = function(e) cat("Got expected error:\n", conditionMessage(e), "\n")
 )
 
 cat("\n\n########## TEST 2: full pipeline, default project.name/aes.style ##########\n")
-result2 <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.synth)
+result2 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 cat("$plots entries (expected 1):", length(result2$plots), "\n")
 
 cat("\n\n########## TEST 3: aes.style override (round nineteen) ##########\n")
 default.plotaesthetics.override <- default.plotaesthetics.synth
 default.plotaesthetics.override$overide.value[default.plotaesthetics.override$parameter == "legend.position"] <- "top"
-result3 <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.override)
+result3 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.override)
 cat("legend.position resolved with $overide.value filled in:",
     result3$plots[[1]]$resolved.legend.position, "(expected 'top')\n")
-result3b <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.override,
+result3b <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.override,
                                             project.name = "some.other.project")
 cat("legend.position with a DIFFERENT project.name, same $overide.value:",
     result3b$plots[[1]]$resolved.legend.position, "(expected 'top' - project.name no longer matters for settings)\n")
@@ -697,7 +697,7 @@ cat("legend.position with a DIFFERENT project.name, same $overide.value:",
 cat("\n\n########## TEST 4: backward compatibility - no $overide.value column at all ##########\n")
 default.plotaesthetics.nocol <- default.plotaesthetics.synth
 default.plotaesthetics.nocol$overide.value <- NULL
-result4 <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.nocol)
+result4 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.nocol)
 cat("legend.position with no $overide.value column present at all:",
     result4$plots[[1]]$resolved.legend.position, "(expected 'bottom')\n")
 
@@ -706,7 +706,7 @@ default.plotaesthetics.custom <- default.plotaesthetics.synth
 default.plotaesthetics.custom$overide.value <- NULL
 default.plotaesthetics.custom$my.custom.col <- ""
 default.plotaesthetics.custom$my.custom.col[default.plotaesthetics.custom$parameter == "legend.position"] <- "top"
-result5 <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.custom,
+result5 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.custom,
                                            aes.style = "my.custom.col")
 cat("legend.position resolved with aes.style = 'my.custom.col':",
     result5$plots[[1]]$resolved.legend.position, "(expected 'top')\n")
@@ -716,13 +716,13 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   library(ggplot2)
   dir.save.test <- file.path(tempdir(), paste0("plotactivity_dirsave_test_", format(Sys.time(), "%Y%m%d%H%M%OS3")))
   dir.create(dir.save.test)
-  result6a <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.synth,
+  result6a <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth,
                                               dir.save = dir.save.test)
   pngs.a <- list.files(dir.save.test, pattern = "\\.png$")
   cat("default project.name -> file name(s):", paste(pngs.a, collapse = ", "), "\n")
   cat("  starts with 'new.project_WTG-GOM102_' (expected TRUE):", any(grepl("^new\\.project_WTG-GOM102_", pngs.a)), "\n")
 
-  result6b <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.synth,
+  result6b <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth,
                                               project.name = "acme", dir.save = dir.save.test)
   pngs.b <- setdiff(list.files(dir.save.test, pattern = "\\.png$"), pngs.a)
   cat("project.name = 'acme' -> file name(s):", paste(pngs.b, collapse = ", "), "\n")
@@ -736,29 +736,29 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 cat("\n\n########## TEST 7: an aes.default missing a required $parameter row stops with a clear message ##########\n")
 default.plotaesthetics.missing <- default.plotaesthetics.synth[default.plotaesthetics.synth$parameter != "bar.width", , drop = FALSE]
 result.missing <- tryCatch({
-  batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.missing)
+  batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.missing)
   "NO ERROR"
 }, error = function(e) conditionMessage(e))
 cat("Result with $bar.width row removed:\n", result.missing, "\n")
 
 cat("\n\n########## TEST 8: 40kHzMyo bar overlay via the '40kMyo' real-data alias ##########\n")
-result8 <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.synth)
+result8 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 n.khz.rows <- sum(result8$plots[[1]]$pd$bar.type == "40kHzMyo")
 cat("Rows recognized as 40kHzMyo bar.type (expected 5, one per test date):", n.khz.rows, "\n")
 
 cat("\n\n########## TEST 9: exact full-row fig.list duplicates are removed before plotting ##########\n")
 jobs.dup <- rbind(aru.metadata.db.synth, aru.metadata.db.synth, aru.metadata.db.synth)
-result9 <- batz.plot.bar_activity.site(plot.data.synth, jobs.dup, suntimes.synth, default.plotaesthetics.synth)
+result9 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = jobs.dup, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 cat("$plots entries produced (expected 1 - 2 duplicates removed):", length(result9$plots), "\n")
 
 cat("\n\n########## TEST 10 (2026-09-23 follow-up): no $plot.group column at all + `data` has a $group column -> resolves like an explicit override ##########\n")
-result10 <- batz.plot.bar_activity.site(plot.data.group.synth, aru.metadata.db.nogroupcol.synth, suntimes.synth, default.plotaesthetics.synth)
+result10 <- batz.plot.bar_activity.site(data = plot.data.group.synth, fig.list = aru.metadata.db.nogroupcol.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 cat("group.col resolved (expected 'group'):", result10$plots[[1]]$group.col, "\n")
 cat("$plots entries (expected 1, same as an equivalent row with $plot.group = \"group\" explicitly given):", length(result10$plots), "\n")
 cat("data rows matched (expected 15, same as TEST 2/8's identical explicit-override run):", nrow(result10$plots[[1]]$pd), "\n")
 
 cat("\n\n########## TEST 11 (2026-09-23 follow-up): a blank $plot.group (column present but empty) behaves identically to the column being absent ##########\n")
-result11 <- batz.plot.bar_activity.site(plot.data.group.synth, aru.metadata.db.blankgroup.synth, suntimes.synth, default.plotaesthetics.synth)
+result11 <- batz.plot.bar_activity.site(data = plot.data.group.synth, fig.list = aru.metadata.db.blankgroup.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 cat("group.col resolved (expected 'group'):", result11$plots[[1]]$group.col, "\n")
 cat("$plots entries (expected 1):", length(result11$plots), "\n")
 
@@ -767,14 +767,14 @@ cat("\n\n########## TEST 12 (2026-09-23 follow-up): an explicit $plot.group over
 # every earlier test above) - re-run here against plot.data.synth (which has
 # $aru.groupby, NOT $group) to confirm the explicit override is still what
 # gets used, exactly as before this round's change.
-result12 <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.synth, suntimes.synth, default.plotaesthetics.synth)
+result12 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 cat("group.col resolved (expected 'aru.groupby', the explicit override - NOT the 'group' default):",
     result12$plots[[1]]$group.col, "\n")
 cat("$plots entries (expected 1):", length(result12$plots), "\n")
 
 cat("\n\n########## TEST 13 (2026-09-23 follow-up): blank/absent $plot.group AND `data` has no $group column either -> still skips with a NOTE, not an error ##########\n")
 result13 <- tryCatch({
-  batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.nogroupcol.synth, suntimes.synth, default.plotaesthetics.synth)
+  batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.nogroupcol.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 }, error = function(e) { cat("UNEXPECTED ERROR (should have skipped with a NOTE instead):\n", conditionMessage(e), "\n"); NULL })
 if (!is.null(result13)) {
   cat("$plots entries (expected 0 - plot.data.synth has no $group column, only $aru.groupby, so the row is skipped):",
@@ -782,10 +782,10 @@ if (!is.null(result13)) {
 }
 
 cat("\n\n########## TEST 14 (2026-09-23 follow-up): messy optional-column names ($Yaxe.trans/$y.scale/$ymax) in fig.list still resolve correctly, not silently falling through to aes.default ##########\n")
-result14 <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.messyheaders.synth, suntimes.synth, default.plotaesthetics.synth)
+result14 <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.messyheaders.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 cat("break labels with messy fig.list column names (expected log10-spaced values like 0.0, 2.9, 14.2, 58.3, 230.0 - NOT evenly-spaced-in-raw-units values, which is what falling through to aes.default's $Yaxe.trans = \"none\" default would produce):\n  ",
     paste(result14$plots[[1]]$break.labels, collapse = ", "), "\n")
-result14.clean <- batz.plot.bar_activity.site(plot.data.synth, aru.metadata.db.cleannamed.synth, suntimes.synth, default.plotaesthetics.synth)
+result14.clean <- batz.plot.bar_activity.site(data = plot.data.synth, fig.list = aru.metadata.db.cleannamed.synth, suntimes = suntimes.synth, aes.plotopts = default.plotaesthetics.synth)
 cat("same breaks as an equivalent clean-named row with the same values (expected TRUE):",
     identical(result14$plots[[1]]$break.labels, result14.clean$plots[[1]]$break.labels), "\n")
 
@@ -807,9 +807,9 @@ fl.luso <- function(type, facet.set) data.frame(plot.type = type, plot.name = pa
   xaxe.interval = "1 day", xaxe.title = "Date", check.names = FALSE)
 facets.of <- function(r) unique(as.character(r$ggplots[[1]]$data$facet.panel.value))
 aes.obs <- read.csv("pltop.bar_activity.site.csv", stringsAsFactors = FALSE, check.names = FALSE)
-r.luso <- batz.plot.bar_activity.site(mk(c("MYLU", "MYSO", "EPFU")), fl.luso("bar_activity.site", "MYLU;EPFU"), st, aes.obs, dir.save = tempdir())
+r.luso <- batz.plot.bar_activity.site(data = mk(c("MYLU", "MYSO", "EPFU")), fig.list = fl.luso("bar_activity.site", "MYLU;EPFU"), suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 cat("MYLU present -> facets (expect LUSO, epfu):", facets.of(r.luso), "\n")
-r.myso <- batz.plot.bar_activity.site(mk(c("MYSO", "EPFU")), fl.luso("bar_activity.site", "EPFU"), st, aes.obs, dir.save = tempdir())
+r.myso <- batz.plot.bar_activity.site(data = mk(c("MYSO", "EPFU")), fig.list = fl.luso("bar_activity.site", "EPFU"), suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 cat("no MYLU -> facets (expect epfu, myso):", facets.of(r.myso), "\n")
 
 ## ---------------------------------------------------------------------------
@@ -817,7 +817,7 @@ cat("no MYLU -> facets (expect epfu, myso):", facets.of(r.myso), "\n")
 ## ---------------------------------------------------------------------------
 aes.case <- aes.obs; aes.case$parameter <- paste0(" ", toupper(aes.case$parameter), " ")
 dir.pn <- file.path(tempdir(), "project_name_test"); dir.create(dir.pn, showWarnings = FALSE)
-r.pn <- batz.plot.bar_activity.site(mk("EPFU"), fl.luso("bar_activity.site", "EPFU"), st, aes.case, project.name = "SevenIslands", dir.save = dir.pn)
+r.pn <- batz.plot.bar_activity.site(data = mk("EPFU"), fig.list = fl.luso("bar_activity.site", "EPFU"), suntimes = st, aes.plotopts = aes.case, project.name = "SevenIslands", dir.save = dir.pn)
 cat("saved (expect SevenIslands_...png):", list.files(dir.pn), "\n")
 
 ## ---------------------------------------------------------------------------
@@ -826,27 +826,27 @@ cat("saved (expect SevenIslands_...png):", list.files(dir.pn), "\n")
 fl.days <- function(ds, de) { f <- fl.luso("bar_activity.site", "EPFU"); f$myso <- FALSE; f$xaxe.interval <- "8"
   f$date.start <- ds; f$date.end <- de; f }
 L <- '"2026-07-01"; "2026-07-03"; "2026-07-05"'                       # same list in both = just these days
-r.days <- batz.plot.bar_activity.site(mk("EPFU"), fl.days(L, L), st, aes.obs, dir.save = tempdir())
+r.days <- batz.plot.bar_activity.site(data = mk("EPFU"), fig.list = fl.days(L, L), suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 print(sort(unique(format(r.days$plots[[1]]$pd$date.parsed))))          # expect 07-01, 07-03, 07-05 (no 07-02, 07-04)
 stopifnot(identical(sort(unique(format(r.days$plots[[1]]$pd$date.parsed))), c("2026-07-01", "2026-07-03", "2026-07-05")))
 print(r.days$ggplots[[1]])                                            # three bars side by side, no gaps
 ## one window per pair: 07-01 to 07-02 and 07-04 to 07-05 (07-03 left out)
-r.win <- batz.plot.bar_activity.site(mk("EPFU"), fl.days("2026-07-01; 2026-07-04", "2026-07-02; 2026-07-05"), st, aes.obs, dir.save = tempdir())
+r.win <- batz.plot.bar_activity.site(data = mk("EPFU"), fig.list = fl.days("2026-07-01; 2026-07-04", "2026-07-02; 2026-07-05"), suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 stopifnot(!"2026-07-03" %in% format(r.win$plots[[1]]$pd$date.parsed))
 ## lists of different length stop with a message
-try(batz.plot.bar_activity.site(mk("EPFU"), fl.days("2026-07-01; 2026-07-04", "2026-07-05"), st, aes.obs, dir.save = tempdir()))
+try(batz.plot.bar_activity.site(data = mk("EPFU"), fig.list = fl.days("2026-07-01; 2026-07-04", "2026-07-05"), suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir()))
 
 ## ---------------------------------------------------------------------------
 ## 2026-11-09: a list in $date.start with $date.end blank (or NA) = only those dates;
 ## $plot.set as a ";" list; $plot.group NA (read.csv turns "NA" into NA) = "group"
 ## ---------------------------------------------------------------------------
-r.blank <- batz.plot.bar_activity.site(mk("EPFU"), fl.days(L, NA), st, aes.obs, dir.save = tempdir())
+r.blank <- batz.plot.bar_activity.site(data = mk("EPFU"), fig.list = fl.days(L, NA), suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 stopifnot(identical(sort(unique(format(r.blank$plots[[1]]$pd$date.parsed))), c("2026-07-01", "2026-07-03", "2026-07-05")))
 f.na <- fl.days(L, L); f.na$plot.group <- NA
-r.na <- batz.plot.bar_activity.site(mk("EPFU"), f.na, st, aes.obs, dir.save = tempdir())
+r.na <- batz.plot.bar_activity.site(data = mk("EPFU"), fig.list = f.na, suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 stopifnot(length(r.na$ggplots) == 1)                                   # not skipped
 f.sc <- f.na; f.sc$plot.set <- paste(" ", unique(mk("EPFU")$group)[1], " ; ")   # spaces around a ";" list
-r.sc <- batz.plot.bar_activity.site(mk("EPFU"), f.sc, st, aes.obs, dir.save = tempdir())
+r.sc <- batz.plot.bar_activity.site(data = mk("EPFU"), fig.list = f.sc, suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 stopifnot(identical(tolower(r.sc$plots[[1]]$plot.sets.vals), tolower(unique(mk("EPFU")$group)[1])))
 cat("2026-11-09 checks passed\n")
 
@@ -854,7 +854,7 @@ cat("2026-11-09 checks passed\n")
 ## "Unidentifiable Myotis Species"); an X40khzmyo header (read.csv check.names = TRUE) is accepted
 f40 <- fl.luso("bar_activity.site", "AllDet;EPFU"); f40$myso <- FALSE; f40$all.detections <- TRUE
 f40[["40khzmyo"]] <- TRUE; names(f40)[names(f40) == "40khzmyo"] <- "X40khzmyo"
-r40 <- batz.plot.bar_activity.site(mk(c("All Detections", "40KHzMyo", "EPFU")), f40, st, aes.obs, dir.save = tempdir())
+r40 <- batz.plot.bar_activity.site(data = mk(c("All Detections", "40KHzMyo", "EPFU")), fig.list = f40, suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 stopifnot(isTRUE(r40$plots[[1]]$khz.flag), "40kHzMyo" %in% r40$plots[[1]]$pd$bar.type)
 print(r40$ggplots[[1]])                                               # black 40kHzMyo bars inside "All detections"
 cat("40kHzMyo check passed\n")
@@ -865,7 +865,7 @@ d.al <- rbind(transform(mk(c("All Detections", "EPFU")), group = "A1"), transfor
 d.al$aru.name <- d.al$group
 f.al <- fl.luso("bar_activity.site", "AllDet;EPFU"); f.al$myso <- FALSE; f.al$all.detections <- TRUE
 f.al[["40khzmyo"]] <- TRUE; f.al$plot.set <- "A1;B2"; f.al$pool <- FALSE
-r.al <- batz.plot.bar_activity.site(d.al, f.al, st, aes.obs, dir.save = tempdir())
+r.al <- batz.plot.bar_activity.site(data = d.al, fig.list = f.al, suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 l.all <- ggplot2::layer_data(r.al$ggplots[[1]], 1); l.khz <- ggplot2::layer_data(r.al$ggplots[[1]], 2)
 k1 <- l.khz[l.khz$alpha > 0, ]
 stopifnot(nrow(k1) == 1, any(abs(l.all$xmin - k1$xmin) < 1e-9 & abs(l.all$xmax - k1$xmax) < 1e-9 & l.all$group == k1$group))
@@ -896,7 +896,7 @@ for (k in c(3, 9)) {                                                  # 9 detect
   g.k <- paste0("Detector-", LETTERS[1:k])
   d.k <- do.call(rbind, lapply(g.k, function(x) transform(mk(c("All Detections", "40KHzMyo", "EPFU")), group = x, aru.name = x)))
   f.k <- f.al; f.k$plot.set <- paste(g.k, collapse = ";"); f.k$plot.name <- paste0("legend ", k, " detectors")
-  r.k <- batz.plot.bar_activity.site(d.k, f.k, st, aes.obs, dir.save = lg.dir)
+  r.k <- batz.plot.bar_activity.site(data = d.k, fig.list = f.k, suntimes = st, aes.plotopts = aes.obs, dir.save = lg.dir)
   b.k <- ggplot2::ggplot_build(r.k$ggplots[[1]])
   stopifnot(identical(as.character(b.k$plot$scales$get_scales("fill")$get_breaks()), g.k),               # fill legend: detectors only
             identical(as.character(b.k$plot$scales$get_scales("colour")$get_breaks()), "40kHzMyo"))       # second legend: 40kHzMyo
@@ -912,7 +912,7 @@ g.3 <- paste0("Detector-", LETTERS[1:3])
 d.3 <- do.call(rbind, lapply(g.3, function(x) transform(mk(c("All Detections", "40KHzMyo", "EPFU")), group = x, aru.name = x)))
 f.3 <- f.al; f.3$plot.set <- paste(g.3, collapse = ";"); f.3$plot.name <- "legend.40khzmyo"
 for (pos in c("before", "after", "below")) {
-  r.p <- batz.plot.bar_activity.site(d.3, f.3, st, aes.obs, dir.save = NULL, legend.40khzmyo = pos)
+  r.p <- batz.plot.bar_activity.site(data = d.3, fig.list = f.3, suntimes = st, aes.plotopts = aes.obs, dir.save = NULL, legend.40khzmyo = pos)
   gg <- r.p$ggplots[[1]]
   o.fill <- gg$scales$get_scales("fill")$guide$params$order
   o.col <- gg$scales$get_scales("colour")$guide$params$order
@@ -921,7 +921,7 @@ for (pos in c("before", "after", "below")) {
             identical(gg$theme$legend.box, if (pos == "below") "vertical" else "horizontal"))
   cat("legend.40khzmyo =", pos, ": ok\n")
 }
-r.p <- batz.plot.bar_activity.site(d.3, f.3, st, aes.obs, dir.save = NULL)
+r.p <- batz.plot.bar_activity.site(data = d.3, fig.list = f.3, suntimes = st, aes.plotopts = aes.obs, dir.save = NULL)
 stopifnot(identical(r.p$ggplots[[1]]$theme$legend.box, "horizontal"))   # default: before, one row
 cat("legend.40khzmyo: passed\n")
 
@@ -929,10 +929,10 @@ cat("legend.40khzmyo: passed\n")
 ## 2026-11-19: $break.start / $break.end - failed-detector nights shaded (break.fill)
 ## ---------------------------------------------------------------------------
 f.b <- f.3; f.b$break.start <- format(min(as.Date(d.3$date))); f.b$break.end <- format(min(as.Date(d.3$date)) + 1)
-g.b <- batz.plot.bar_activity.site(d.3, f.b, st, aes.obs, dir.save = NULL)$ggplots[[1]]
+g.b <- batz.plot.bar_activity.site(data = d.3, fig.list = f.b, suntimes = st, aes.plotopts = aes.obs, dir.save = NULL)$ggplots[[1]]
 stopifnot(inherits(g.b$layers[[1]]$geom, "GeomRect"))                 # shading is the first (bottom) layer
 f.b$break.end <- ""                                                    # unpaired: NOTE, nothing shaded
-g.b <- batz.plot.bar_activity.site(d.3, f.b, st, aes.obs, dir.save = NULL)$ggplots[[1]]
+g.b <- batz.plot.bar_activity.site(data = d.3, fig.list = f.b, suntimes = st, aes.plotopts = aes.obs, dir.save = NULL)$ggplots[[1]]
 stopifnot(!inherits(g.b$layers[[1]]$geom, "GeomRect"))
 cat("break.start / break.end: passed\n")
 
@@ -982,3 +982,14 @@ d.mv2 <- d.mv; d.mv2$aru.label <- ifelse(as.Date(d.mv2$date) < as.Date("2026-06-
 p.mv2 <- batz.plot.bar_activity.site(d.mv2, fig.list = fl.mv, dir.save = NULL)$plots[[1]]
 stopifnot(identical(names(p.mv2$label.colors), c("Gulf Dam", "Childs Road")))
 cat("moved ARU: passed\n")
+
+## ---- a setting that must have a value, blank or missing in aes.plotopts: the built-in value (2026-12-11) ----
+## (an older pltop: facpan.numcol blank or no row -> facet_wrap(ncol = NA) error before)
+po.nc <- Batz:::batz.db("plotopts.batz.plot.bar_activity.site")
+po.nc$default.value[po.nc$parameter == "facpan.numcol"] <- ""
+p.nc <- batz.plot.bar_activity.site(d.mv2, fig.list = fl.mv, aes.plotopts = po.nc, dir.save = NULL)
+stopifnot(length(p.nc$plots) == 1)
+po.nc2 <- po.nc; po.nc2$default.value[po.nc2$parameter == "facpan.numcol"] <- NA
+p.nc2 <- batz.plot.bar_activity.site(d.mv2, fig.list = fl.mv, aes.plotopts = po.nc2, dir.save = NULL)
+stopifnot(length(p.nc2$plots) == 1)
+cat("blank facpan.numcol -> built-in value: passed\n")

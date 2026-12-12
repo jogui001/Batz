@@ -5,46 +5,48 @@
 #' records in each, and calculates the median location for each set of ARUs
 #' listed in \code{aru.combo}.
 #'
-#' @param data Data frame of ARU log records - e.g. the output of
+#' @param aru.combo (required) Data frame of ARU sets. The \strong{first column} is
+#'   used, whatever it is called (e.g. \code{$Sets}); each row lists one set
+#'   of ARU names separated by \code{";"} (e.g. \code{"NWS01; NWS02;
+#'   NWS03"}). Blank rows are dropped. Names are matched to the
+#'   \code{group.by} column ignoring case and surrounding spaces.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param data (required) Data frame of ARU log records - e.g. the output of
 #'   \code{\link{batz.merge_sm.logfiles}}. Must have the \code{group.by}
 #'   column (default \code{$aru.name}), \code{$date}, \code{$time} (see "Dates
 #'   and times" below), \code{$longitude} and \code{$latitude} (signed decimal
 #'   degrees). Header spelling is matched loosely (\code{"."}/\code{"_"}/space/
 #'   case ignored). Other columns are ignored.
-#' @param aru.combo Data frame of ARU sets. The \strong{first column} is
-#'   used, whatever it is called (e.g. \code{$Sets}); each row lists one set
-#'   of ARU names separated by \code{";"} (e.g. \code{"NWS01; NWS02;
-#'   NWS03"}). Blank rows are dropped. Names are matched to the
-#'   \code{group.by} column ignoring case and surrounding spaces.
-#' @param gap.days Numeric, default \code{1}. A gap longer than this many
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param gap.days (optional, default = \code{1}) Numeric, default \code{1}. A gap longer than this many
 #'   days between two consecutive records of the same ARU at the same
 #'   location starts a new location record.
-#' @param zero.remove Logical, default \code{TRUE}. Drop records where
-#'   \code{longitude} and \code{latitude} are both \code{0} - what SM units
-#'   log before they get a GPS fix - before summarizing.
-#' @param group.by Character, default \code{"aru.name"}. The column in
+#' @param group.by (optional, default = \code{"aru.name"}) Character, default \code{"aru.name"}. The column in
 #'   \code{data} that identifies each ARU, e.g. \code{"aru.name"} or
 #'   \code{"aru.label"} (useful when one ARU was redeployed under several
 #'   labels, e.g. \code{NWS03-1}, \code{NWS03-2}). Location records are split
 #'   by this column, \code{aru.combo} names are matched against it, and it is
 #'   the first column of \code{coordinate.summary} (named after
 #'   \code{group.by}).
-#' @param strip.special Logical, default \code{TRUE}. \code{TRUE}: simplifies
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. \code{TRUE}: simplifies
 #'   accented letters and common symbols (curly quotes become straight
 #'   quotes) and removes other non-ASCII characters (e.g. degree and micro
 #'   signs) from the headers and text of \code{data} and \code{aru.combo}
 #'   before anything else, so e.g. a latitude written with a degree sign is
 #'   read as a number instead of being dropped as unreadable.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param zero.remove (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Drop records where
+#'   \code{longitude} and \code{latitude} are both \code{0} - what SM units
+#'   log before they get a GPS fix - before summarizing.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -112,17 +114,20 @@
 #' }
 #'
 #' @export
-batz.summarize_aruloc.coordinates <- function(data,
-                                              aru.combo,
+batz.summarize_aruloc.coordinates <- function(aru.combo,
+                                              data,
                                               gap.days    = 1,
-                                              zero.remove = TRUE,
                                               group.by    = "aru.name",
                                               strip.special = TRUE,
+                                              zero.remove = TRUE,
                                               beep.finished = FALSE,
                                               beep.success = 4,
                                               beep.failure = 9,
                                               beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.summarize_aruloc.coordinates")
+  if (!missing(aru.combo) && util_is.layered(aru.combo)) aru.combo <- util_df.layer(aru.combo, "aru.combo", "batz.summarize_aruloc.coordinates")
 
   if (!is.data.frame(data)) stop("data must be a data frame")
   if (!is.data.frame(aru.combo) || ncol(aru.combo) < 1) stop("aru.combo must be a data frame with at least one column")

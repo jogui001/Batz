@@ -10,7 +10,7 @@
 #' saved per \code{fig.list} row whose \code{$plot.type} is
 #' \code{"heatmap_activity.site"}.
 #'
-#' @param data Data frame of vetted detections, one row per recording
+#' @param data (required) Data frame of vetted detections, one row per recording
 #'   (pass). Required columns: \code{$aru.name}, the species column named by
 #'   \code{spp.id}, the monitoring-night date column named by
 #'   \code{groupby.date}, and the clock-time column named by
@@ -18,28 +18,8 @@
 #'   space differences (e.g. \code{ARU Name}, \code{DATE-12}). A column
 #'   named in a fig.list row's \code{$plot.group} must also exist, or that
 #'   row is skipped (NOTE).
-#' @param fig.list Data frame, one row per plot. Required columns:
-#'   \code{$plot.type}, \code{$plot.name}, \code{$plot.species},
-#'   \code{$plot.set}, \code{$date.start}, \code{$date.end},
-#'   \code{$xaxe.title}, \code{$yaxe.title}. Optional:
-#'   \code{$plot.group}, \code{$group.labels}, \code{$site.exclude},
-#'   \code{$site.bold}. A row can also override any \code{aes.plotopts}
-#'   parameter with a column of the same name (e.g. \code{$bin.minutes},
-#'   \code{$time.start}). See Details.
-#'   Cells holding "NA" (a heading not used by this plot type, as in
-#'   \code{\link{batz.generate_figlist}}) or the template's
-#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
-#'   \code{"optional_2026-04-03"}) are treated as blank.
-#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-#'   plotted; rows with \code{FALSE}, any other entry or a blank are
-#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
-#'   row plotted (NOTE).
-#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-#'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
-#'   \code{$fig.list} table). Headers are matched ignoring case and
-#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
-#' @param aes.plotopts Data frame of plot settings (plotopts), normally
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), normally
 #'   \verb{pltop.heatmap_activity.site.csv}. Required columns:
 #'   \code{$category}, \code{$parameter}, \code{$default.value}. The custom
 #'   style column (named by \code{aes.style}) and \code{$notes} are
@@ -64,40 +44,31 @@
 #'   \code{legend.text.size}, \code{strip.text.size} (panel titles),
 #'   \code{strip.text.face}): a blank row keeps the function's own value; the
 #'   \code{.x} / \code{.y} rows override the general one for that axis.
-#' @param spp.id Character, default \code{"species"}. Name of the species
-#'   column in \code{data}.
-#' @param groupby.date Character, default \code{"date.monitoringnight"}.
-#'   Name of the monitoring-night date column (read as m/d/Y, Y-m-d, m/d/y
-#'   or Y/m/d). For a raw Kaleidoscope-style export use \code{"date-12"}.
-#' @param groupby.time Character, default \code{"time"}. Name of the
-#'   clock-time column. The first \code{HH:MM} found is used, so a full
-#'   date-time such as \code{"2023-05-06 21:14:08"} also works. Use the real
-#'   recording time, not \code{TIME-12}.
-#' @param duplicates.remove Logical, default \code{TRUE}. TRUE drops exact
-#'   duplicate rows of \code{data} before counting (NOTE with the number
-#'   dropped).
-#' @param project.name Character, default \code{"new.project"}. First part
+#' @param fig.list (required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
+#'   \code{$plot.type}, \code{$plot.name}, \code{$plot.species},
+#'   \code{$plot.set}, \code{$date.start}, \code{$date.end},
+#'   \code{$xaxe.title}, \code{$yaxe.title}. Optional:
+#'   \code{$plot.group}, \code{$group.labels}, \code{$site.exclude},
+#'   \code{$site.bold}. A row can also override any \code{aes.plotopts}
+#'   parameter with a column of the same name (e.g. \code{$bin.minutes},
+#'   \code{$time.start}). See Details.
+#'   Cells holding "NA" (a heading not used by this plot type, as in
+#'   \code{\link{batz.generate_figlist}}) or the template's
+#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
+#'   \code{"optional_2026-04-03"}) are treated as blank.
+#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+#'   plotted; rows with \code{FALSE}, any other entry or a blank are
+#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
+#'   row plotted (NOTE).
+#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+#'   (its \code{fig.list} tab), or a list of data frames such as the template
+#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   \code{$fig.list} table). Headers are matched ignoring case and
+#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 #'   of each saved file name.
-#' @param ... Plot settings typed into the call, named as the
-#'   \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
-#'   columns), e.g. \code{legend.position = "bottom"},
-#'   \code{plot.width = 8}. A vector is joined with ";". Each setting is
-#'   taken from the function call, then the fig.list row, then \code{aes.plotopts} (its custom-style column, then
-#'   \code{$default.value}). A setting given here does not need a row in
-#'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
-#'   function does not use.
-#' @param aes.style Character, default \code{"override.value"}. Name of the
-#'   \code{aes.plotopts} column checked first for each parameter. When that
-#'   column does not exist, or its cell is blank, \code{$default.value} is
-#'   used. With the default, an old \code{$overide.value} column is still
-#'   read when there is no \code{$override.value} column. A non-blank
-#'   fig.list value of the same name wins over both.
-#' @param dir.save Character, default \code{getwd()}. Folder the PNGs are
-#'   saved in (created if needed).
-#'   A legend at the top or bottom that is wider than the saved image is
-#'   wrapped over two or more lines, and the saved height grows by the
-#'   extra legend height so the panels keep their size.
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved; each plot is only printed (drawn).
 #'   \code{"BOTH"}: each plot is saved and printed.
 #'   \code{"print"}: nothing is saved; each
@@ -107,23 +78,54 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param strip.special Logical, default \code{TRUE}. TRUE simplifies
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNGs are
+#'   saved in (created if needed).
+#'   A legend at the top or bottom that is wider than the saved image is
+#'   wrapped over two or more lines, and the saved height grows by the
+#'   extra legend height so the panels keep their size.
+#' @param aes.style (optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Name of the
+#'   \code{aes.plotopts} column checked first for each parameter. When that
+#'   column does not exist, or its cell is blank, \code{$default.value} is
+#'   used. With the default, an old \code{$overide.value} column is still
+#'   read when there is no \code{$override.value} column. A non-blank
+#'   fig.list value of the same name wins over both.
+#' @param duplicates.remove (optional, default = \code{TRUE}) Logical, default \code{TRUE}. TRUE drops exact
+#'   duplicate rows of \code{data} before counting (NOTE with the number
+#'   dropped).
+#' @param groupby.date (optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}.
+#'   Name of the monitoring-night date column (read as m/d/Y, Y-m-d, m/d/y
+#'   or Y/m/d). For a raw Kaleidoscope-style export use \code{"date-12"}.
+#' @param groupby.time (optional, default = \code{"time"}) Character, default \code{"time"}. Name of the
+#'   clock-time column. The first \code{HH:MM} found is used, so a full
+#'   date-time such as \code{"2023-05-06 21:14:08"} also works. Use the real
+#'   recording time, not \code{TIME-12}.
+#' @param spp.id (optional, default = \code{"species"}) Character, default \code{"species"}. Name of the species
+#'   column in \code{data}.
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. TRUE simplifies
 #'   accented letters and removes other non-ASCII characters in \code{data}
 #'   (local copy only) before matching. FALSE leaves them as they are.
-#' @param strip.special.plotopts Logical, default \code{FALSE}. Same
+#' @param strip.special.plotopts (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Same
 #'   clean-up for \code{fig.list} and \code{aes.plotopts}. FALSE keeps their
 #'   text, but a cell that cannot be read in this R session stops the
 #'   function with an error. TRUE strips them instead.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param ... (optional) Plot settings typed into the call, named as the
+#'   \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
+#'   columns), e.g. \code{legend.position = "bottom"},
+#'   \code{plot.width = 8}. A vector is joined with ";". Each setting is
+#'   taken from the function call, then the fig.list row, then \code{aes.plotopts} (its custom-style column, then
+#'   \code{$default.value}). A setting given here does not need a row in
+#'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
+#'   function does not use.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -278,20 +280,24 @@
 #' kept first, then the middle one, then the labels between them.
 #'
 #' @export
-batz.plot.heatmap_activity.site <- function(data, fig.list, aes.plotopts = NULL,
-                                        spp.id = "species",
-                                        groupby.date = "date.monitoringnight",
-                                        groupby.time = "time",
-                                        duplicates.remove = TRUE,
-                                        project.name = "new.project",
-                                        aes.style = "override.value",
-                                        dir.save = getwd(), save.auto = TRUE,
-                                        strip.special = TRUE,
-                                        strip.special.plotopts = FALSE, ...,
-                                        beep.finished = FALSE,
-                                        beep.success = 4,
-                                        beep.failure = 9,
-                                        beep.mixed = 6) {
+batz.plot.heatmap_activity.site <- function(data,
+                                            aes.plotopts = util_session.default("pltop.pooled", NULL),
+                                            fig.list = util_session.default("fig.list"),
+                                            project.name = util_session.default("project.name", "new.project"),
+                                            save.auto = TRUE,
+                                            dir.save = getwd(),
+                                            aes.style = "override.value",
+                                            duplicates.remove = TRUE,
+                                            groupby.date = "date.monitoringnight",
+                                            groupby.time = "time",
+                                            spp.id = "species",
+                                            strip.special = TRUE,
+                                            strip.special.plotopts = FALSE,
+                                            ...,
+                                            beep.finished = FALSE,
+                                            beep.success = 4,
+                                            beep.failure = 9,
+                                            beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.heatmap_activity.site", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
@@ -304,6 +310,9 @@ batz.plot.heatmap_activity.site <- function(data, fig.list, aes.plotopts = NULL,
   ## ---- special characters ----------------------------------------------
   objname.fig.list <- paste(deparse(substitute(fig.list)), collapse = "")
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.heatmap_activity.site")
+  if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.heatmap_activity.site", need = c("plot", "plot.type", "plot.set"))
   fig.list <- plotutil_figlist_na(fig.list)       # "NA" = heading not used by this plot type
   fig.list <- plotutil_figlist_plot(fig.list, "batz.plot.heatmap_activity.site")   # only rows with $plot = TRUE or 1
   if (is.data.frame(fig.list) && nrow(fig.list) == 0) return(invisible(list(plots = list(), ggplots = list())))

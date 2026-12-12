@@ -6,15 +6,15 @@
 \usage{
 batz.batusa_list.species(
   data,
-  grammar.dash = TRUE,
-  statename.format.out = "code2",
-  batname.format.out = "full",
   bat.code = "code4",
-  table.type = "state",
-  symbol_presence.absence = c("*", "-"),
+  batname.format.out = "full",
+  grammar.dash = TRUE,
   phonic.group = TRUE,
   species.extirpated = TRUE,
+  statename.format.out = "code2",
   strip.special = TRUE,
+  symbol_presence.absence = c("*", "-"),
+  table.type = "state",
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -22,18 +22,14 @@ batz.batusa_list.species(
 )
 }
 \arguments{
-\item{data}{A vector or data frame of bat species and/or US
-state/territory identifiers, in any mix.}
+\item{data}{(required) A vector or data frame of bat species and/or US
+state/territory identifiers, in any mix. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{grammar.dash}{Logical, default \code{TRUE}. Output labels only:
-\code{TRUE} keeps hyphens as in the reference tables, \code{FALSE}
-replaces them with spaces. Hyphens are always ignored when matching.}
+\item{bat.code}{(optional, default = \code{"code4"}) Character, default \code{"code4"}. Code shown in
+\code{$species.code}: \code{"code4"}, \code{"code6"}, or \code{"none"}
+(column left out).}
 
-\item{statename.format.out}{Character, default \code{"code2"}. State label
-in the output: \code{"code2"}, \code{"official.name"} or
-\code{"short.name"}.}
-
-\item{batname.format.out}{Character, default \code{"full"}. Species label
+\item{batname.format.out}{(optional, default = \code{"full"}) Character, default \code{"full"}. Species label
 in \code{$common.name}: \code{"full"} = \code{"<common> (<latin>)"}
 followed directly (no separator) by the hibernation strategy;
 \code{"both"} = \code{"<common> (<latin>)"}; \code{"common"};
@@ -42,40 +38,44 @@ followed directly (no separator) by the hibernation strategy;
 \code{"label3_name"} (e.g. \code{"Arizona bat (MYOC)"}) - any
 \code{label<N>_name} column of the bat table.}
 
-\item{bat.code}{Character, default \code{"code4"}. Code shown in
-\code{$species.code}: \code{"code4"}, \code{"code6"}, or \code{"none"}
-(column left out).}
+\item{grammar.dash}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Output labels only:
+\code{TRUE} keeps hyphens as in the reference tables, \code{FALSE}
+replaces them with spaces. Hyphens are always ignored when matching.}
 
-\item{table.type}{Character, default \code{"state"}. \code{"state"} or
-\code{"matrix"}; see Value.}
-
-\item{symbol_presence.absence}{Character vector of length 2, default
-\code{c("*", "-")}: symbol for present-but-not-listed and for absent.
-See Details.}
-
-\item{phonic.group}{Logical, default \code{TRUE}. Adds a
+\item{phonic.group}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Adds a
 \code{$phonic.group} column.}
 
-\item{species.extirpated}{Logical, default \code{TRUE}. Appends \code{"#"}
+\item{species.extirpated}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Appends \code{"#"}
 for extirpated states when the reference table has that information
 (it currently does not; see Details).}
 
-\item{strip.special}{Logical, default \code{TRUE}. Simplify or remove
+\item{statename.format.out}{(optional, default = \code{"code2"}) Character, default \code{"code2"}. State label
+in the output: \code{"code2"}, \code{"official.name"} or
+\code{"short.name"}.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplify or remove
 special characters in \code{data} when it is a data frame.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{symbol_presence.absence}{(optional, default = \code{c("*", "-")}) Character vector of length 2, default
+\code{c("*", "-")}: symbol for present-but-not-listed and for absent.
+See Details.}
+
+\item{table.type}{(optional, default = \code{"state"}) Character, default \code{"state"}. \code{"state"} or
+\code{"matrix"}; see Value.}
+
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

@@ -54,15 +54,13 @@
 #' \code{"Endangered"} to \code{"E"}, \code{"Proposed Endangered"} to
 #' \code{"PE"}; any other value is kept as written.
 #'
-#' @param data A vector or data frame of bat species and/or US
+#' @param data (required) A vector or data frame of bat species and/or US
 #'   state/territory identifiers, in any mix.
-#' @param grammar.dash Logical, default \code{TRUE}. Output labels only:
-#'   \code{TRUE} keeps hyphens as in the reference tables, \code{FALSE}
-#'   replaces them with spaces. Hyphens are always ignored when matching.
-#' @param statename.format.out Character, default \code{"code2"}. State label
-#'   in the output: \code{"code2"}, \code{"official.name"} or
-#'   \code{"short.name"}.
-#' @param batname.format.out Character, default \code{"full"}. Species label
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param bat.code (optional, default = \code{"code4"}) Character, default \code{"code4"}. Code shown in
+#'   \code{$species.code}: \code{"code4"}, \code{"code6"}, or \code{"none"}
+#'   (column left out).
+#' @param batname.format.out (optional, default = \code{"full"}) Character, default \code{"full"}. Species label
 #'   in \code{$common.name}: \code{"full"} = \code{"<common> (<latin>)"}
 #'   followed directly (no separator) by the hibernation strategy;
 #'   \code{"both"} = \code{"<common> (<latin>)"}; \code{"common"};
@@ -70,31 +68,34 @@
 #'   \code{"label2_name"} (e.g. \code{"Big brown bat (EPFU)"}); or
 #'   \code{"label3_name"} (e.g. \code{"Arizona bat (MYOC)"}) - any
 #'   \code{label<N>_name} column of the bat table.
-#' @param bat.code Character, default \code{"code4"}. Code shown in
-#'   \code{$species.code}: \code{"code4"}, \code{"code6"}, or \code{"none"}
-#'   (column left out).
-#' @param table.type Character, default \code{"state"}. \code{"state"} or
-#'   \code{"matrix"}; see Value.
-#' @param symbol_presence.absence Character vector of length 2, default
-#'   \code{c("*", "-")}: symbol for present-but-not-listed and for absent.
-#'   See Details.
-#' @param phonic.group Logical, default \code{TRUE}. Adds a
+#' @param grammar.dash (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Output labels only:
+#'   \code{TRUE} keeps hyphens as in the reference tables, \code{FALSE}
+#'   replaces them with spaces. Hyphens are always ignored when matching.
+#' @param phonic.group (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Adds a
 #'   \code{$phonic.group} column.
-#' @param species.extirpated Logical, default \code{TRUE}. Appends \code{"#"}
+#' @param species.extirpated (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Appends \code{"#"}
 #'   for extirpated states when the reference table has that information
 #'   (it currently does not; see Details).
-#' @param strip.special Logical, default \code{TRUE}. Simplify or remove
+#' @param statename.format.out (optional, default = \code{"code2"}) Character, default \code{"code2"}. State label
+#'   in the output: \code{"code2"}, \code{"official.name"} or
+#'   \code{"short.name"}.
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplify or remove
 #'   special characters in \code{data} when it is a data frame.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param symbol_presence.absence (optional, default = \code{c("*", "-")}) Character vector of length 2, default
+#'   \code{c("*", "-")}: symbol for present-but-not-listed and for absent.
+#'   See Details.
+#' @param table.type (optional, default = \code{"state"}) Character, default \code{"state"}. \code{"state"} or
+#'   \code{"matrix"}; see Value.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -136,20 +137,22 @@
 #'
 #' @export
 batz.batusa_list.species <- function(data,
-                                      grammar.dash = TRUE,
-                                      statename.format.out = "code2",
-                                      batname.format.out = "full",
-                                      bat.code = "code4",
-                                      table.type = "state",
-                                      symbol_presence.absence = c("*", "-"),
-                                      phonic.group = TRUE,
-                                      species.extirpated = TRUE,
-                                      strip.special = TRUE,
-                                      beep.finished = FALSE,
-                                      beep.success = 4,
-                                      beep.failure = 9,
-                                      beep.mixed = 6) {
+                                     bat.code = "code4",
+                                     batname.format.out = "full",
+                                     grammar.dash = TRUE,
+                                     phonic.group = TRUE,
+                                     species.extirpated = TRUE,
+                                     statename.format.out = "code2",
+                                     strip.special = TRUE,
+                                     symbol_presence.absence = c("*", "-"),
+                                     table.type = "state",
+                                     beep.finished = FALSE,
+                                     beep.success = 4,
+                                     beep.failure = 9,
+                                     beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.batusa_list.species")
 
   ## special characters (per Josh, 2026-09-30): strip non-ASCII characters
   ## from `data` when it is a data frame (this function's local copy only;

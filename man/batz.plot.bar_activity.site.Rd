@@ -6,19 +6,19 @@
 \usage{
 batz.plot.bar_activity.site(
   data,
-  fig.list = NULL,
-  suntimes = NULL,
-  aes.plotopts = NULL,
-  project.name = "new.project",
-  aes.style = "override.value",
-  dir.save = getwd(),
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  aru.list = NULL,
+  fig.list = util_session.default("fig.list", NULL),
+  suntimes = util_session.default("suntimes", NULL),
+  project.name = util_session.default("project.name", "new.project"),
   save.auto = TRUE,
+  dir.save = getwd(),
+  aes.style = "override.value",
+  groupby.date = "date",
+  spp.id = "spp.id",
   strip.special = TRUE,
   strip.special.plotopts = FALSE,
-  spp.id = "spp.id",
-  groupby.date = "date",
   trim.noid = FALSE,
-  aru.list = NULL,
   ...,
   beep.finished = FALSE,
   beep.success = 4,
@@ -27,7 +27,7 @@ batz.plot.bar_activity.site(
 )
 }
 \arguments{
-\item{data}{Data frame of per-species, per-night counts, normally the
+\item{data}{(required) Data frame of per-species, per-night counts, normally the
 output of \code{\link{batz.generate_plotframe.bat}}. Required columns:
 \code{$spp.id}, \code{$date}, \code{$observations.count}, plus the
 grouping column named by the row's \code{$plot.group} (default
@@ -42,39 +42,9 @@ species column is named by \code{spp.id} and the monitoring night by
 \code{groupby.date}; blank species become \code{"NOID"}. Rows are
 counted per night, species and group (\code{$group}, else
 \code{$aru.name}, else one group \code{"all"}), and an
-\code{"All Detections"} row per night and group holds the total (NOTE).}
+\code{"All Detections"} row per night and group holds the total (NOTE). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{fig.list}{Data frame, one row per plot. Default \code{NULL}: one
-plot of "All detections" for every night in \code{data}, all groups
-pooled into one bar per night (NOTE). See "fig.list columns" in
-Details. Column names must be unique. A header that
-\code{read.csv()} turned into \code{X40khzmyo} is read as
-\code{40khzmyo}.
-Cells holding "NA" (a heading not used by this plot type, as in
-\code{\link{batz.generate_figlist}}) or the template's
-\code{"optional_<example>"} (an optional heading left as it is, e.g.
-\code{"optional_2026-04-03"}) are treated as blank.
-Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-plotted; rows with \code{FALSE}, any other entry or a blank are
-skipped (NOTE). A fig.list with no \code{$plot} column has every
-row plotted (NOTE).
-\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-(its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
-\code{$fig.list} table). Headers are matched ignoring case and
-"." / "_" / space (\code{time_start} is read as \code{$time.start}).}
-
-\item{suntimes}{Optional, default \code{NULL}. Data frame of sunrise and sunset times, e.g. the output of
-\code{\link{batz.generate_suntimes.arulist}}. Its headers are checked
-(\code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
-\code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
-\code{$schedule1}, \code{$schedule2}, \code{$sunset},
-\code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
-\code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix};
-old \code{schedual1} / \code{schedual2} are still accepted), but the
-values are not used in the plot.}
-
-\item{aes.plotopts}{Data frame of plot settings (plotopts), one row per
+\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
 parameter, e.g. \verb{pltop.bar_activity.site.csv} from
 \code{\link{batz.generate_plotopts}}. Required columns:
 \code{$category}, \code{$parameter}, \code{$default.value}. The custom
@@ -107,24 +77,51 @@ Every setting is read from the function call first, then a fig.list
 column of the same name, then plotopts (\code{aes.style} column, then
 \code{$default.value}).}
 
-\item{project.name}{Character, default \code{"new.project"}. Put at the
+\item{aru.list}{(optional, default = \code{NULL}) Optional, default \code{NULL}. The ARU list: a data frame
+(or the path to a \code{.csv}, e.g. an \verb{*arulist.csv}) with
+\code{$aru.name} and \code{$aru.label}, and optionally
+\code{$date.start} / \code{$date.end} (headers matched ignoring case
+and "." / "_" / space; a blank \code{$aru.label} is the
+\code{$aru.name}). An ARU moved during the season has one row per
+location, each with its own dates and label. Used for fig.list rows
+with \code{$plot.set_label}; without it the data's own
+\code{$aru.label} column is used, and a row with
+\code{$plot.set_label} and neither is skipped (NOTE). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Data frame, one row per plot. Default \code{NULL}: one
+plot of "All detections" for every night in \code{data}, all groups
+pooled into one bar per night (NOTE). See "fig.list columns" in
+Details. Column names must be unique. A header that
+\code{read.csv()} turned into \code{X40khzmyo} is read as
+\code{40khzmyo}.
+Cells holding "NA" (a heading not used by this plot type, as in
+\code{\link{batz.generate_figlist}}) or the template's
+\code{"optional_<example>"} (an optional heading left as it is, e.g.
+\code{"optional_2026-04-03"}) are treated as blank.
+Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+plotted; rows with \code{FALSE}, any other entry or a blank are
+skipped (NOTE). A fig.list with no \code{$plot} column has every
+row plotted (NOTE).
+\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+(its \code{fig.list} tab), or a list of data frames such as the template
+workbook loaded with \code{batz.datawrangler_load.files()} (its
+\code{$fig.list} table). Headers are matched ignoring case and
+"." / "_" / space (\code{time_start} is read as \code{$time.start}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{suntimes}{(optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Data frame of sunrise and sunset times, e.g. the output of
+\code{\link{batz.generate_suntimes.arulist}}. Its headers are checked
+(\code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
+\code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
+\code{$schedule1}, \code{$schedule2}, \code{$sunset},
+\code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
+\code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix};
+old \code{schedual1} / \code{schedual2} are still accepted), but the
+values are not used in the plot. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. Put at the
 start of every saved file name. A blank value leaves it out.}
 
-\item{aes.style}{Character, default \code{"override.value"}. Name of the
-\code{aes.plotopts} column checked first for each parameter. When that
-column does not exist, or its cell is blank, \code{$default.value} is
-used. With the default, an old \code{$overide.value} column is still
-read when there is no \code{$override.value} column.}
-
-\item{dir.save}{Character, default \code{getwd()}. Folder every PNG is
-saved into. \code{NULL}: no file is saved and nothing is printed; the
-plots are only returned (used by
-\code{\link{batz.plot.barline_meancalls.weather}}).
-A legend at the top or bottom that is wider than the saved image is
-wrapped over two or more lines, and the saved height grows by the
-extra legend height so the panels keep their size.}
-
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved; each plot is only printed (drawn).
 \code{"BOTH"}: each plot is saved and printed.
 \code{"print"}: nothing is saved; each
@@ -135,45 +132,48 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{strip.special}{Logical, default \code{TRUE}. TRUE simplifies
-accented letters and removes other non-ASCII characters (e.g. degree or
-micro signs) in \code{data} and \code{suntimes}, before any header
-check. FALSE leaves them as they are.}
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder every PNG is
+saved into. \code{NULL}: no file is saved and nothing is printed; the
+plots are only returned (used by
+\code{\link{batz.plot.barline_meancalls.weather}}).
+A legend at the top or bottom that is wider than the saved image is
+wrapped over two or more lines, and the saved height grows by the
+extra legend height so the panels keep their size.}
 
-\item{strip.special.plotopts}{Logical, default \code{FALSE}. Same
-clean-up for the settings tables \code{fig.list} and
-\code{aes.plotopts}. FALSE leaves them untouched (plot text keeps its
-symbols), but a cell that cannot be read in this R session stops the
-function with an error naming the table, the number of bad characters
-and the first rows per header. TRUE strips them instead.}
+\item{aes.style}{(optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Name of the
+\code{aes.plotopts} column checked first for each parameter. When that
+column does not exist, or its cell is blank, \code{$default.value} is
+used. With the default, an old \code{$overide.value} column is still
+read when there is no \code{$override.value} column.}
 
-\item{spp.id}{Character, default \code{"spp.id"}. Column of \code{data}
-holding the species (e.g. \code{"kpauto"} or \code{"manid"} for a
-vetting sheet). Headers are matched ignoring case and "." / "_".}
-
-\item{groupby.date}{Character, default \code{"date"}. Column of
+\item{groupby.date}{(optional, default = \code{"date"}) Character, default \code{"date"}. Column of
 \code{data} holding the monitoring night (e.g. \code{"monnight"}).
 For raw detections, when it is not in \code{data},
 \code{$date.monitoringnight}, \code{$monnight},
 \code{$monitoringnight}, \code{$date-12} or \code{$date} is used
 (NOTE). Dates are read as m/d/Y, Y-m-d, m/d/y or YYYYMMDD.}
 
-\item{trim.noid}{Logical, default \code{FALSE}. Raw detections only:
+\item{spp.id}{(optional, default = \code{"spp.id"}) Character, default \code{"spp.id"}. Column of \code{data}
+holding the species (e.g. \code{"kpauto"} or \code{"manid"} for a
+vetting sheet). Headers are matched ignoring case and "." / "_".}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. TRUE simplifies
+accented letters and removes other non-ASCII characters (e.g. degree or
+micro signs) in \code{data} and \code{suntimes}, before any header
+check. FALSE leaves them as they are.}
+
+\item{strip.special.plotopts}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Same
+clean-up for the settings tables \code{fig.list} and
+\code{aes.plotopts}. FALSE leaves them untouched (plot text keeps its
+symbols), but a cell that cannot be read in this R session stops the
+function with an error naming the table, the number of bad characters
+and the first rows per header. TRUE strips them instead.}
+
+\item{trim.noid}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Raw detections only:
 \code{TRUE} removes \code{"NoID"} rows (and blank species) before
 counting (NOTE with the number removed).}
 
-\item{aru.list}{Optional, default \code{NULL}. The ARU list: a data frame
-(or the path to a \code{.csv}, e.g. an \verb{*arulist.csv}) with
-\code{$aru.name} and \code{$aru.label}, and optionally
-\code{$date.start} / \code{$date.end} (headers matched ignoring case
-and "." / "_" / space; a blank \code{$aru.label} is the
-\code{$aru.name}). An ARU moved during the season has one row per
-location, each with its own dates and label. Used for fig.list rows
-with \code{$plot.set_label}; without it the data's own
-\code{$aru.label} column is used, and a row with
-\code{$plot.set_label} and neither is skipped (NOTE).}
-
-\item{...}{Plot settings typed into the call, named as the
+\item{...}{(optional) Plot settings typed into the call, named as the
 \code{aes.plotopts} \code{$parameter} rows (or fig.list setting
 columns), e.g. \code{legend.position = "bottom"},
 \code{plot.width = 8}. A vector is joined with ";". Each setting is
@@ -182,19 +182,19 @@ taken from the function call, then the fig.list row, then \code{aes.plotopts} (i
 \code{aes.plotopts}. A NOTE lists the settings used and any name the
 function does not use.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}
@@ -412,7 +412,14 @@ before plotting (NOTE).
 whose \code{$parameter} matches the name (ignoring case and spaces).
 The value is the \code{aes.style} column when that cell is not blank,
 otherwise \code{$default.value}. For the fig.list settings above, a
-non-blank fig.list value wins over both. These \code{$parameter} rows must
+non-blank fig.list value wins over both. A setting (not one of the required
+rows below) with no row in
+\code{aes.plotopts} takes the built-in value (\code{pltop.bar_activity.site});
+so does a blank layout or save setting that needs a value
+(\code{facpan.numcol}, the text sizes, \code{plot.title.hjust},
+\code{panel.spacing.x}, \code{panel.border.linewidth}, \code{bar.width},
+\code{ggsave.dpi}, \code{ggsave.units}, \code{ggsave.width.pad},
+\code{ggsave.height.pad}). These \code{$parameter} rows must
 exist (case and spaces ignored), or the function stops listing the missing ones:
 \code{facpan.numcol}, \code{plot.title.size}, \code{plot.title.hjust},
 \code{axis.title.size}, \code{axis.text.size}, \code{legend.text.size},

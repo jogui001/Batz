@@ -6,9 +6,9 @@
 \usage{
 batz.generate_unique.sunregion(
   data,
-  dir.save = getwd(),
+  project.name = util_session.default("project.name", ""),
   save.auto = TRUE,
-  project.name = "",
+  dir.save = getwd(),
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -16,15 +16,15 @@ batz.generate_unique.sunregion(
 )
 }
 \arguments{
-\item{data}{The ARU list: a data frame (e.g. a loaded
+\item{data}{(required) The ARU list: a data frame (e.g. a loaded
 \verb{*arulist.csv}) or the path of an \verb{*arulist.csv} or
 \verb{*arulist.xlsx} file (Excel: its first tab that is not
-\code{function.setting} or \code{log}).}
+\code{function.setting} or \code{log}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{dir.save}{Directory for the output Excel file. Default \code{getwd()}.
-\code{NULL}: no file is written.}
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
+name (see Details).}
 
-\item{save.auto}{Default \code{TRUE}: the file is saved in \code{dir.save}.
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the file is saved in \code{dir.save}.
 \code{FALSE}: no file is saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; the table is printed instead.
 \code{"generate <number>"} (e.g. \code{"generate 1"}): nothing is
@@ -33,22 +33,22 @@ named after the file it would have been saved as, without the extension
 and the time stamp (e.g. \code{acme_unique.sunregion});
 \code{"generate"} alone does the same.}
 
-\item{project.name}{Character, default \code{""}. First part of the file
-name (see Details).}
+\item{dir.save}{(optional, default = \code{getwd()}) Directory for the output Excel file. Default \code{getwd()}.
+\code{NULL}: no file is written.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

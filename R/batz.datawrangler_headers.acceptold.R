@@ -6,44 +6,46 @@
 #' work. A column that cannot be renamed safely is left unchanged, with a
 #' warning and (optionally) a row in a conflict log.
 #'
-#' @param data A data frame whose column names are checked.
-#' @param function.name Character, required. Name of the calling \code{batz}
-#'   function (e.g. \code{"batz.merge_vetted.acoustics"}); written to the
-#'   conflict log.
-#' @param filename Character, default \code{deparse(substitute(data))} (the
-#'   name of the object passed as \code{data}). File or object name for the
-#'   log's \code{$filename} column.
-#' @param path Character, default \code{NA_character_}. Path of the file
-#'   \code{data} came from, for the log's \code{$path} column.
-#' @param log.file Logical, default \code{FALSE}. If \code{TRUE}, a
-#'   conflict log is attached to the result as
-#'   \code{attr(result, "header.conflict.log")}.
-#' @param headers.table Data frame or \code{NULL} (default). A reference
+#' @param data (required) A data frame whose column names are checked.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param headers.table (optional, default = \code{NULL}) Data frame or \code{NULL} (default). A reference
 #'   table already read with \code{\link{batz.generate_headers.acceptold}}
 #'   (useful when processing many files in a loop). If \code{NULL}, it is
 #'   read with \code{batz.generate_headers.acceptold(dir.load, file.name)}.
-#' @param dir.load Character, default \code{NULL}: the old-headers table
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param dir.load (optional, default = \code{NULL}) Character, default \code{NULL}: the old-headers table
 #'   carried by the package (Batz_reference_db, tab \code{DB_headers.acceptold})
 #'   is used. A folder reads the reference CSV from there instead. Used only
 #'   when \code{headers.table = NULL}.
-#' @param file.name Character, default \code{"batz_headers_acceptold.csv"}.
+#' @param function.name (required) Character, required. Name of the calling \code{batz}
+#'   function (e.g. \code{"batz.merge_vetted.acoustics"}); written to the
+#'   conflict log.
+#' @param file.name (optional, default = \code{"batz_headers_acceptold.csv"}) Character, default \code{"batz_headers_acceptold.csv"}.
 #'   Reference CSV name; used only when \code{headers.table = NULL}.
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE},
+#' @param filename (optional, default = \code{deparse(substitute(data))}) Character, default \code{deparse(substitute(data))} (the
+#'   name of the object passed as \code{data}). File or object name for the
+#'   log's \code{$filename} column.
+#' @param log.file (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a
+#'   conflict log is attached to the result as
+#'   \code{attr(result, "header.conflict.log")}.
+#' @param path (optional, default = \code{NA_character_}) Character, default \code{NA_character_}. Path of the file
+#'   \code{data} came from, for the log's \code{$path} column.
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 #'   \code{data} and a supplied \code{headers.table} are cleaned at the
 #'   start: accented letters and common symbols are simplified
 #'   (\code{é} to \code{e}, \code{×} to \code{X}) and other non-ASCII
 #'   characters (e.g. \code{°}, \code{µ}, \code{™}) are removed, in column
 #'   names and text values.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -111,19 +113,23 @@
 #'
 #' @export
 batz.datawrangler_headers.acceptold <- function(data,
-                                                 function.name,
-                                                 filename = deparse(substitute(data)),
-                                                 path = NA_character_,
-                                                 log.file = FALSE,
-                                                 headers.table = NULL,
-                                                 dir.load = NULL,
-                                                 file.name = "batz_headers_acceptold.csv",
-                                                 strip.special = TRUE,
-                                                 beep.finished = FALSE,
-                                                 beep.success = 4,
-                                                 beep.failure = 9,
-                                                 beep.mixed = 6) {
+                                                headers.table = NULL,
+                                                dir.load = NULL,
+                                                function.name,
+                                                file.name = "batz_headers_acceptold.csv",
+                                                filename = deparse(substitute(data)),
+                                                log.file = FALSE,
+                                                path = NA_character_,
+                                                strip.special = TRUE,
+                                                beep.finished = FALSE,
+                                                beep.success = 4,
+                                                beep.failure = 9,
+                                                beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  force(filename)   # its default deparse(substitute(data)) names the caller's object before data may change
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.datawrangler_headers.acceptold")
+  if (util_is.layered(headers.table)) headers.table <- util_df.layer(headers.table, "headers.table", "batz.datawrangler_headers.acceptold")
 
   if (missing(function.name) || is.null(function.name) || !nzchar(function.name)) {
     stop("batz.datawrangler_headers.acceptold(): 'function.name' is required - ",

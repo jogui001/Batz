@@ -8,12 +8,12 @@
 #' data frame by a duplicate file name (\code{duplicates.skip}) or by an
 #' identical set of column names (\code{header.match}).
 #'
-#' @param dir.load Character. Directory to search. Default \code{getwd()}.
+#' @param dir.load (optional, default = \code{getwd()}) Character. Directory to search. Default \code{getwd()}.
 #'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
 #'   every folder must exist, and a file found more than once is read once.
-#' @param dir.sub Logical, default \code{FALSE}. If \code{TRUE}, also searches
+#' @param dir.sub (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, also searches
 #'   every subdirectory of \code{dir.load}.
-#' @param load.pattern Character, default \code{""}: every \code{.csv} /
+#' @param load.pattern (optional, default = \code{""}) Character, default \code{""}: every \code{.csv} /
 #'   \code{.xlsx} file is loaded, each named after its file. Otherwise one or
 #'   more file IDs with wildcards, e.g. \code{c("*suntimes*csv",
 #'   "*arulist*")}: only files whose name matches are loaded (\code{*} = any
@@ -22,47 +22,47 @@
 #'   into one object named after the ID without the wildcards and the file
 #'   extension: \code{"*suntimes*csv"} loads every CSV with "suntimes" in its
 #'   name as the object \code{suntimes}. See "load.pattern" in Details.
-#' @param ... The old argument name \code{pattern} is still read as
-#'   \code{load.pattern} (WARNING).
-#' @param duplicates.remove Logical, default \code{TRUE}. If \code{TRUE},
+#' @param duplicates.remove (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 #'   exact duplicate rows are removed within each data frame (and within each
 #'   sheet of a multi-sheet list), never across objects. Runs after all files
 #'   are loaded and merged, so it also catches duplicates created by merging.
-#' @param log.file Logical, default \code{FALSE}. If \code{TRUE}, a
-#'   \code{log.file} data frame with one row per file found is also created
-#'   (see Value).
-#' @param header.match Logical, default \code{FALSE}. If \code{TRUE}, a file
-#'   not already merged by name is compared with every loaded data frame, in
-#'   the order they were created; if one has exactly the same column names
-#'   (order does not matter), the file is merged into it. Multi-sheet lists
-#'   are never compared, as source or as target.
-#' @param duplicates.skip Logical, default \code{FALSE}. Controls a file whose
+#' @param duplicates.skip (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Controls a file whose
 #'   base name matches an object already loaded (a file in another folder
 #'   with \code{dir.sub = TRUE}, or a \code{.csv} and \code{.xlsx} with the
 #'   same name). \code{TRUE}: the file is skipped. \code{FALSE}: it is merged
 #'   into the existing object if the columns match; otherwise it goes to the
 #'   \code{header.match} check, and then becomes its own object.
-#' @param objects.max Integer, default \code{25}. Maximum number of new
+#' @param header.match (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a file
+#'   not already merged by name is compared with every loaded data frame, in
+#'   the order they were created; if one has exactly the same column names
+#'   (order does not matter), the file is merged into it. Multi-sheet lists
+#'   are never compared, as source or as target.
+#' @param log.file (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a
+#'   \code{log.file} data frame with one row per file found is also created
+#'   (see Value).
+#' @param objects.max (optional, default = \code{25}) Integer, default \code{25}. Maximum number of new
 #'   objects created in one call. When reached, further files that would
 #'   become new objects are skipped; merges into existing objects still
 #'   happen.
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE}, each
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, each
 #'   file or sheet is cleaned right after reading: accented letters and common
 #'   symbols are simplified (accented letters to plain letters, the multiplication sign to \code{X},
 #'   curly quotes to straight quotes) and other non-ASCII characters (e.g.
 #'   degree, micro and trademark signs) are removed, in column names and text
 #'   columns. Files are always read with a UTF-8 / Latin-1 fallback, whatever
 #'   this is set to.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param ... (optional) The old argument name \code{pattern} is still read as
+#'   \code{load.pattern} (WARNING).
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -167,18 +167,19 @@
 #'
 #' @export
 batz.datawrangler_load.files <- function(dir.load = getwd(),
-                                          dir.sub           = FALSE,
-                                          load.pattern      = "",
-                                          duplicates.remove = TRUE,
-                                          log.file          = FALSE,
-                                          header.match      = FALSE,
-                                          duplicates.skip   = FALSE,
-                                          objects.max       = 25,
-                                          strip.special     = TRUE, ...,
-                                          beep.finished     = FALSE,
-                                          beep.success      = 4,
-                                          beep.failure      = 9,
-                                          beep.mixed        = 6) {
+                                         dir.sub           = FALSE,
+                                         load.pattern      = "",
+                                         duplicates.remove = TRUE,
+                                         duplicates.skip   = FALSE,
+                                         header.match      = FALSE,
+                                         log.file          = FALSE,
+                                         objects.max       = 25,
+                                         strip.special     = TRUE,
+                                         ...,
+                                         beep.finished     = FALSE,
+                                         beep.success      = 4,
+                                         beep.failure      = 9,
+                                         beep.mixed        = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   dots <- list(...)
   if ("pattern" %in% names(dots)) {                       # old argument name

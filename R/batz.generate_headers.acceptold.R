@@ -7,26 +7,26 @@
 #' \code{\link{batz.datawrangler_headers.acceptold}} uses this table to
 #' rename old headers when data are loaded.
 #'
-#' @param dir.load Character, default \code{NULL}: the table carried by the
+#' @param dir.load (optional, default = \code{NULL}) Character, default \code{NULL}: the table carried by the
 #'   package is used (Batz_reference_db, tab \code{DB_headers.acceptold};
 #'   see \code{\link{batz.util_refdb.sync}}). A folder reads
 #'   \code{file.name} from that folder instead.
-#' @param file.name Character, default \code{"batz_headers_acceptold.csv"}.
+#' @param file.name (optional, default = \code{"batz_headers_acceptold.csv"}) Character, default \code{"batz_headers_acceptold.csv"}.
 #'   Name of the reference CSV when \code{dir.load} is given.
-#' @param strip.special Logical, default \code{TRUE}. If \code{TRUE},
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE},
 #'   accented letters and common symbols in the table are simplified to a
 #'   plain equivalent and other non-ASCII characters are removed (see
 #'   Details).
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -70,12 +70,12 @@
 #'
 #' @export
 batz.generate_headers.acceptold <- function(dir.load = NULL,
-                                             file.name = "batz_headers_acceptold.csv",
-                                             strip.special = TRUE,
-                                             beep.finished = FALSE,
-                                             beep.success = 4,
-                                             beep.failure = 9,
-                                             beep.mixed = 6) {
+                                            file.name = "batz_headers_acceptold.csv",
+                                            strip.special = TRUE,
+                                            beep.finished = FALSE,
+                                            beep.success = 4,
+                                            beep.failure = 9,
+                                            beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
 
   if (is.null(dir.load)) {                  # the package's copy of Batz_reference_db, tab DB_headers.acceptold

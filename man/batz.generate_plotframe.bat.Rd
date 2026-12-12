@@ -6,21 +6,21 @@
 \usage{
 batz.generate_plotframe.bat(
   data,
-  duplicates.remove = TRUE,
-  spp.id = "manid.sb",
-  groupby.date = "date.monitoringnight",
-  groupby = "aru.name",
-  alldetections = TRUE,
-  trim.noise = TRUE,
-  trim.noid = FALSE,
   dir.load = getwd(),
-  load.pattern = c("*.arulist.csv", "*.arulist.xlsx"),
   dir.sub = FALSE,
-  snake_case = FALSE,
-  strip.special = TRUE,
+  load.pattern = c("*.arulist.csv", "*.arulist.xlsx"),
+  alldetections = TRUE,
+  detection.timing = "1 day",
+  duplicates.remove = TRUE,
+  groupby = "aru.name",
+  groupby.date = "date.monitoringnight",
   pool.interval = "1day",
   pool.start = "observed",
-  detection.timing = "1 day",
+  snake_case = FALSE,
+  spp.id = "manid.sb",
+  strip.special = TRUE,
+  trim.noid = FALSE,
+  trim.noise = TRUE,
   beep.finished = FALSE,
   beep.success = 4,
   beep.failure = 9,
@@ -28,27 +28,42 @@ batz.generate_plotframe.bat(
 )
 }
 \arguments{
-\item{data}{A data frame of vetted detections with the required columns
+\item{data}{(required) A data frame of vetted detections with the required columns
 listed in Details. Headers may use "." or "_" (e.g.
 \code{date_monitoringnight}); they are matched with
 \code{canonicalize.headers()} and renamed to the dot spelling in the
-function's local copy only.}
+function's local copy only. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{duplicates.remove}{Logical, default \code{TRUE}. Drop exact duplicate
+\item{dir.load}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Directory to search for
+the \verb{*arulist.csv} file(s) used to look up \code{$sunregion}.
+\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
+every folder must exist, and a file found more than once is read once.}
+
+\item{dir.sub}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Also search subfolders of
+\code{dir.load}.}
+
+\item{load.pattern}{(optional, default = \code{c("*.arulist.csv", "*.arulist.xlsx")}) Character vector, default \code{c("*.arulist.csv",
+  "*.arulist.xlsx")} (an Excel file is read from its first tab that is not
+\code{function.setting} or \code{log}).
+Wildcard (glob) pattern(s) for the arulist file(s), converted with
+\code{utils::glob2rx()}. Matching ignores case. All matching files are
+used.}
+
+\item{alldetections}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, adds
+\code{"All Detections"} rows (species combined) to the per-species rows.
+If \code{FALSE}, returns the per-species rows only.}
+
+\item{detection.timing}{(optional, default = \code{"1 day"}) Character, default \code{"1 day"}. The window that
+\code{$mins2.noon.min}/\code{$mins2.noon.max} (first/last detection) are
+taken over. Same format as \code{pool.interval}. Must be no more than
+\code{"1 day"}, no less than \code{pool.interval}, and (if under a day) a
+whole multiple of \code{pool.interval}. Ignored when \code{pool.interval}
+is longer than a day.}
+
+\item{duplicates.remove}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Drop exact duplicate
 rows from \code{data} before summarizing.}
 
-\item{spp.id}{Character, default \code{"manid.sb"}. Name of the column
-holding the species ID to summarize by. Blank values (empty, \code{NA} or
-spaces only) become \code{"NOID"}. Exception: when \code{spp.id} is
-\code{"manid.sb"} and \code{trim.noid = TRUE}, rows with a blank value
-are removed from \code{data} instead.}
-
-\item{groupby.date}{Character, default \code{"date.monitoringnight"}. Name
-of the date column to summarize by. If the name contains
-\code{"monitoringnight"}, each day runs noon to noon; otherwise midnight
-to midnight.}
-
-\item{groupby}{Character, default \code{"aru.name"}. Name of the column to
+\item{groupby}{(optional, default = \code{"aru.name"}) Character, default \code{"aru.name"}. Name of the column to
 group by (e.g. \code{"aru.name"} for each detector, or
 \code{"deployment.type"}). Not case sensitive: the name is matched to a
 column of \code{data} ignoring case, spaces, dots and underscores, and
@@ -56,42 +71,37 @@ values that differ only in case or leading/trailing spaces (e.g.
 \code{"Ayers"}, \code{"AYERS"}) are one group, shown in \code{$group}
 with the spelling used most often (NOTE).}
 
-\item{alldetections}{Logical, default \code{TRUE}. If \code{TRUE}, adds
-\code{"All Detections"} rows (species combined) to the per-species rows.
-If \code{FALSE}, returns the per-species rows only.}
+\item{groupby.date}{(optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}. Name
+of the date column to summarize by. If the name contains
+\code{"monitoringnight"}, each day runs noon to noon; otherwise midnight
+to midnight.}
 
-\item{trim.noise}{Logical, default \code{TRUE}. When
-\code{alldetections = TRUE}, leave records whose species ID is
-\code{"noise"} (any case) out of the \code{"All Detections"} rows. They
-still appear in the per-species rows.}
+\item{pool.interval}{(optional, default = \code{"1day"}) Character, default \code{"1day"}. Length of each pool
+that detections are counted over: a number plus a unit, with or without
+a space. Minutes (\code{"15 min"}, \code{"20min"}), hours
+(\code{"1 hour"}, \code{"2 hr"}), days (\code{"1day"}, \code{"2 day"}) or
+weeks (\code{"1 week"}). At least 1 minute; intervals under a day must be
+whole minutes, intervals over a day whole days.}
 
-\item{trim.noid}{Logical, default \code{FALSE}. When
-\code{alldetections = TRUE}, leave records whose species ID is
-\code{"NoID"} (any case) out of the \code{"All Detections"} rows. When
-\code{TRUE} and \code{spp.id} is \code{"manid.sb"}, records with a blank
-species ID are also removed from \code{data} entirely.}
+\item{pool.start}{(optional, default = \code{"observed"}) Character, default \code{"observed"}. Used only when
+\code{pool.interval} is longer than one day: where the first pool starts.
+\code{"observed"} = the earliest date in the data; a date
+\code{"YYYY-MM-DD"}; a month (\code{"\%m = 5"}, \code{"may"},
+\code{"May"}) = the 1st of that month each year; or \code{"julian"} =
+January 1st each year.}
 
-\item{dir.load}{Character, default \code{getwd()}. Directory to search for
-the \verb{*arulist.csv} file(s) used to look up \code{$sunregion}.
-\code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
-every folder must exist, and a file found more than once is read once.}
-
-\item{load.pattern}{Character vector, default \code{c("*.arulist.csv",
-  "*.arulist.xlsx")} (an Excel file is read from its first tab that is not
-\code{function.setting} or \code{log}).
-Wildcard (glob) pattern(s) for the arulist file(s), converted with
-\code{utils::glob2rx()}. Matching ignores case. All matching files are
-used.}
-
-\item{dir.sub}{Logical, default \code{FALSE}. Also search subfolders of
-\code{dir.load}.}
-
-\item{snake_case}{Logical, default \code{FALSE}. If \code{TRUE}, every "."
+\item{snake_case}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, every "."
 in the output column names is replaced by "_" (e.g.
 \code{$mins2.noon.min} becomes \code{$mins2_noon_min}). Applied as the
 last step.}
 
-\item{strip.special}{Logical, default \code{TRUE}. If \code{TRUE}, accented
+\item{spp.id}{(optional, default = \code{"manid.sb"}) Character, default \code{"manid.sb"}. Name of the column
+holding the species ID to summarize by. Blank values (empty, \code{NA} or
+spaces only) become \code{"NOID"}. Exception: when \code{spp.id} is
+\code{"manid.sb"} and \code{trim.noid = TRUE}, rows with a blank value
+are removed from \code{data} instead.}
+
+\item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, accented
 letters and common symbols are simplified (accented letters to plain
 letters, the multiplication sign to \code{X}, curly quotes to straight
 quotes) and other non-ASCII characters (e.g. degree and micro signs) are
@@ -101,40 +111,30 @@ would (a latitude saved as 42.5 plus a degree sign becomes \code{42.5}).
 Arulist files are always read as UTF-8 with a Latin-1 fallback, whatever
 this is set to.}
 
-\item{pool.interval}{Character, default \code{"1day"}. Length of each pool
-that detections are counted over: a number plus a unit, with or without
-a space. Minutes (\code{"15 min"}, \code{"20min"}), hours
-(\code{"1 hour"}, \code{"2 hr"}), days (\code{"1day"}, \code{"2 day"}) or
-weeks (\code{"1 week"}). At least 1 minute; intervals under a day must be
-whole minutes, intervals over a day whole days.}
+\item{trim.noid}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. When
+\code{alldetections = TRUE}, leave records whose species ID is
+\code{"NoID"} (any case) out of the \code{"All Detections"} rows. When
+\code{TRUE} and \code{spp.id} is \code{"manid.sb"}, records with a blank
+species ID are also removed from \code{data} entirely.}
 
-\item{pool.start}{Character, default \code{"observed"}. Used only when
-\code{pool.interval} is longer than one day: where the first pool starts.
-\code{"observed"} = the earliest date in the data; a date
-\code{"YYYY-MM-DD"}; a month (\code{"\%m = 5"}, \code{"may"},
-\code{"May"}) = the 1st of that month each year; or \code{"julian"} =
-January 1st each year.}
+\item{trim.noise}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. When
+\code{alldetections = TRUE}, leave records whose species ID is
+\code{"noise"} (any case) out of the \code{"All Detections"} rows. They
+still appear in the per-species rows.}
 
-\item{detection.timing}{Character, default \code{"1 day"}. The window that
-\code{$mins2.noon.min}/\code{$mins2.noon.max} (first/last detection) are
-taken over. Same format as \code{pool.interval}. Must be no more than
-\code{"1 day"}, no less than \code{pool.interval}, and (if under a day) a
-whole multiple of \code{pool.interval}. Ignored when \code{pool.interval}
-is longer than a day.}
-
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

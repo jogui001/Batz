@@ -7,12 +7,20 @@
 #' (default 20:00 to midnight) on a secondary Y axis and a strip along the
 #' top of every panel showing when it rained.
 #'
-#' @param data Data frame of per-ARU, per-night counts, normally the output
+#' @param arulist (required) Data frame of the ARU deployments (an \verb{*arulist.csv}):
+#'   \code{$aru.name}, \code{$aru.label}, \code{$sunregion},
+#'   \code{$date.start}, \code{$date.end}. It says which ARUs are the
+#'   stationary detectors of each sun region and sets the default date
+#'   window (first \code{$date.start} to the night before the last
+#'   \code{$date.end}).
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param data (required) Data frame of per-ARU, per-night counts, normally the output
 #'   of \code{\link{batz.generate_plotframe.bat}} (one ARU per group):
 #'   \code{$spp.id}, \code{$date} (the monitoring night; m/d/Y, Y-m-d or
 #'   m/d/y), \code{$observations.count} and \code{$aru.name} (or
 #'   \code{$group}). Headers are matched ignoring case and "." / "_" / spaces.
-#' @param weather Data frame of weather records, normally
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param weather (required) Data frame of weather records, normally
 #'   \code{$weatherstation.data} from
 #'   \code{\link{batz.generate_weatherunderground.arulist}}: \code{$aru.name}
 #'   (the ARUs the record is for; several separated by ";"), or, when there
@@ -22,13 +30,16 @@
 #'   \code{$temperature.f}) and \code{$precipitation.mm_interval} (or
 #'   \code{$precipitation.in_interval}; else \code{$precipitation.mm} /
 #'   \code{$precipitation.in} as a running daily total).
-#' @param arulist Data frame of the ARU deployments (an \verb{*arulist.csv}):
-#'   \code{$aru.name}, \code{$aru.label}, \code{$sunregion},
-#'   \code{$date.start}, \code{$date.end}. It says which ARUs are the
-#'   stationary detectors of each sun region and sets the default date
-#'   window (first \code{$date.start} to the night before the last
-#'   \code{$date.end}).
-#' @param fig.list Optional, default \code{NULL}: one plot per sun region in
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL} (the built-in
+#'   \code{pltop.barline_meancalls.weather} settings). A data frame, or the
+#'   path of a settings \code{.csv} or a pooled \code{.xlsx} (tab
+#'   \verb{pltop.barline_meancalls.weather}), with \code{$parameter},
+#'   \code{$default.value} and the \code{aes.style} column (headers matched
+#'   ignoring case and "." / "_" / spaces, e.g. \code{default value}). A
+#'   setting missing from it takes the built-in value (NOTE). See Details
+#'   for the settings.
+#' @param fig.list (optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}: one plot per sun region in
 #'   \code{arulist} that has data. Otherwise a data frame (or a \code{.csv}
 #'   / \code{.xlsx} path, or a list holding \code{$fig.list}), one row per
 #'   plot; only rows whose \code{$plot.type} is
@@ -42,30 +53,24 @@
 #'   \code{\link{batz.plot.bar_activity.site}} (e.g. \code{$facet.set},
 #'   \code{$facet.label}, \code{$40khzmyo}, \code{$date.format},
 #'   \code{$xaxe.interval}, \code{$y.scale}, \code{$y.custom},
-#'   \code{$plot.dimensions}). Blank layout columns take the
-#'   bar_activity.site fig.list template's values: \code{$facet.header}
+#'   \code{$plot.dimensions}). A blank layout column takes the
+#'   \code{aes.plotopts} row of the same name when it has a value (e.g.
+#'   \code{facet.set}, \code{facet.label}), else the bar_activity.site fig.list
+#'   template's value: \code{$facet.header}
 #'   "sppid", \code{$facet.plot} TRUE, \code{$facet.set} "AllDet;NE",
 #'   \code{$facet.label_format} "common_name", \code{$facet.label}
 #'   "AllDet=All bats", \code{$all.detections} TRUE, \code{$myso} FALSE,
 #'   \code{$40khzmyo} TRUE.
-#' @param mobile.nights Optional data frame, default \code{NULL}:
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param mobile.nights (optional, default = \code{NULL}) Optional data frame, default \code{NULL}:
 #'   \code{$sunregion} and \code{$date} (m/d/Y, Y-m-d, Excel serial, several
 #'   separated by ";"). Gives the sun region of a mobile detector whose name
 #'   has no number (e.g. \code{"MOB"}, \code{"MOBILE"}): the region whose
 #'   list holds that night.
-#' @param aes.plotopts Optional, default \code{NULL} (the built-in
-#'   \code{pltop.barline_meancalls.weather} settings). A data frame, or the
-#'   path of a settings \code{.csv} or a pooled \code{.xlsx} (tab
-#'   \verb{pltop.barline_meancalls.weather}), with \code{$parameter},
-#'   \code{$default.value} and the \code{aes.style} column. See Details for
-#'   the settings.
-#' @param aes.style Character, default \code{"override.value"}. The
-#'   \code{aes.plotopts} column read before \code{$default.value}.
-#' @param project.name Character, default \code{"new.project"}. First part
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 #'   of the file name; blank leaves it out.
-#' @param dir.save Character, default \code{getwd()}. Folder the PNGs are
-#'   saved in. \code{NULL}: nothing saved.
-#' @param save.auto Default \code{TRUE}: the files are saved in
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in
 #'   \code{dir.save}. \code{FALSE}: no files are saved; each plot is only
 #'   printed (drawn). \code{"BOTH"}: each plot is saved and printed.
 #'   \code{"print"}: nothing is saved; each plot is printed instead.
@@ -73,7 +78,11 @@
 #'   plots are created as objects in the R global environment, named after
 #'   the file they would have been saved as (without extension and time
 #'   stamp); \code{"generate"} alone creates every plot.
-#' @param ... Settings typed into the call, named as the \code{aes.plotopts}
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNGs are
+#'   saved in. \code{NULL}: nothing saved.
+#' @param aes.style (optional, default = \code{"override.value"}) Character, default \code{"override.value"}. The
+#'   \code{aes.plotopts} column read before \code{$default.value}.
+#' @param ... (optional) Settings typed into the call, named as the \code{aes.plotopts}
 #'   \code{$parameter} rows (e.g. \code{n.detectors = 3},
 #'   \code{temp.range = c(5, 30)}), or as settings of
 #'   \code{\link{batz.plot.bar_activity.site}} (e.g.
@@ -81,16 +90,16 @@
 #'   are passed on. A vector is joined with ";". The old names
 #'   \code{bar.mean.fill} / \code{bar.mobile.fill} are read as
 #'   \code{legend.groupval.colors} (WARNING).
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -142,7 +151,9 @@
 #'     size, panel order and look. Only \code{yaxe.title} has its own
 #'     default: "Mean number of observations per ARU". The bar colours
 #'     are \code{legend.groupval.colors}: the first for the mean bars, the
-#'     second for the mobile detector's bars. The PNG is saved at
+#'     second for the mobile detector's bars (old \code{bar.mean.fill} /
+#'     \code{bar.mobile.fill} rows are read as \code{legend.groupval.colors} when
+#'     that row is blank or missing, WARNING). The PNG is saved at
 #'     \code{$plot.dimensions} (fig.list) when given, else
 #'     \code{plot.width} + \code{ggsave.width.pad} by \code{plot.height} +
 #'     \code{ggsave.height.pad}, as batz.plot.bar_activity.site saves.
@@ -207,14 +218,28 @@
 #' kept first, then the middle one, then the labels between them.
 #'
 #' @export
-batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list = NULL, mobile.nights = NULL,
-                                                aes.plotopts = NULL, aes.style = "override.value",
-                                                project.name = "new.project", dir.save = getwd(), save.auto = TRUE, ...,
+batz.plot.barline_meancalls.weather <- function(arulist,
+                                                data,
+                                                weather,
+                                                aes.plotopts = util_session.default("pltop.pooled", NULL),
+                                                fig.list = util_session.default("fig.list", NULL),
+                                                mobile.nights = NULL,
+                                                project.name = util_session.default("project.name", "new.project"),
+                                                save.auto = TRUE,
+                                                dir.save = getwd(),
+                                                aes.style = "override.value",
+                                                ...,
                                                 beep.finished = FALSE,
                                                 beep.success = 4,
                                                 beep.failure = 9,
                                                 beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.barline_meancalls.weather")
+  if (!missing(weather) && util_is.layered(weather)) weather <- util_df.layer(weather, "weather", "batz.plot.barline_meancalls.weather")
+  if (!missing(arulist) && util_is.layered(arulist)) arulist <- util_df.layer(arulist, "arulist", "batz.plot.barline_meancalls.weather")
+  if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.barline_meancalls.weather", need = c("plot", "plot.type", "plot.set"))
+  if (util_is.layered(mobile.nights)) mobile.nights <- util_df.layer(mobile.nights, "mobile.nights", "batz.plot.barline_meancalls.weather")
   FN <- "batz.plot.barline_meancalls.weather"
   PLOT.TYPE <- "barline_meancalls.weather"
   FIG.LIST.REQUIRED <- c("plot", "plot.type", "plot.set")
@@ -224,6 +249,9 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
   dots <- plotutil_dots(...)
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, FN)
   po.builtin <- tryCatch(batz.db(paste0("plotopts.", FN)), error = function(e) NULL)   # built-in pltop.barline_meancalls.weather
+  ## standard headers (e.g. "default value" / "Default.Value" -> default.value), so the values are read and the
+  ## built-in rows added below land in aes.plotopts' own columns
+  if (is.data.frame(aes.plotopts)) aes.plotopts <- canonicalize.headers(aes.plotopts, c("parameter", "default.value", "override.value"))$df
   po <- if (is.data.frame(aes.plotopts)) aes.plotopts else po.builtin
   if (is.data.frame(aes.plotopts) && is.data.frame(po.builtin)) {     # a setting missing from aes.plotopts: the built-in value
     has <- if ("parameter" %in% names(po)) plotutil_param_key(po$parameter) else character(0)
@@ -246,6 +274,19 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
                 FN, paste(old.fill, collapse = " / "), dots$legend.groupval.colors))
     dots[old.fill] <- NULL
   }
+  blank <- function(x) is.null(x) || length(x) == 0 || all(is.na(x)) || all(!nzchar(trimws(as.character(x)))) || identical(toupper(trimws(as.character(x[1]))), "NA")
+  ## fig.list layout columns also read from aes.plotopts rows (call > fig.list > aes.plotopts > template value)
+  PO.LAYOUT <- c("facet.header", "facet.plot", "facet.set", "facet.label_format", "facet.label", "all.detections", "myso", "40khzmyo")
+  ## old bar.mean.fill / bar.mobile.fill rows in aes.plotopts: read as legend.groupval.colors (when not given otherwise)
+  if (is.data.frame(aes.plotopts) && is.null(dots$legend.groupval.colors)) {
+    f.mean <- plotutil_po_value(po, aes.style, "bar.mean.fill"); f.mob <- plotutil_po_value(po, aes.style, "bar.mobile.fill")
+    g.own <- plotutil_po_value(po, aes.style, "legend.groupval.colors")
+    if ((!blank(f.mean) || !blank(f.mob)) && blank(g.own)) {
+      dots$legend.groupval.colors <- paste(c(if (!blank(f.mean)) f.mean else "gray70", if (!blank(f.mob)) f.mob else "#1f78b4"), collapse = ";")
+      cat(sprintf("WARNING: %s - aes.plotopts rows bar.mean.fill / bar.mobile.fill replaced by legend.groupval.colors (\"<mean bars>;<mobile bars>\") - used as legend.groupval.colors = \"%s\".\n",
+                  FN, dots$legend.groupval.colors))
+    }
+  }
   ## the table handed to batz.plot.bar_activity.site: aes.plotopts, plus the built-in rows it lacks
   po.bar <- po
   if (is.data.frame(po.bar) && is.data.frame(po.builtin) && !identical(po.bar, po.builtin)) {
@@ -256,7 +297,6 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
       po.bar <- rbind(po.bar, add[names(po.bar)])
     }
   }
-  blank <- function(x) is.null(x) || length(x) == 0 || all(is.na(x)) || all(!nzchar(trimws(as.character(x)))) || identical(toupper(trimws(as.character(x[1]))), "NA")
   setting <- function(job, k) {                                   # call > fig.list > plotopts
     if (!is.null(dots[[k]])) return(paste(as.character(dots[[k]]), collapse = ";"))
     if (!is.null(job) && k %in% names(job) && !blank(job[[k]])) return(as.character(job[[k]][1]))
@@ -443,7 +483,11 @@ batz.plot.barline_meancalls.weather <- function(data, weather, arulist, fig.list
     lay <- c(plot.name = paste(r, "mean calls per ARU and weather"), facet.header = "sppid", facet.plot = "TRUE",
              facet.set = "AllDet;NE", facet.label_format = "common_name", facet.label = "AllDet=All bats",
              all.detections = "TRUE", myso = "FALSE", `40khzmyo` = "TRUE", date.format = NA, xaxe.interval = NA)
-    for (h in names(lay)) if (!h %in% names(fl1) || blank(fl1[[h]])) fl1[[h]] <- lay[[h]]
+    ## blank layout columns: the aes.plotopts row (e.g. an older pltop's facet.set), else the template value
+    for (h in names(lay)) if (!h %in% names(fl1) || blank(fl1[[h]])) {
+      v <- if (h %in% PO.LAYOUT && is.data.frame(aes.plotopts)) plotutil_po_value(po, aes.style, h) else NULL
+      fl1[[h]] <- if (!is.null(v) && !blank(v)) v else lay[[h]]
+    }
     args <- c(list(data = o$d2, fig.list = fl1, aes.plotopts = po.bar, aes.style = aes.style,
                    project.name = "", dir.save = NULL, save.auto = TRUE), dots[pass])
     res <- utils::capture.output(rb <- do.call(batz.plot.bar_activity.site, args))

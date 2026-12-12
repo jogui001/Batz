@@ -36,7 +36,7 @@ str(Batz:::survey123.forms(), 1)                          # the database: quad, 
 ## ---- TEST 1b: a sheet with Batz headers in the earlier spellings ------------
 q.old <- m$quad; names(q.old)[names(q.old) == "measurement.units"] <- "measurment.units"
 openxlsx::write.xlsx(list(quad = q.old), file.path(dir.out, "old.spelling_deployments.xlsx"), overwrite = TRUE)
-m1b <- batz.merge_sitevisit.acoustics(dir.out, load.pattern = "old.spelling*", dir.save = file.path(dir.out, "1b"))
+m1b <- batz.merge_sitevisit.acoustics(dir.load = dir.out, load.pattern = "old.spelling*", dir.save = file.path(dir.out, "1b"))
 stopifnot(all(m1b$quad$measurement.units == m$quad$measurement.units, na.rm = TRUE))
 openxlsx::getSheetNames(m$file[1])                                   # quad, habitat, service
 
@@ -50,25 +50,25 @@ newtab <- data.frame(`aru.mobile_batz.headers` = c("aru.mobile$aru.name", "aru.m
 d3 <- file.path(dir.out, "data3"); dir.create(d3, recursive = TRUE, showWarnings = FALSE)
 openxlsx::write.xlsx(list(mob = data.frame(Site = c("A1", "A2"), Date = "2027-07-01", Route = "R1")),
                      file.path(d3, "mobile_deployments.xlsx"), overwrite = TRUE)
-m2 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, d3, form.list = list(habitat = newver, newtab), dir.save = d3)
+m2 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d3, form.list = list(habitat = newver, newtab), dir.save = d3)
 stopifnot("mobile" %in% names(m2), nrow(m2$mobile) == 2, m2$mobile$route.name[1] == "R1",
           "coastal_2027" %in% names(m2$headers.db$habitat),            # version added as a column
           all(c("inland_2026", "coastal_2027") %in% names(m2$headers.db$habitat)),
           "mobile" %in% names(m2$headers.db))
 
 ## ---- TEST 3: errors ---------------------------------------------------------
-try(batz.merge_sitevisit.acoustics(dir.data, load.pattern = "*nothing*.xlsx"))          # no files
-try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, d3, form.list = list(bad = data.frame(a = 1, b = 2)))) # bad tab
+try(batz.merge_sitevisit.acoustics(dir.load = dir.data, load.pattern = "*nothing*.xlsx"))          # no files
+try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d3, form.list = list(bad = data.frame(a = 1, b = 2)))) # bad tab
 
 ## ---- TEST 4: workbooks that can't be opened (2026-10-30) --------------------
 ## 4a: open the FY26 SiteMaintenance & Retrieval workbook in Excel, then run:
-try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.data, dir.save = dir.out))   # "<file> is open in another program ..."
+try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = dir.data, dir.save = dir.out))   # "<file> is open in another program ..."
 ## 4b-4d: simulated bad files
 d4 <- file.path(dir.out, "data4"); dir.create(d4, showWarnings = FALSE)
 bad <- file.path(d4, "x_deployments.xlsx")
-file.create(bad)                                  ; try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, d4, dir.save = d4)) # 0 bytes
-writeLines("hello", bad)                          ; try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, d4, dir.save = d4)) # not an .xlsx
-writeBin(as.raw(c(0xd0, 0xcf, 0x11, 0xe0)), bad) ; try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, d4, dir.save = d4)) # password / old .xls
+file.create(bad)                                  ; try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d4, dir.save = d4)) # 0 bytes
+writeLines("hello", bad)                          ; try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d4, dir.save = d4)) # not an .xlsx
+writeBin(as.raw(c(0xd0, 0xcf, 0x11, 0xe0)), bad) ; try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d4, dir.save = d4)) # password / old .xls
 
 ## ---- TEST 5: consolidated GlobalID (2026-10-30) -----------------------------
 stopifnot(names(m$habitat)[match("globalid", names(m$habitat)) + 1] == "globalid_consolidate",
@@ -79,7 +79,7 @@ s.all <- rbind(m$habitat[, c("project.name", "aru.name", "globalid_consolidate")
                m$service[, c("project.name", "aru.name", "globalid_consolidate")])
 stopifnot(all(tapply(s.all$globalid_consolidate, paste(s.all$project.name, s.all$aru.name),
                      function(v) length(unique(v)) == 1)))
-m5 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.data, dir.save = dir.out, header.combo = "aru.name")  # sites by aru.name only
+m5 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = dir.data, dir.save = dir.out, header.combo = "aru.name")  # sites by aru.name only
 
 ## ---- TEST 6: project.name from the other tabs of the same file (2026-10-30) -
 q <- m$quad; h <- m$habitat
@@ -90,7 +90,7 @@ table(q$project.name, useNA = "ifany")
 f.ha <- list.files(dir.data, "HabitatAssessment.*xlsx$", full.names = TRUE, recursive = TRUE)[1]
 d6 <- file.path(dir.out, "data6"); dir.create(d6, showWarnings = FALSE)
 openxlsx::write.xlsx(list(q = readxl::read_excel(f.ha, 2)[1:6, ]), file.path(d6, "quadonly_deployments.xlsx"), overwrite = TRUE)
-m6 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, d6, dir.save = d6)   # prints: 6 have no associated project name, the value  "unknown.check"
+m6 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d6, dir.save = d6)   # prints: 6 have no associated project name, the value  "unknown.check"
 stopifnot(all(m6$quad$project.name == "unknown.check"))
 
 ## ---- TEST 7: DBH - extra trunks merged with ";" + .overall --------------------
@@ -169,9 +169,9 @@ for (f in list.files(file.path(d11, "xlsx"), full.names = TRUE)) for (s in readx
 file.copy(file.path(d11, "xlsx", "FY26_test_aruHabitat.xlsx"), file.path(d11, "mix"), overwrite = TRUE)
 file.copy(list.files(file.path(d11, "csv"), "aruRetrieval", full.names = TRUE), file.path(d11, "mix"), overwrite = TRUE)
 
-m11x <- batz.merge_sitevisit.acoustics(file.path(d11, "xlsx"), dir.save = d11)     # workbooks
-m11c <- batz.merge_sitevisit.acoustics(file.path(d11, "csv"), dir.save = d11)      # CSV files only
-m11m <- batz.merge_sitevisit.acoustics(file.path(d11, "mix"), dir.save = d11)      # both
+m11x <- batz.merge_sitevisit.acoustics(dir.load = file.path(d11, "xlsx"), dir.save = d11)     # workbooks
+m11c <- batz.merge_sitevisit.acoustics(dir.load = file.path(d11, "csv"), dir.save = d11)      # CSV files only
+m11m <- batz.merge_sitevisit.acoustics(dir.load = file.path(d11, "mix"), dir.save = d11)      # both
 print(m11c$log[, c("file", "sheet", "tab", "form.version", "rows")])
 for (t in c("quad", "habitat", "service")) {
   stopifnot(nrow(m11c[[t]]) == nrow(m11x[[t]]), nrow(m11m[[t]]) == nrow(m11x[[t]]),
@@ -191,7 +191,7 @@ for (f in list.files(file.path(d11, "csv"), full.names = TRUE)) {
   if (grepl("aruRetrieval", basename(f)) && "Project" %in% names(d)) d$Project <- "Second Project"
   write.csv(d, file.path(d12, basename(f)), row.names = FALSE, na = "")
 }
-p12 <- function(pm, ...) batz.merge_sitevisit.acoustics(d12, dir.save = file.path(d12, "out"), project.merged = pm, ...)
+p12 <- function(pm, ...) batz.merge_sitevisit.acoustics(dir.load = d12, dir.save = file.path(d12, "out"), project.merged = pm, ...)
 r.f <- p12(FALSE); r.t <- p12(TRUE); r.b <- p12("BOTH")
 n.pj <- length(unique(unlist(lapply(r.f[c("quad", "habitat", "service")], function(d) d$project.name))))
 print(basename(r.b$file))
@@ -208,7 +208,7 @@ cat("TEST 12 passed\n")
 ## ---- TEST 13: generate.arulist / sunregion / date.buffer (2026-11-06) --------
 AL.HEADERS <- c("aru.name", "longitude", "latitude", "date.start", "date.end", "aru.schedule", "time.zone", "sunregion",
                 "sunregion.longitude", "sunregion.latitude", "sunregion_date.start", "sunregion_date.end")
-a13 <- function(...) batz.merge_sitevisit.acoustics(d12, dir.save = file.path(d12, "out13"), generate.arulist = TRUE, ...)
+a13 <- function(...) batz.merge_sitevisit.acoustics(dir.load = d12, dir.save = file.path(d12, "out13"), generate.arulist = TRUE, ...)
 r13 <- a13(project.merged = "BOTH")                                     # discrete, "1 month"
 print(basename(r13$file.arulist)); print(r13$arulist)
 f13 <- read.csv(r13$file.arulist[["Multipleprojects"]], check.names = FALSE, colClasses = "character")
@@ -290,7 +290,7 @@ s16 <- mk16(f16$service$service_2026, 1)
 s16$Project <- "P1"; s16$`Site Name` <- "ARU1"; s16$GlobalID <- "g3"
 openxlsx::write.xlsx(list(h = h16), file.path(d16, "t16_aruHabitat.xlsx"), overwrite = TRUE)
 openxlsx::write.xlsx(list(s = s16), file.path(d16, "t16_aruMaintenance.xlsx"), overwrite = TRUE)
-m16 <- batz.merge_sitevisit.acoustics(d16, dir.save = file.path(d16, "out"))
+m16 <- batz.merge_sitevisit.acoustics(dir.load = d16, dir.save = file.path(d16, "out"))
 print(m16$habitat[, c("project.name", "aru.name", "site")])
 stopifnot(m16$habitat$aru.name == c("ARU1", "ARU2"), m16$habitat$site == c("S-A", "S-B"),
           match("site", names(m16$habitat)) == match("aru.name", names(m16$habitat)) + 1,
@@ -299,6 +299,6 @@ stopifnot(m16$habitat$aru.name == c("ARU1", "ARU2"), m16$habitat$site == c("S-A"
 ## the same sheet without aru.name: Site still becomes $aru.name, no $site column
 h16b <- h16; h16b$aru.name <- NULL
 openxlsx::write.xlsx(list(h = h16b), file.path(d16, "t16_aruHabitat.xlsx"), overwrite = TRUE)
-m16b <- batz.merge_sitevisit.acoustics(d16, save.auto = FALSE)
+m16b <- batz.merge_sitevisit.acoustics(dir.load = d16, save.auto = FALSE)
 stopifnot(!"site" %in% names(m16b$habitat), m16b$habitat$aru.name == c("S-A", "S-B"))
 cat("TEST 16 passed\n")

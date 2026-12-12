@@ -8,50 +8,12 @@
 #' ... \code{tree3.dbh.overall}; snags: \code{$vegetation.snag_snag1.dbh.overall}
 #' ... \code{snag3.dbh.overall}. One PNG is saved.
 #'
-#' @param data The quad tab: a data frame, the list returned by
+#' @param data (required) The quad tab: a data frame, the list returned by
 #'   \code{\link{batz.merge_sitevisit.acoustics}} (its \code{$quad} is used),
 #'   or the path to the merged workbook (\code{.xlsx}; sheet \code{quad}).
 #'   Needs \code{$aru.name} and the DBH columns; \code{$project.name} when
 #'   \code{project.name} is given.
-#' @param project.name Character, default \code{""}. Project to plot (rows
-#'   whose \code{$project.name} matches, case ignored) and the first part of
-#'   the file name. Blank = every row, and the file name has no project part.
-#' @param site.names Character vector, default \code{NULL} (all sites,
-#'   sorted). Sites (\code{$aru.name}) to plot, in X-axis order. Also accepts
-#'   one string separated by ";" or ",".
-#' @param type.colors Character, default \code{NULL}: \code{"Snag=grey75;Tree=white"}.
-#'   Box fill of snags and trees: \code{type=color} pairs, or two colors in
-#'   the order snag, tree.
-#' @param units \code{"in"} (default) or \code{"cm"}. Units plotted. Each
-#'   record's \code{$measurement.units} (in or cm) is read and converted
-#'   (1 in = 2.54 cm); a record with no unit is taken to be in \code{units}.
-#' @param legend.position \code{"right"} (default), \code{"bottom"},
-#'   \code{"left"}, \code{"top"} (or \code{"none"}). Where the legend goes.
-#' @param size \code{"page"} (default), \code{"half page"},
-#'   \code{"powerpoint"}, \code{"half powerpoint"}, or \code{"<width>x<height>"}
-#'   in inches (e.g. \code{"8x5"}). PNG size, width x height: page 6 x 7,
-#'   half page 6 x 4, powerpoint 12 x 6, half powerpoint 6 x 6.
-#' @param table Logical, default \code{TRUE}. TRUE also saves the summary
-#'   table (one row per site and type: \code{$site}, \code{$type},
-#'   \code{$n}, \code{$min}, \code{$median}, \code{$mean}, \code{$max})
-#'   as an Excel file next to the PNG (tabs \code{vegetation.dbh_table} and
-#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})).
-#' @param dir.save Character, default \code{getwd()}. Folder the PNG (and
-#'   table) is saved in (created if needed). \code{NULL} = nothing saved.
-#'   A legend at the top or bottom that is wider than the saved image is
-#'   wrapped over two or more lines, and the saved height grows by the
-#'   extra legend height so the panels keep their size.
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
-#'   \code{FALSE}: no files are saved; each plot is only printed (drawn).
-#'   \code{"BOTH"}: each plot is saved and printed.
-#'   \code{"print"}: nothing is saved; each
-#'   output (plot or table) is printed instead. \code{"generate <number>"}
-#'   (e.g. \code{"generate 5"}): nothing is saved; up to \code{<number>}
-#'   outputs are created as objects in the R global environment, each named
-#'   after the file it would have been saved as, without the extension and the
-#'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
-#'   creates every output.
-#' @param aes.plotopts Plot settings (the old argument name \code{plotopts}
+#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Plot settings (the old argument name \code{plotopts}
 #'   is still read, with a WARNING): \code{NULL} (default; built-in defaults),
 #'   a data frame, or the path to a \code{.csv} or \code{.xlsx} file, laid
 #'   out like \verb{pltop.box_vegetation.dbh.csv}: columns \code{$category},
@@ -74,22 +36,60 @@
 #'   \code{legend.text.size}, \code{strip.text.size} (panel titles),
 #'   \code{strip.text.face}): a blank row keeps the function's own value; the
 #'   \code{.x} / \code{.y} rows override the general one for that axis.
-#' @param ... Any other setting listed in Details ("Settings"), typed into
-#'   the call by name (e.g. \code{yaxe.max = 20}); used before
-#'   \code{aes.plotopts}.
-#' @param aes.style Character, default \code{"override.value"}. Name of the
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Project to plot (rows
+#'   whose \code{$project.name} matches, case ignored) and the first part of
+#'   the file name. Blank = every row, and the file name has no project part.
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
+#'   \code{FALSE}: no files are saved; each plot is only printed (drawn).
+#'   \code{"BOTH"}: each plot is saved and printed.
+#'   \code{"print"}: nothing is saved; each
+#'   output (plot or table) is printed instead. \code{"generate <number>"}
+#'   (e.g. \code{"generate 5"}): nothing is saved; up to \code{<number>}
+#'   outputs are created as objects in the R global environment, each named
+#'   after the file it would have been saved as, without the extension and the
+#'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
+#'   creates every output.
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the PNG (and
+#'   table) is saved in (created if needed). \code{NULL} = nothing saved.
+#'   A legend at the top or bottom that is wider than the saved image is
+#'   wrapped over two or more lines, and the saved height grows by the
+#'   extra legend height so the panels keep their size.
+#' @param aes.style (optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Name of the
 #'   \code{aes.plotopts} column read before \code{$default.value} (an old
 #'   \code{$overide.value} column is still read).
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param legend.position (optional, default = \code{c("right", "bottom", "left", "top")}) \code{"right"} (default), \code{"bottom"},
+#'   \code{"left"}, \code{"top"} (or \code{"none"}). Where the legend goes.
+#' @param site.names (optional, default = \code{NULL}) Character vector, default \code{NULL} (all sites,
+#'   sorted). Sites (\code{$aru.name}) to plot, in X-axis order. Also accepts
+#'   one string separated by ";" or ",".
+#' @param size (optional, default = \code{c("page", "half page", "powerpoint", "half powerpoint")}) \code{"page"} (default), \code{"half page"},
+#'   \code{"powerpoint"}, \code{"half powerpoint"}, or \code{"<width>x<height>"}
+#'   in inches (e.g. \code{"8x5"}). PNG size, width x height: page 6 x 7,
+#'   half page 6 x 4, powerpoint 12 x 6, half powerpoint 6 x 6.
+#' @param table (optional, default = \code{TRUE}) Logical, default \code{TRUE}. TRUE also saves the summary
+#'   table (one row per site and type: \code{$site}, \code{$type},
+#'   \code{$n}, \code{$min}, \code{$median}, \code{$mean}, \code{$max})
+#'   as an Excel file next to the PNG (tabs \code{vegetation.dbh_table} and
+#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used})).
+#' @param type.colors (optional, default = \code{NULL}) Character, default \code{NULL}: \code{"Snag=grey75;Tree=white"}.
+#'   Box fill of snags and trees: \code{type=color} pairs, or two colors in
+#'   the order snag, tree.
+#' @param units (optional, default = \code{c("in", "cm")}) \code{"in"} (default) or \code{"cm"}. Units plotted. Each
+#'   record's \code{$measurement.units} (in or cm) is read and converted
+#'   (1 in = 2.54 cm); a record with no unit is taken to be in \code{units}.
+#' @param ... (optional) Any other setting listed in Details ("Settings"), typed into
+#'   the call by name (e.g. \code{yaxe.max = 20}); used before
+#'   \code{aes.plotopts}.
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -158,15 +158,23 @@
 #' kept first, then the middle one, then the labels between them.
 #'
 #' @export
-batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = NULL, type.colors = NULL,
-                                     units = c("in", "cm"),
-                                     legend.position = c("right", "bottom", "left", "top"),
-                                     size = c("page", "half page", "powerpoint", "half powerpoint"),
-                                     table = TRUE, dir.save = getwd(), save.auto = TRUE, aes.plotopts = NULL, aes.style = "override.value", ...,
-                                     beep.finished = FALSE,
-                                     beep.success = 4,
-                                     beep.failure = 9,
-                                     beep.mixed = 6) {
+batz.plot.box_vegetation.dbh <- function(data,
+                                         aes.plotopts = util_session.default("pltop.pooled", NULL),
+                                         project.name = util_session.default("project.name", ""),
+                                         save.auto = TRUE,
+                                         dir.save = getwd(),
+                                         aes.style = "override.value",
+                                         legend.position = c("right", "bottom", "left", "top"),
+                                         site.names = NULL,
+                                         size = c("page", "half page", "powerpoint", "half powerpoint"),
+                                         table = TRUE,
+                                         type.colors = NULL,
+                                         units = c("in", "cm"),
+                                         ...,
+                                         beep.finished = FALSE,
+                                         beep.success = 4,
+                                         beep.failure = 9,
+                                         beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.box_vegetation.dbh", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.plot.box_vegetation.dbh"
@@ -409,16 +417,16 @@ batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = N
 #' carried by the package (\code{\link{batz.util_refdb.sync}}). Write it out as a starting \code{aes.plotopts} file with
 #' \code{write.csv(batz.plot.box_vegetation.dbh.defaults(),
 #' "pltop.box_vegetation.dbh.csv", row.names = FALSE)}.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -426,4 +434,7 @@ batz.plot.box_vegetation.dbh <- function(data, project.name = "", site.names = N
 #' @return Data frame: \code{$category}, \code{$parameter},
 #'   \code{$default.value}, \code{$override.value} (blank), \code{$notes}.
 #' @export
-batz.plot.box_vegetation.dbh.defaults <- function(beep.finished = FALSE, beep.success = 4, beep.failure = 9, beep.mixed = 6) util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, batz.db("plotopts.batz.plot.box_vegetation.dbh"))   # Batz_reference_db, tab pltop.box_vegetation.dbh
+batz.plot.box_vegetation.dbh.defaults <- function(beep.finished = FALSE,
+                                                  beep.success = 4,
+                                                  beep.failure = 9,
+                                                  beep.mixed = 6) util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, batz.db("plotopts.batz.plot.box_vegetation.dbh"))   # Batz_reference_db, tab pltop.box_vegetation.dbh

@@ -6,16 +6,16 @@
 \usage{
 batz.generate_plotframe.sm4(
   data,
-  dir.save = getwd(),
-  save.auto = TRUE,
-  project.name = "",
-  mic.type = c("U2"),
-  interval = 15,
-  buffer = 10,
-  site.metadata = NULL,
-  suntimes = NULL,
-  aru.schedule = "USFWS.compliance",
   aru.scheduals_new = NULL,
+  site.metadata = NULL,
+  suntimes = util_session.default("suntimes", NULL),
+  project.name = util_session.default("project.name", ""),
+  save.auto = TRUE,
+  dir.save = getwd(),
+  aru.schedule = "USFWS.compliance",
+  buffer = 10,
+  interval = 15,
+  mic.type = c("U2"),
   schedule.buffer = 5,
   beep.finished = FALSE,
   beep.success = 4,
@@ -24,19 +24,42 @@ batz.generate_plotframe.sm4(
 )
 }
 \arguments{
-\item{data}{A data frame of system checks, one row per check, with
+\item{data}{(required) A data frame of system checks, one row per check, with
 \code{$aru.name}, \code{$date}, \code{$time}, \code{$mic0.type},
 \code{$power.v}, \code{$temperature.c}, \code{$files} and
 \code{$scrubbed} (headers matched ignoring case and "." / "_" /
 spaces), e.g. \code{SM4} from \code{batz.merge_sm.logfiles()}. The list
 returned by \code{batz.merge_sm.logfiles()} is also accepted: every
 element with these headers is used, the others are skipped with a NOTE
-(SM5 logs have no \code{$mic0.type}).}
+(SM5 logs have no \code{$mic0.type}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{dir.save}{Character, default \code{getwd()}. Folder the plot frame
-Excel file is written to (created if needed). \code{NULL} writes no file.}
+\item{aru.scheduals_new}{(optional, default = \code{NULL}) Optional, default \code{NULL}. Schedules not in
+Batz_reference_db: a data frame, or the path of a CSV, laid out like its
+\code{aru.scheduals} tab (at least \code{$aru.schedule},
+\code{$time.on}, \code{$time.off}, \code{$recording.interval}). A
+schedule with the name of one in the database replaces it. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{save.auto}{Default \code{TRUE}: the files are saved in \code{dir.save}.
+\item{site.metadata}{(optional, default = \code{NULL}) Optional, default \code{NULL}. The site metadata from
+\code{\link{batz.merge_sitevisit.acoustics}}: the list it returns, or
+the path of a workbook it wrote. Its \code{deployment history} tab gives
+when and where each ARU was deployed and its \code{$aru.schedule}; its
+\code{aru.scheduals} tab is added to the schedules. Without it (or for
+an ARU not in it), each ARU runs from its first to its last system
+check, under \code{aru.schedule}. See Details, "Scheduled recording".}
+
+\item{suntimes}{(optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Sun times for the ARUs, e.g.
+from \code{\link{batz.generate_suntimes.arulist}} run on the ARU list of
+\code{batz.merge_sitevisit.acoustics(generate.arulist = TRUE)}: a data
+frame or the path of its CSV. Needed for schedules that start or stop at
+sunset or sunrise; its \code{$time.zone} also gives the local time of
+the deployment history. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
+name: \verb{<project.name>_plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx}
+(\verb{plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx} when blank), with the tabs
+\code{plotframe.sm4} and a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).}
+
+\item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 \code{"print"}: nothing is saved; each
 output (plot or table) is printed instead. \code{"generate <number>"}
@@ -46,38 +69,10 @@ after the file it would have been saved as, without the extension and the
 time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 creates every output.}
 
-\item{project.name}{Character, default \code{""}. First part of the file
-name: \verb{<project.name>_plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx}
-(\verb{plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx} when blank), with the tabs
-\code{plotframe.sm4} and a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).}
+\item{dir.save}{(optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the plot frame
+Excel file is written to (created if needed). \code{NULL} writes no file.}
 
-\item{mic.type}{Character, default \code{c("U2")}. Microphone types that
-count as connected and working. A check whose \code{$mic0.type} is one
-of them (spaces removed, case ignored) is a working minute.}
-
-\item{interval}{Numeric, default \code{15}. Length of each summary
-interval in minutes: 5 to 60, divisible by 5.}
-
-\item{buffer}{Numeric, default \code{10}. Seconds a system check may be
-late: checks up to \code{60 + buffer} seconds apart count as one
-continuous run (see Details).}
-
-\item{site.metadata}{Optional, default \code{NULL}. The site metadata from
-\code{\link{batz.merge_sitevisit.acoustics}}: the list it returns, or
-the path of a workbook it wrote. Its \code{deployment history} tab gives
-when and where each ARU was deployed and its \code{$aru.schedule}; its
-\code{aru.scheduals} tab is added to the schedules. Without it (or for
-an ARU not in it), each ARU runs from its first to its last system
-check, under \code{aru.schedule}. See Details, "Scheduled recording".}
-
-\item{suntimes}{Optional, default \code{NULL}. Sun times for the ARUs, e.g.
-from \code{\link{batz.generate_suntimes.arulist}} run on the ARU list of
-\code{batz.merge_sitevisit.acoustics(generate.arulist = TRUE)}: a data
-frame or the path of its CSV. Needed for schedules that start or stop at
-sunset or sunrise; its \code{$time.zone} also gives the local time of
-the deployment history.}
-
-\item{aru.schedule}{Character, default \code{"USFWS.compliance"}. The
+\item{aru.schedule}{(optional, default = \code{"USFWS.compliance"}) Character, default \code{"USFWS.compliance"}. The
 schedule used when \code{site.metadata} is absent, or has no schedule
 for an ARU: a \code{$aru.schedule} of the \code{aru.scheduals} tab of
 Batz_reference_db (or of \code{aru.scheduals_new}); any other name stops
@@ -86,30 +81,35 @@ most likely schedule is worked out from the checks (Details).
 \code{""}: every interval between an ARU's first and last check with
 no system checks gets 0 (schedules are ignored).}
 
-\item{aru.scheduals_new}{Optional, default \code{NULL}. Schedules not in
-Batz_reference_db: a data frame, or the path of a CSV, laid out like its
-\code{aru.scheduals} tab (at least \code{$aru.schedule},
-\code{$time.on}, \code{$time.off}, \code{$recording.interval}). A
-schedule with the name of one in the database replaces it.}
+\item{buffer}{(optional, default = \code{10}) Numeric, default \code{10}. Seconds a system check may be
+late: checks up to \code{60 + buffer} seconds apart count as one
+continuous run (see Details).}
 
-\item{schedule.buffer}{Numeric, default \code{5}. Minutes taken off each
+\item{interval}{(optional, default = \code{15}) Numeric, default \code{15}. Length of each summary
+interval in minutes: 5 to 60, divisible by 5.}
+
+\item{mic.type}{(optional, default = \code{c("U2")}) Character, default \code{c("U2")}. Microphone types that
+count as connected and working. A check whose \code{$mic0.type} is one
+of them (spaces removed, case ignored) is a working minute.}
+
+\item{schedule.buffer}{(optional, default = \code{5}) Numeric, default \code{5}. Minutes taken off each
 end of every scheduled recording period before intervals are given 0,
 so a unit whose own sunset/sunrise time differs by a few minutes from
 \code{suntimes} doesn't get 0s at the edges of each night.}
 
-\item{beep.finished}{Logical, default \code{FALSE}. If \code{TRUE}, a sound
+\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 is played when the function finishes: \code{beep.success},
 \code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
 
-\item{beep.success}{Sound played when everything was loaded / merged /
+\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
 processed with no problems. beepr sound number (1-11) or name, or the
 path to a .wav file. Default \code{4} ("complete").}
 
-\item{beep.failure}{Sound played when the function stops with an error
+\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
 (for the plot functions, also when no plot is made). Default \code{9}
 ("wilhelm").}
 
-\item{beep.mixed}{Sound played when the function finishes but some files,
+\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
 rows or plots had problems: an R warning, a \code{WARNING} line, or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
 not made or missing. Default \code{6} ("ready").}

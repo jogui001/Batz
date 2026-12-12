@@ -32,7 +32,7 @@ suntimes <- data.frame(aru.name = "Clerk", date = format(d), latitude = 43.59, l
                        sunrise.monitoringnight = paste(format(d + 1), "05:15:00"))
 
 ## ---- 1. period = "night" (default): sunset to the next sunrise ----------------
-r1 <- batz.plot.line_weather.average(weather, suntimes, dir.save = dir.out, project.name = "acme")
+r1 <- batz.plot.line_weather.average(data = weather, suntimes = suntimes, dir.save = dir.out, project.name = "acme")
 print(head(r1$data[r1$data$station == "KNHA1", ], 6))
 x <- weather[weather$station.code == "KNHA1", ]; tt <- as.POSIXct(x$date.time, tz = tz)
 inw <- tt >= as.POSIXct("2026-07-03 20:30", tz = tz) & tt < as.POSIXct("2026-07-04 05:15", tz = tz)
@@ -67,19 +67,19 @@ ok(row$period.start == "2026-07-03 12:00:00" && row$period.end == "2026-07-04 12
 r4 <- batz.plot.line_weather.average(weather, time.start_monitoring = "21:00", time.end_monitoring = "5 hours", dir.save = NULL)
 row <- r4$data[r4$data$station == "KNHA1" & r4$data$date == as.Date("2026-07-03"), ]
 ok(row$period.start == "2026-07-03 21:00:00" && row$period.end == "2026-07-04 02:00:00" && row$readings == 60, "21:00 for 5 hours")
-e <- try(batz.plot.line_weather.average(weather, dir.save = NULL), silent = TRUE)
+e <- try(batz.plot.line_weather.average(data = weather, suntimes = NULL, dir.save = NULL), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("needs suntimes", e), "Sunset / Sunrise without suntimes: error")
 
 ## ---- 5. errors ---------------------------------------------------------------------
-e <- try(batz.plot.line_weather.average(weather, suntimes, period = "week", dir.save = NULL), silent = TRUE)
+e <- try(batz.plot.line_weather.average(data = weather, suntimes = suntimes, period = "week", dir.save = NULL), silent = TRUE)
 ok(inherits(e, "try-error") && grepl('period must be "night" or "24hr"', e), "bad period: error")
-e <- try(batz.plot.line_weather.average(weather[, -grep("wind", names(weather))], suntimes, dir.save = NULL), silent = TRUE)
+e <- try(batz.plot.line_weather.average(data = weather[, -grep("wind", names(weather))], suntimes = suntimes, dir.save = NULL), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("missing.*wind.speed.ms", e), "no wind column: error")
 
 ## ---- 6. wind gust, date range, settings from a pooled plotopts workbook ----------
-r6 <- batz.plot.line_weather.average(weather, suntimes, wind.type = "gust", date.start = "2026-07-05", date.end = "2026-07-08", dir.save = NULL)
+r6 <- batz.plot.line_weather.average(data = weather, suntimes = suntimes, wind.type = "gust", date.start = "2026-07-05", date.end = "2026-07-08", dir.save = NULL)
 ok(nrow(r6$data) == 8 && min(r6$data$wind.min) > 4, "wind.type = \"gust\"; date.start / date.end: 4 dates x 2 stations")
-po <- batz.generate_plotopts("batz.plot.line_weather.average", project.name = "acme", dir.save = dir.out)
+po <- batz.generate_plotopts(functions = "batz.plot.line_weather.average", project.name = "acme", dir.save = dir.out)
 pooled <- file.path(dir.out, "acme_pltop.pooled.xlsx")
 wb <- openxlsx::loadWorkbook(pooled); tab <- openxlsx::read.xlsx(wb, "pltop.line_weather.average")
 tab$acme[tab$parameter == "period"] <- "24hr"; tab$acme[tab$parameter == "temp.range"] <- "-5;30"
@@ -88,26 +88,26 @@ r7 <- batz.plot.line_weather.average(weather, dir.save = NULL, aes.plotopts = po
 ok(all(r7$data$period == "24hr") && r7$axes$min[r7$axes$axis == "y"][1] == -5, "pooled workbook: period and temp.range from the acme column")
 
 ## ---- 6b. panel.layout = "separate": wind, temperature, precipitation panels --------
-r8 <- batz.plot.line_weather.average(weather, suntimes, panel.layout = "separate", date.start = "2026-07-01", date.end = "2026-07-14", dir.save = NULL)
+r8 <- batz.plot.line_weather.average(data = weather, suntimes = suntimes, panel.layout = "separate", date.start = "2026-07-01", date.end = "2026-07-14", dir.save = NULL)
 g <- r8$plots[["KNHA1"]]
 ok(inherits(g$facet, "FacetWrap") && identical(levels(g$layers[[1]]$data$panel), c("Wind speed (m/s)", "Temperature (\u00b0C)", "Precipitation total (mm)")),
    "separate: 3 panels, wind / temperature / precipitation (panel.order default)")
-r9 <- batz.plot.line_weather.average(weather, suntimes, panel.layout = "separate", stack.y = "Temperature", stack.y2 = "Precipitation",
+r9 <- batz.plot.line_weather.average(data = weather, suntimes = suntimes, panel.layout = "separate", stack.y = "Temperature", stack.y2 = "Precipitation",
                                      panel.order = c("Precipitation", "Temperature", "Wind"), dir.save = NULL)
 ok(identical(levels(r9$plots[["KNHA1"]]$layers[[1]]$data$panel), c("Precipitation total (mm)", "Temperature (\u00b0C)")),
    "separate: only the types in stack.y / stack.y2, in panel.order")
-r10 <- batz.plot.line_weather.average(weather, suntimes, panel.layout = "separate", temp.range = c(0, 30), wind.range = c(0, 8),
+r10 <- batz.plot.line_weather.average(data = weather, suntimes = suntimes, panel.layout = "separate", temp.range = c(0, 30), wind.range = c(0, 8),
                                       precip.range = c(0, 4), dir.save = NULL)
 b10 <- ggplot2::ggplot_build(r10$plots[["KNHA1"]])
 yr <- lapply(b10$layout$panel_params, function(pp) pp$y.range)
 ok(isTRUE(all.equal(yr[[1]], c(0, 8))) && isTRUE(all.equal(yr[[2]], c(0, 30))) && isTRUE(all.equal(yr[[3]], c(0, 4))),
    "separate: wind / temp / precipitation axes as given (scale.auto not used; precip.range)")
-e <- try(batz.plot.line_weather.average(weather, suntimes, panel.layout = "stacked", dir.save = NULL), silent = TRUE)
+e <- try(batz.plot.line_weather.average(data = weather, suntimes = suntimes, panel.layout = "stacked", dir.save = NULL), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("panel.layout must be", e), "bad panel.layout: error")
 
 ## ---- 7. save.auto --------------------------------------------------------------------
 suppressWarnings(rm(list = ls(globalenv(), pattern = "^acme_weather"), envir = globalenv()))
-batz.plot.line_weather.average(weather, suntimes, dir.save = dir.out, project.name = "acme", save.auto = "generate 1")
+batz.plot.line_weather.average(data = weather, suntimes = suntimes, dir.save = dir.out, project.name = "acme", save.auto = "generate 1")
 ok(length(ls(globalenv(), pattern = "^acme_weather\\.average")) == 1, "save.auto = \"generate 1\": one ggplot object")
 
 ## ---- 2. real files -------------------------------------------------------------------

@@ -10,7 +10,7 @@
 #' Reports can be collated into one file and/or written one per site, as
 #' Word and/or PDF.
 #'
-#' @param data The Survey123 export workbook (\code{.xlsx}, one tab per
+#' @param data (required) The Survey123 export workbook (\code{.xlsx}, one tab per
 #'   form), a named list of data frames (one per form; other list elements,
 #'   e.g. \code{$headers.db} and \code{$file} of the list returned by
 #'   \code{\link{batz.merge_sitevisit.acoustics}}, are skipped), or a
@@ -21,34 +21,7 @@
 #'   \code{\link{batz.merge_sitevisit.acoustics}}; when \code{photo.dir} is
 #'   \code{NULL} and the folder holds photos, it is also used as
 #'   \code{photo.dir}.
-#' @param client,client.contact Character, default \code{""}. Report header
-#'   values, used only when the data has no non-blank column of that name.
-#' @param project.name Character, default \code{""}. Keeps only records whose
-#'   \code{$project.name} matches (case and punctuation ignored). Blank uses
-#'   every record, which is only allowed when the data holds one project.
-#'   Also the \code{<PROJECTNAME>} part of the file names (blank: the data's
-#'   own project name, else \code{"project"}).
-#' @param project.label,project.code,project.manager Character, default
-#'   \code{""}. Report header values, used only when the data has no
-#'   non-blank column of that name.
-#' @param layout Character vector, default \code{NULL}. The order of the
-#'   tables, plots and photos after the BRI header and project client
-#'   information (always first). Items (case, spaces and punctuation
-#'   ignored):
-#'   \code{"project info"}, \code{"detector info"},
-#'   \code{"Servicing Events"}, \code{"recovery date"},
-#'   \code{"heatmap_aru.time"} (also the old name \code{"plotsm4_heatmap"}),
-#'   \code{"bullseye_clutter.mic"} (also the old name
-#'   \code{"plotcover_bullseye"}),
-#'   \code{"photo setup"}, \code{"photo.northeast"},
-#'   \code{"photo.southwest"}, \code{"Habitat Assessment"}; \code{"break"}
-#'   or \code{"/n"} forces a page break. A table, plot or photo not named in
-#'   \code{layout} is not made. \code{NULL} or blank uses
-#'   \code{c("project info", "detector info", "break", "Servicing Events",
-#'   "recovery date", "break", "heatmap_aru.time", "bullseye_clutter.mic",
-#'   "break", "photo setup", "photo.northeast", "break", "photo.southwest",
-#'   "Habitat Assessment")}. An unknown item stops the function.
-#' @param aes.plotopts The plot-settings (plotopts) tables used to lay out
+#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) The plot-settings (plotopts) tables used to lay out
 #'   the appendix, as one object: the path of an \code{.xlsx} or a named
 #'   list of data frames, e.g. the pooled workbook from
 #'   \code{\link{batz.generate_plotopts}} (\verb{<project.name>_pltop.pooled.xlsx})
@@ -67,26 +40,20 @@
 #'   \code{category}, \code{parameter}, \code{default.value}, the
 #'   \code{aes.style} column and \code{notes}; parameters are matched
 #'   ignoring case, spaces and punctuation.
-#' @param aes.style Character, default \code{"override.value"}. Name of the
-#'   column in the \code{aes.plotopts} tables that holds the values to use;
-#'   where its cell is blank, \code{default.value} is used. For a project
-#'   copy from \code{\link{batz.generate_plotopts}} this is the project's
-#'   column (e.g. \code{aes.style = "Norcross"}). A table without that
-#'   column uses its column named \code{project.name}, else its only extra
-#'   column (NOTE).
-#' @param word Logical, default \code{TRUE}. Write Word (\code{.docx}) files.
-#' @param pdf Logical, default \code{FALSE}. Write PDF files (converted from
-#'   the Word file, see Details). At least one of \code{word}/\code{pdf}
-#'   must be \code{TRUE}.
-#' @param collate Logical, default \code{TRUE}. Write one file with every
-#'   site, each starting on a new page:
-#'   \code{<PROJECTNAME>_Siteappendixall_<yyyymmdd_hhmmss>}.
-#' @param separate Logical, default \code{TRUE}. Write one file per site:
-#'   \code{<PROJECTNAME>_<aru.name>_<yyyymmdd_hhmmss>}. At least one of
-#'   \code{collate}/\code{separate} must be \code{TRUE}.
-#' @param dir.save Character, default \code{getwd()}. Output folder (created
-#'   if needed).
-#' @param save.auto Default \code{TRUE}: the files are saved in \code{dir.save}.
+#' @param equipment.inventory (optional, default = \code{NULL}) Data frame, or the path to the equipment
+#'   database (\code{.xlsx} or \code{.csv}). Default \code{NULL}: the
+#'   built-in inventory, the \code{DB_equipment.inventory} tab of
+#'   Batz_reference_db carried by the package (NOTE). \code{FALSE}: no
+#'   inventory (no make/model filling or serial check against it). Must have
+#'   a serial-number column; make, model, equipment type and working status
+#'   are optional (see Details).
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Keeps only records whose
+#'   \code{$project.name} matches (case and punctuation ignored). Blank uses
+#'   every record, which is only allowed when the data holds one project.
+#'   Also the \code{<PROJECTNAME>} part of the file names (blank: the data's
+#'   own project name, else \code{"project"}).
+#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 #'   \code{"print"}: nothing is saved; each
 #'   output (plot or table) is printed instead. \code{"generate <number>"}
@@ -95,66 +62,100 @@
 #'   after the file it would have been saved as, without the extension and the
 #'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
 #'   creates every output.
-#' @param time.zone Character, default \code{"America/New_York"}. Survey123
-#'   date-times (stored in UTC) are shown in this time zone; also used for
-#'   the dawn/dusk times of the SM4 heatmap. \code{"UTC"} shows them as
-#'   stored.
-#' @param continue.missing Logical or \code{NULL} (default). What to do when
+#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Output folder (created
+#'   if needed).
+#' @param aes.style (optional, default = \code{"override.value"}) Character, default \code{"override.value"}. Name of the
+#'   column in the \code{aes.plotopts} tables that holds the values to use;
+#'   where its cell is blank, \code{default.value} is used. For a project
+#'   copy from \code{\link{batz.generate_plotopts}} this is the project's
+#'   column (e.g. \code{aes.style = "Norcross"}). A table without that
+#'   column uses its column named \code{project.name}, else its only extra
+#'   column (NOTE).
+#' @param client,client.contact (optional, default = \code{""}) Character, default \code{""}. Report header
+#'   values, used only when the data has no non-blank column of that name.
+#' @param collate (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write one file with every
+#'   site, each starting on a new page:
+#'   \code{<PROJECTNAME>_Siteappendixall_<yyyymmdd_hhmmss>}.
+#' @param continue.missing (optional, default = \code{NULL}) Logical or \code{NULL} (default). What to do when
 #'   one or two of the three forms are missing: \code{NULL} asks (Y/N) in an
 #'   interactive session and stops otherwise; \code{TRUE} continues;
 #'   \code{FALSE} stops.
-#' @param template Character, default \code{NULL} (= \code{"terrestrial"}).
-#'   The name of a built-in template (\code{"terrestrial"} =
-#'   \code{inst/templates/batz.aru.appendix.terrestrial.template.docx}) or
-#'   the path to a \code{.docx} with \code{\{\{placeholder\}\}} fields (see
-#'   Details).
-#' @param strip.special Logical, default \code{TRUE}. Simplifies accented
-#'   letters and common symbols and removes other non-ASCII characters in
-#'   the loaded forms and the equipment inventory (headers and values).
-#' @param show.time Logical, default \code{FALSE}. Date fields show the date
-#'   only (\code{7/19/2026}); \code{TRUE} adds the time
-#'   (\code{7/19/2026 18:51}).
-#' @param equipment.inventory Data frame, or the path to the equipment
-#'   database (\code{.xlsx} or \code{.csv}). Default \code{NULL}: the
-#'   built-in inventory, the \code{DB_equipment.inventory} tab of
-#'   Batz_reference_db carried by the package (NOTE). \code{FALSE}: no
-#'   inventory (no make/model filling or serial check against it). Must have
-#'   a serial-number column; make, model, equipment type and working status
-#'   are optional (see Details).
-#' @param photo.dir Character, default \code{NULL}. Folder of ARU photos,
+#' @param layout (optional, default = \code{NULL}) Character vector, default \code{NULL}. The order of the
+#'   tables, plots and photos after the BRI header and project client
+#'   information (always first). Items (case, spaces and punctuation
+#'   ignored):
+#'   \code{"project info"}, \code{"detector info"},
+#'   \code{"Servicing Events"}, \code{"recovery date"},
+#'   \code{"heatmap_aru.time"} (also the old name \code{"plotsm4_heatmap"}),
+#'   \code{"bullseye_clutter.mic"} (also the old name
+#'   \code{"plotcover_bullseye"}),
+#'   \code{"photo setup"}, \code{"photo.northeast"},
+#'   \code{"photo.southwest"}, \code{"Habitat Assessment"}; \code{"break"}
+#'   or \code{"/n"} forces a page break. A table, plot or photo not named in
+#'   \code{layout} is not made. \code{NULL} or blank uses
+#'   \code{c("project info", "detector info", "break", "Servicing Events",
+#'   "recovery date", "break", "heatmap_aru.time", "bullseye_clutter.mic",
+#'   "break", "photo setup", "photo.northeast", "break", "photo.southwest",
+#'   "Habitat Assessment")}. An unknown item stops the function.
+#' @param pdf (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Write PDF files (converted from
+#'   the Word file, see Details). At least one of \code{word}/\code{pdf}
+#'   must be \code{TRUE}.
+#' @param photo.dir (optional, default = \code{NULL}) Character, default \code{NULL}. Folder of ARU photos,
 #'   searched with its sub-folders (\code{Archive} folders skipped). See
 #'   Details. \code{NULL} (and \code{data} not a folder with photos): the
 #'   photo cells read \code{"No photo folder given (photo.dir)"}.
-#' @param photo.width Numeric, default \code{3.1}. Largest photo width in
-#'   inches. Each photo keeps its own shape and is made as large as fits in
-#'   \code{photo.width} x \code{photo.height} in, with a black border
-#'   (2.25 pt), centred in its table cell. The photo tables have no borders of
-#'   their own.
-#' @param photo.height Numeric, default \code{4}. Largest photo height in
+#' @param photo.height (optional, default = \code{4}) Numeric, default \code{4}. Largest photo height in
 #'   inches. A photo that would be taller than this at \code{photo.width} is
 #'   shown \code{photo.height} tall, keeping its shape (so narrower).
-#' @param photo.labels Logical, default \code{TRUE}. Writes the view in the
+#' @param photo.labels (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Writes the view in the
 #'   bottom right corner of each photo, on a small white box so it can be
 #'   read on light backgrounds: "Setup", "Microphone View", "North", "East",
 #'   "South", "West". The label uses the caption text settings
 #'   (\code{table.caption.*} in \code{pltop.generate_aru.appendix}) at the
 #'   size the photo is shown.
-#' @param ... Not used. The old argument \code{pltop} is read as
+#' @param photo.width (optional, default = \code{3.1}) Numeric, default \code{3.1}. Largest photo width in
+#'   inches. Each photo keeps its own shape and is made as large as fits in
+#'   \code{photo.width} x \code{photo.height} in, with a black border
+#'   (2.25 pt), centred in its table cell. The photo tables have no borders of
+#'   their own.
+#' @param project.label,project.code,project.manager (optional, default = \code{""}) Character, default
+#'   \code{""}. Report header values, used only when the data has no
+#'   non-blank column of that name.
+#' @param separate (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write one file per site:
+#'   \code{<PROJECTNAME>_<aru.name>_<yyyymmdd_hhmmss>}. At least one of
+#'   \code{collate}/\code{separate} must be \code{TRUE}.
+#' @param show.time (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Date fields show the date
+#'   only (\code{7/19/2026}); \code{TRUE} adds the time
+#'   (\code{7/19/2026 18:51}).
+#' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplifies accented
+#'   letters and common symbols and removes other non-ASCII characters in
+#'   the loaded forms and the equipment inventory (headers and values).
+#' @param template (optional, default = \code{NULL}) Character, default \code{NULL} (= \code{"terrestrial"}).
+#'   The name of a built-in template (\code{"terrestrial"} =
+#'   \code{inst/templates/batz.aru.appendix.terrestrial.template.docx}) or
+#'   the path to a \code{.docx} with \code{\{\{placeholder\}\}} fields (see
+#'   Details).
+#' @param time.zone (optional, default = \code{"America/New_York"}) Character, default \code{"America/New_York"}. Survey123
+#'   date-times (stored in UTC) are shown in this time zone; also used for
+#'   the dawn/dusk times of the SM4 heatmap. \code{"UTC"} shows them as
+#'   stored.
+#' @param word (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write Word (\code{.docx}) files.
+#' @param ... (optional) Not used. The old argument \code{pltop} is read as
 #'   \code{aes.plotopts} (WARNING). The old arguments \code{service.events},
 #'   \code{sm4.data} and \code{text.*} stop the function with the
 #'   \code{pltop.generate_aru.appendix} parameter to set instead;
 #'   \code{plotopts.bullseye} and \code{plotopts.sm4heatmap} stop (their
 #'   tables go in \code{aes.plotopts}); any other name stops as unknown.
-#' @param beep.finished Logical, default \code{FALSE}. If \code{TRUE}, a sound
+#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
 #'   is played when the function finishes: \code{beep.success},
 #'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success Sound played when everything was loaded / merged /
+#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
 #'   processed with no problems. beepr sound number (1-11) or name, or the
 #'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure Sound played when the function stops with an error
+#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
 #'   (for the plot functions, also when no plot is made). Default \code{9}
 #'   ("wilhelm").
-#' @param beep.mixed Sound played when the function finishes but some files,
+#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
 #'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
 #'   not made or missing. Default \code{6} ("ready").
@@ -493,34 +494,39 @@
 #'
 #' @export
 batz.generate_aru.appendix <- function(data,
+                                       aes.plotopts = util_session.default("pltop.pooled", NULL),
+                                       equipment.inventory = NULL,
+                                       project.name = util_session.default("project.name", ""),
+                                       save.auto = TRUE,
+                                       dir.save = getwd(),
+                                       aes.style = "override.value",
                                        client = "",
                                        client.contact = "",
-                                       project.name = "",
-                                       project.label = "",
-                                       project.code = "",
-                                       project.manager = "",
-                                       layout = NULL,
-                                       aes.plotopts = NULL,
-                                       aes.style = "override.value",
-                                       word = TRUE,
-                                       pdf = FALSE,
                                        collate = TRUE,
-                                       separate = TRUE,
-                                       dir.save = getwd(), save.auto = TRUE,
-                                       time.zone = "America/New_York",
                                        continue.missing = NULL,
-                                       template = NULL,
-                                       strip.special = TRUE,
-                                       show.time = FALSE,
-                                       equipment.inventory = NULL,
+                                       layout = NULL,
+                                       pdf = FALSE,
                                        photo.dir = NULL,
-                                       photo.width = 3.1, photo.height = 4, photo.labels = TRUE,
+                                       photo.height = 4,
+                                       photo.labels = TRUE,
+                                       photo.width = 3.1,
+                                       project.code = "",
+                                       project.label = "",
+                                       project.manager = "",
+                                       separate = TRUE,
+                                       show.time = FALSE,
+                                       strip.special = TRUE,
+                                       template = NULL,
+                                       time.zone = "America/New_York",
+                                       word = TRUE,
                                        ...,
                                        beep.finished = FALSE,
                                        beep.success = 4,
                                        beep.failure = 9,
                                        beep.mixed = 6) {
   util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+  ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
+  if (util_is.layered(equipment.inventory)) equipment.inventory <- util_df.layer(equipment.inventory, "equipment.inventory", "batz.generate_aru.appendix")
   FN <- "batz.generate_aru.appendix"
   ## old arguments: pltop (renamed aes.plotopts) is still read (WARNING); the
   ## settings that moved to the pltop.generate_aru.appendix table, and the two
@@ -1653,7 +1659,7 @@ batz.generate_aru.appendix <- function(data,
                        date.start = nts[1], date.end = nts[length(nts)], xaxe.interval = "6",
                        xaxe.title = "Monitoring Night", yaxe.title = "Time", stringsAsFactors = FALSE)
       d.out <- file.path(img.dir, paste0("sm4.", key(s))); dir.create(d.out, showWarnings = FALSE)
-      res <- run.quiet(batz.plot.heatmap_aru.time(sm4.sum, fl, st, aes.sm4, project.name = "fig.sm4", dir.save = d.out))
+      res <- run.quiet(batz.plot.heatmap_aru.time(data = sm4.sum, fig.list = fl, suntimes = st, aes.plotopts = aes.sm4, project.name = "fig.sm4", dir.save = d.out))
       png.f <- list.files(d.out, pattern = "\\.png$", full.names = TRUE)
       ## the y axis runs from the even hour at or before (dusk - 30 min) to
       ## the even hour at or after (dawn + 30 min) - the survey schedule -

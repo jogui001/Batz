@@ -207,7 +207,7 @@ data.before <- data
 
 cat("\n=== real data, aru.combos.csv as supplied ===\n")
 w <- character(0)
-r <- withCallingHandlers(batz.summarize_aruloc.coordinates(data, aru.combo),
+r <- withCallingHandlers(batz.summarize_aruloc.coordinates(data = data, aru.combo = aru.combo),
                          warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
 print(head(coordinate.summary, 8)); print(coordinate.average)
 ok(identical(names(coordinate.summary), c("aru.name","datetime.start","datetime.end","longitude","latitude","records")), "coordinate.summary columns")
@@ -221,7 +221,7 @@ ok(table(coordinate.summary$aru.name)[["NWS01"]] == 2 && table(coordinate.summar
 
 cat("\n=== real data, names corrected to NWS01/NWS02/NWS03 ===\n")
 aru.combo2 <- data.frame(Sets = gsub("NWSO", "NWS0", aru.combo$Sets))
-batz.summarize_aruloc.coordinates(data, aru.combo2)
+batz.summarize_aruloc.coordinates(data = data, aru.combo = aru.combo2)
 print(coordinate.average, digits = 8)
 u <- unique(data[!(data$longitude == 0 & data$latitude == 0), c("aru.name","longitude","latitude")])
 ok(isTRUE(all.equal(coordinate.average$longitude[3], median(u$longitude[u$aru.name == "NWS03"]))) &&
@@ -239,7 +239,7 @@ syn <- rbind(
   mk("C", "2026-06-01 20:00:00", 0, 0),                               # no GPS fix
   mk("C", "2026-06-01 21:00:00", -73, 42))
 syn <- syn[sample(nrow(syn)), ]                                       # input order must not matter
-batz.summarize_aruloc.coordinates(syn, data.frame(Sets = c("A; B", "a", "C", "Z")))
+batz.summarize_aruloc.coordinates(data = syn, aru.combo = data.frame(Sets = c("A; B", "a", "C", "Z")))
 print(coordinate.summary); print(coordinate.average)
 cs <- coordinate.summary
 ok(sum(cs$aru.name == "A") == 3, "A -> B -> A gives 3 location records")
@@ -249,16 +249,16 @@ ok(sum(cs$aru.name == "C") == 1 && cs$longitude[cs$aru.name == "C"] == -73, "0,0
 ok(coordinate.average$longitude[1] == median(c(-70, -71, -72)), "set median uses unique locations (A's return to -70 counted once)")
 ok(coordinate.average$longitude[2] == -70.5, "names matched ignoring case ('a' -> A)")
 ok(is.na(coordinate.average$longitude[4]), "unknown name Z -> NA")
-batz.summarize_aruloc.coordinates(syn, data.frame(Sets = "C"), zero.remove = FALSE)
+batz.summarize_aruloc.coordinates(data = syn, aru.combo = data.frame(Sets = "C"), zero.remove = FALSE)
 ok(sum(coordinate.summary$aru.name == "C") == 2, "zero.remove = FALSE keeps the 0,0 record")
-batz.summarize_aruloc.coordinates(syn, data.frame(Sets = "B"), gap.days = 5)
+batz.summarize_aruloc.coordinates(data = syn, aru.combo = data.frame(Sets = "B"), gap.days = 5)
 ok(sum(coordinate.summary$aru.name == "B") == 1, "gap.days = 5 keeps B as one record")
 
 cat("\n=== synthetic: headers ===\n")
 syn2 <- syn; names(syn2) <- c("ARU_Name", "Date", "Time", "Longitude", "Latitude")
-batz.summarize_aruloc.coordinates(syn2, data.frame(Sets = "A"))
+batz.summarize_aruloc.coordinates(data = syn2, aru.combo = data.frame(Sets = "A"))
 ok(nrow(coordinate.summary) == 6, "snake_case / capitalised headers accepted")
-e <- tryCatch(batz.summarize_aruloc.coordinates(syn[c("aru.name","date","longitude")], data.frame(Sets = "A")), error = function(x) conditionMessage(x))
+e <- tryCatch(batz.summarize_aruloc.coordinates(data = syn[c("aru.name","date","longitude")], aru.combo = data.frame(Sets = "A")), error = function(x) conditionMessage(x))
 ok(e == "data is missing these headers: time, latitude", "missing headers named in the error")
 
 cat("\n=== date/time layouts (follow-up 2026-09-30) ===\n")
@@ -266,7 +266,7 @@ base <- data.frame(aru.name = c("A","A","B"), longitude = c(-70,-70,-71), latitu
 want <- c("2026-05-28 19:45:00", "2026-05-28 19:46:00", "2026-06-02 05:30:00")
 check <- function(dates, times, label) {
   x <- base; x$date <- dates; x$time <- times
-  batz.summarize_aruloc.coordinates(x, data.frame(Sets = "A; B"))
+  batz.summarize_aruloc.coordinates(data = x, aru.combo = data.frame(Sets = "A; B"))
   got <- c(coordinate.summary$datetime.start[1], coordinate.summary$datetime.end[1], coordinate.summary$datetime.start[2])
   ok(identical(got, want), label)
 }
@@ -281,7 +281,7 @@ check(as.Date(c("2026-05-28","2026-05-28","2026-06-02")),
       as.difftime(c(71100, 71160, 19800), units = "secs"), "hms/difftime time")
 check(c("2026-05-28","2026-05-28","2026-06-02"), c(71100, 71160, 19800) / 86400, "Excel fraction-of-day time")
 x <- base; x$date <- c("2026-05-28","garbage","2026-06-02"); x$time <- c("19:45:00","19:46:00","05:30:00")
-out <- capture.output(batz.summarize_aruloc.coordinates(x, data.frame(Sets = "A")))
+out <- capture.output(batz.summarize_aruloc.coordinates(data = x, aru.combo = data.frame(Sets = "A")))
 ok(any(grepl("1 record\\(s\\) with an unreadable date/time dropped \\(e.g. date = 'garbage'", out)), "unreadable value shown in NOTE, only that row dropped")
 
 cat("\nALL TESTS PASSED\n")
