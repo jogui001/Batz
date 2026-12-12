@@ -33,10 +33,17 @@ fake <- do.call(rbind, c(
 r <- batz.generate_aru.mean(fake, project.name = "test", set.name = "All", dir.save = out.dir)
 m <- r$aru.means
 ok(identical(names(m), c("project.name", "set.name", "date.monitoringnight", "spp.id", "species.count", "aru.set",
-                         "aru.deployed", "aru.active", "aru.detected", "date.time_min", "date.time_max", "species.mean")),
-   "columns in the order asked for (+ species.mean)")
-ok(nrow(m) == 5 * 2, "one row per night and species (5 nights x 2 species)")
+                         "aru.deployed", "aru.active", "aru.detected", "date.time_min", "date.time_max", "species.mean",
+                         "aru.name", "date", "observations.count", "detectors")),
+   "columns in the order asked for (+ species.mean), then the plot headers aru.name, date, observations.count, detectors")
+ok(nrow(m) == 5 * 3, "one row per night and species (5 nights x (All Detections + 2 species))")
+ad <- m[m$spp.id == "All Detections", ]; sp <- m[m$spp.id != "All Detections", ]
+ok(all(ad$species.count == tapply(sp$species.count, sp$date.monitoringnight, sum)[format(ad$date.monitoringnight)]),
+   "All Detections = all species that night")
+ok(identical(m$aru.name, m$set.name) && identical(m$observations.count, m$species.mean) && identical(m$date, m$date.monitoringnight) &&
+   all(m$detectors == lengths(strsplit(m$aru.active, "; ", fixed = TRUE))), "plot headers copy set.name / date / species.mean; detectors = active ARUs")
 ok(grepl("^vet.type: \\$manid.kp used \\(\\$manid.sb blank on every row\\)", r$log$message[2]), "vet.type: all-blank $manid.sb skipped, $manid.kp used")
+m <- m[m$spp.id != "All Detections", ]
 x <- m[m$date.monitoringnight == as.Date("2026-06-03") & m$spp.id == "epfu", ]
 ok(x$aru.deployed == "A; B" && x$aru.active == "A" && x$species.count == 2 && x$species.mean == 2,
    "6/3: B deployed but failed - not active, mean over A only (2)")

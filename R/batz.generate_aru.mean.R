@@ -82,7 +82,10 @@
 #' deployed; nights when none was deployed are left out. The species of a
 #' set are all \code{vet.type} values recorded by its ARUs (blank values are
 #' not a species, but those records still show the ARU was active). Every
-#' species has a row on every night, with \code{0} when no ARU detected it.
+#' species has a row on every night, with \code{0} when no ARU detected it,
+#' and each night also has an \code{"All Detections"} row (every record
+#' with a species, except \code{NoID} and \code{noise}, as in
+#' \code{\link{batz.generate_plotframe.bat}}).
 #'
 #' \strong{Columns} (in this order): \code{$project.name},
 #' \code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
@@ -97,8 +100,13 @@
 #' HH:MM:SS}, taken from the date and time in \code{$filename}, else
 #' \code{$call.datetime}), and \code{$species.mean}
 #' (\code{$species.count / length(unique($aru.active))}: passes per active
-#' ARU). ARU lists are separated by
-#' \code{"; "}.
+#' ARU), then the headers the plot functions read (as in
+#' \code{\link{batz.generate_plotframe.bat}}): \code{$aru.name} (=
+#' \code{$set.name}), \code{$date} (= \code{$date.monitoringnight}),
+#' \code{$observations.count} (= \code{$species.mean}) and
+#' \code{$detectors} (the number of active ARUs). The table can be given
+#' straight to \code{\link{batz.plot.barline_meancalls.weather}} as
+#' \code{data}. ARU lists are separated by \code{"; "}.
 #'
 #' \strong{Deployed.} With \code{aru.list}, an ARU listed there is deployed
 #' between its \code{$date.start} and \code{$date.end}; records outside those
@@ -351,8 +359,9 @@ batz.generate_aru.mean <- function(data,
       dk <- sk[vapply(sk, function(k) d %in% dep[[k]], logical(1))]
       rn <- r[r$night == d, , drop = FALSE]
       ak <- dk[dk %in% rn$key]
-      sp.rows <- lapply(spp.set, function(s) {
-        x <- rn[rn$species == s, , drop = FALSE]
+      sp.rows <- lapply(c("All Detections", spp.set), function(s) {
+        x <- if (s == "All Detections") rn[nzchar(rn$species) & !tolower(rn$species) %in% c("noid", "noise"), , drop = FALSE]
+             else rn[rn$species == s, , drop = FALSE]
         cnt <- if (length(ak)) nrow(x) else NA_integer_
         data.frame(project.name = one(project.name), set.name = s.nm, date.monitoringnight = d, spp.id = s,
                    species.count = cnt, aru.set = join(st$arus), aru.deployed = join(nm.of(dk)), aru.active = join(nm.of(ak)),
@@ -376,6 +385,12 @@ batz.generate_aru.mean <- function(data,
                species.count = integer(0), aru.set = character(0), aru.deployed = character(0), aru.active = character(0),
                aru.detected = character(0), date.time_min = character(0), date.time_max = character(0), species.mean = numeric(0))
   rownames(aru.means) <- NULL
+  ## the headers the plot functions read (as batz.generate_plotframe.bat): $aru.name (the set), $date,
+  ## $observations.count (the mean per active ARU) and $detectors (the active ARUs)
+  aru.means$aru.name <- aru.means$set.name
+  aru.means$date <- aru.means$date.monitoringnight
+  aru.means$observations.count <- aru.means$species.mean
+  aru.means$detectors <- vapply(strsplit(as.character(aru.means$aru.active), ";", fixed = TRUE), function(v) sum(nzchar(trimws(v))), numeric(1))
 
   ## ---- function.setting -----------------------------------------------------
   setting <- sv$setting(data.frame(setting = sprintf("aru.set: %s", vapply(sets, `[[`, "", "name")),

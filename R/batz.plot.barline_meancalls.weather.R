@@ -19,6 +19,13 @@
 #'   \code{$spp.id}, \code{$date} (the monitoring night; m/d/Y, Y-m-d or
 #'   m/d/y), \code{$observations.count} and \code{$aru.name} (or
 #'   \code{$group}). Headers are matched ignoring case and "." / "_" / spaces.
+#'   Or the output of \code{\link{batz.generate_aru.mean}} (it has
+#'   \code{$species.mean} and \code{$aru.set}): each night's bar is its
+#'   mean per active ARU as it is (no \code{n.detectors}, break or mobile
+#'   bars); the fig.list \code{$plot.set} picks the \code{$set.name} (the
+#'   data's only set when none matches), and when \code{$plot.set} is not a
+#'   sun region of \code{arulist}, its only sun region gives the dates and
+#'   weather (NOTE).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param weather (required) Data frame of weather records, normally
 #'   \code{$weatherstation.data} from
@@ -150,8 +157,9 @@
 #'     legend, plot size and save settings), so the plot has the same
 #'     size, panel order and look. Only \code{yaxe.title} has its own
 #'     default: "Mean number of observations per ARU". The bar colours
-#'     are \code{legend.groupval.colors}: the first for the mean bars, the
-#'     second for the mobile detector's bars (old \code{bar.mean.fill} /
+#'     are \code{legend.groupval.colors} (default \code{"grey"}): the first for the
+#'     mean bars, with or without mobile bars, the second for the mobile
+#'     detector's bars (blank: \code{"#1f78b4"}) (old \code{bar.mean.fill} /
 #'     \code{bar.mobile.fill} rows are read as \code{legend.groupval.colors} when
 #'     that row is blank or missing, WARNING). The PNG is saved at
 #'     \code{$plot.dimensions} (fig.list) when given, else
@@ -322,7 +330,7 @@ batz.plot.barline_meancalls.weather <- function(arulist,
   if (!is.data.frame(weather) || !nrow(weather)) stop(FN, ": weather must be a data frame with rows.", call. = FALSE)
   if (!is.data.frame(arulist) || !nrow(arulist)) stop(FN, ": arulist must be a data frame with rows.", call. = FALSE)
   cd <- list(spp = pick(data, c("spp.id", "sppid")), date = pick(data, c("date", "date.monitoringnight")),
-             obs = pick(data, c("observations.count", "obs")), aru = pick(data, c("aru.name", "aru", "group")))
+             obs = pick(data, c("observations.count", "obs", "species.mean")), aru = pick(data, c("aru.name", "aru", "group", "set.name")))
   cw <- list(site = pick(weather, c("aru.name", "site")), st = pick(weather, "station.code"), dt = pick(weather, "date.time"), tc = pick(weather, "temperature.c"),
              tf = pick(weather, "temperature.f"), pmi = pick(weather, "precipitation.mm_interval"),
              pii = pick(weather, "precipitation.in_interval"), pm = pick(weather, "precipitation.mm"), pin = pick(weather, "precipitation.in"))
@@ -339,6 +347,15 @@ batz.plot.barline_meancalls.weather <- function(arulist,
                   aru = trimws(as.character(data[[cd$aru]])), stringsAsFactors = FALSE)
   if (any(is.na(b$date))) { cat(sprintf("NOTE: %s - %d data row(s) with an unreadable $date dropped.\n", FN, sum(is.na(b$date)))); b <- b[!is.na(b$date), ] }
   b$obs[is.na(b$obs)] <- 0
+  ## batz.generate_aru.mean output: already the mean per active ARU, one set per $set.name
+  mean.in <- !is.na(pick(data, "species.mean")) && !is.na(pick(data, "aru.set"))
+  if (mean.in) {
+    dc <- pick(data, "detectors")
+    b$det <- if (!is.na(dc)) num(data[[dc]]) else vapply(strsplit(as.character(data[[pick(data, "aru.active")]]), ";", fixed = TRUE),
+                                                           function(v) sum(nzchar(trimws(v))), numeric(1))
+    b <- b[!is.na(b$date), , drop = FALSE]
+    cat(sprintf("NOTE: %s - data is batz.generate_aru.mean output: each night's bar is its mean per active ARU ($observations.count = $species.mean); n.detectors, $break.start / $break.end and mobile detectors are not used.\n", FN))
+  }
   al <- data.frame(aru = trimws(as.character(arulist[[ca$aru]])), lab = as.character(arulist[[ca$lab]]),
                    sr = trimws(as.character(arulist[[ca$sr]])), d0 = rdate(arulist[[ca$d0]]), d1 = rdate(arulist[[ca$d1]]) - 1,
                    stringsAsFactors = FALSE)
@@ -358,8 +375,8 @@ batz.plot.barline_meancalls.weather <- function(arulist,
   wd <- wd[!is.na(wd$date), , drop = FALSE]
 
   ## ---- mobile detectors -------------------------------------------------------------
-  b$mob <- grepl("mob", b$aru, ignore.case = TRUE)
-  b$region <- al$sr[match(b$aru, al$aru)]
+  b$mob <- !mean.in & grepl("mob", b$aru, ignore.case = TRUE)
+  b$region <- if (mean.in) b$aru else al$sr[match(b$aru, al$aru)]
   b$region[b$mob] <- ifelse(grepl("[0-9]", b$aru[b$mob]), gsub("[^0-9]", "", b$aru[b$mob]), NA)
   mn <- list()
   if (is.data.frame(mobile.nights) && nrow(mobile.nights)) {
@@ -375,12 +392,12 @@ batz.plot.barline_meancalls.weather <- function(arulist,
   lost <- unique(b$aru[b$mob & is.na(b$region) & b$obs > 0])
   if (length(lost)) cat(sprintf("NOTE: %s - mobile detector(s) with no sun region (no number in the name and no matching mobile.nights): %s - left out.\n",
                                 FN, paste(lost, collapse = ", ")))
-  unk <- unique(b$aru[!b$mob & is.na(b$region)])
+  unk <- if (mean.in) character(0) else unique(b$aru[!b$mob & is.na(b$region)])
   if (length(unk)) cat(sprintf("NOTE: %s - ARU(s) in data but not in arulist - left out: %s\n", FN, paste(unk, collapse = ", ")))
 
   ## ---- fig.list rows ----------------------------------------------------------------
   if (is.null(fig.list)) {
-    regs <- unique(al$sr[al$sr %in% b$region[!b$mob]])
+    regs <- if (mean.in) unique(b$aru) else unique(al$sr[al$sr %in% b$region[!b$mob]])
     jobs <- lapply(regs, function(r) list(plot.set = r))
     cat(sprintf("NOTE: %s - no fig.list: one plot per sun region with data (%s).\n", FN, paste(regs, collapse = ", ")))
   } else {
@@ -395,6 +412,20 @@ batz.plot.barline_meancalls.weather <- function(arulist,
   out <- list(); nights.all <- list(); data.all <- list()
   for (job in jobs) {
     r <- trimws(as.character(job$plot.set)[1])
+    if (mean.in) {                                                # the set: $set.name = plot.set, else the data's only set
+      sets <- unique(b$aru)
+      set.r <- sets[key(sets) == key(r)]
+      if (!length(set.r) && length(sets) == 1) {
+        set.r <- sets
+        cat(sprintf("NOTE: %s - plot.set '%s': data has one set ('%s') - used.\n", FN, r, sets))
+      }
+      if (!length(set.r)) { cat(sprintf("NOTE: %s - plot.set '%s' is not a $set.name of data (%s) - skipped.\n", FN, r, paste(sets, collapse = ", "))); next }
+      set.r <- set.r[1]
+      if (!r %in% al$sr) {                                        # sun region for the window and weather
+        srs <- unique(al$sr[!is.na(al$sr) & nzchar(al$sr)])
+        if (length(srs) == 1) { cat(sprintf("NOTE: %s - plot.set '%s' is not a $sunregion of arulist - its only sun region '%s' is used for the dates and weather.\n", FN, r, srs)); r <- srs }
+      }
+    }
     ar <- al[al$sr == r, , drop = FALSE]
     if (!nrow(ar)) { cat(sprintf("NOTE: %s - sun region '%s' is not in arulist - skipped.\n", FN, r)); next }
     ds <- if (!blank(job$date.start)) rdate(job$date.start) else min(ar$d0, na.rm = TRUE)
@@ -407,12 +438,17 @@ batz.plot.barline_meancalls.weather <- function(arulist,
     bs <- if (!blank(job$break.start)) rdate(splt(job$break.start)) else as.Date(character(0))
     be <- if (!blank(job$break.end)) rdate(splt(job$break.end)) else as.Date(character(0))
     if (length(bs) && length(bs) == length(be)) for (k in seq_along(bs)) den[nights >= bs[k] & nights <= be[k]] <- n.det - 1
-    sta <- b[!b$mob & b$aru %in% ar$aru & b$date %in% nights, , drop = FALSE]
+    sta <- if (mean.in) b[b$aru == set.r & b$date %in% nights, , drop = FALSE] else b[!b$mob & b$aru %in% ar$aru & b$date %in% nights, , drop = FALSE]
     if (!nrow(sta)) { cat(sprintf("NOTE: %s - sun region %s: no data in the window - skipped.\n", FN, r)); next }
     tot <- stats::aggregate(obs ~ date + spp, sta, sum)
     grid <- expand.grid(date = nights, spp = unique(sta$spp), stringsAsFactors = FALSE)
     grid$obs <- tot$obs[match(paste(grid$date, grid$spp), paste(tot$date, tot$spp))]; grid$obs[is.na(grid$obs)] <- 0
     grid$det <- den[match(grid$date, nights)]
+    if (mean.in) {                                                # already a mean: divided by 1, detectors = active ARUs
+      grid$det <- sta$det[match(grid$date, sta$date)]; grid$det[is.na(grid$det)] <- 0
+      grid$obs <- grid$obs * grid$det; grid$obs[grid$det == 0] <- 0
+      grid$det[grid$det == 0] <- 1
+    }
     mob <- b[b$mob & b$region %in% r & b$date %in% nights & b$obs > 0, , drop = FALSE]
     if (nrow(mob)) mob <- stats::aggregate(obs ~ date + spp, mob, sum)
     d2 <- rbind(data.frame(spp.id = grid$spp, date = format(grid$date), observations.count = grid$obs / grid$det, group = r,
@@ -488,8 +524,15 @@ batz.plot.barline_meancalls.weather <- function(arulist,
       v <- if (h %in% PO.LAYOUT && is.data.frame(aes.plotopts)) plotutil_po_value(po, aes.style, h) else NULL
       fl1[[h]] <- if (!is.null(v) && !blank(v)) v else lay[[h]]
     }
+    ## bar colours: legend.groupval.colors, the first for the mean bars (with or without mobile bars),
+    ## the second for the mobile bars (blank: #1f78b4)
+    gvc <- splt(g1("legend.groupval.colors")); if (!length(gvc)) gvc <- "grey"
+    if (length(gvc) < 2) gvc <- c(gvc, "#1f78b4")
+    bar.cols <- list(legend.groupval.colors = paste(gvc[1:2], collapse = ";"))
+    if (!o$mob && is.null(dots$bar.alldetections.fill)) bar.cols$bar.alldetections.fill <- gvc[1]
+    pass.b <- setdiff(pass, names(bar.cols))
     args <- c(list(data = o$d2, fig.list = fl1, aes.plotopts = po.bar, aes.style = aes.style,
-                   project.name = "", dir.save = NULL, save.auto = TRUE), dots[pass])
+                   project.name = "", dir.save = NULL, save.auto = TRUE), dots[pass.b], bar.cols)
     res <- utils::capture.output(rb <- do.call(batz.plot.bar_activity.site, args))
     if (!length(rb$ggplots)) { cat(sprintf("NOTE: %s - sun region %s: no bar plot made.\n", FN, r)); next }
     p <- rb$plots[[1]]; g <- rb$ggplots[[1]]

@@ -34,7 +34,14 @@ window (first \code{$date.start} to the night before the last
 of \code{\link{batz.generate_plotframe.bat}} (one ARU per group):
 \code{$spp.id}, \code{$date} (the monitoring night; m/d/Y, Y-m-d or
 m/d/y), \code{$observations.count} and \code{$aru.name} (or
-\code{$group}). Headers are matched ignoring case and "." / "_" / spaces. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+\code{$group}). Headers are matched ignoring case and "." / "_" / spaces.
+Or the output of \code{\link{batz.generate_aru.mean}} (it has
+\code{$species.mean} and \code{$aru.set}): each night's bar is its
+mean per active ARU as it is (no \code{n.detectors}, break or mobile
+bars); the fig.list \code{$plot.set} picks the \code{$set.name} (the
+data's only set when none matches), and when \code{$plot.set} is not a
+sun region of \code{arulist}, its only sun region gives the dates and
+weather (NOTE). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{weather}{(required) Data frame of weather records, normally
 \code{$weatherstation.data} from
@@ -195,8 +202,9 @@ defaults (panel layout, text sizes, X and Y axes, bar colours,
 legend, plot size and save settings), so the plot has the same
 size, panel order and look. Only \code{yaxe.title} has its own
 default: "Mean number of observations per ARU". The bar colours
-are \code{legend.groupval.colors}: the first for the mean bars, the
-second for the mobile detector's bars (old \code{bar.mean.fill} /
+are \code{legend.groupval.colors} (default \code{"grey"}): the first for the
+mean bars, with or without mobile bars, the second for the mobile
+detector's bars (blank: \code{"#1f78b4"}) (old \code{bar.mean.fill} /
 \code{bar.mobile.fill} rows are read as \code{legend.groupval.colors} when
 that row is blank or missing, WARNING). The PNG is saved at
 \code{$plot.dimensions} (fig.list) when given, else

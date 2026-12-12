@@ -122,7 +122,10 @@ set run from its first to its last night on which any of its ARUs was
 deployed; nights when none was deployed are left out. The species of a
 set are all \code{vet.type} values recorded by its ARUs (blank values are
 not a species, but those records still show the ARU was active). Every
-species has a row on every night, with \code{0} when no ARU detected it.
+species has a row on every night, with \code{0} when no ARU detected it,
+and each night also has an \code{"All Detections"} row (every record
+with a species, except \code{NoID} and \code{noise}, as in
+\code{\link{batz.generate_plotframe.bat}}).
 
 \strong{Columns} (in this order): \code{$project.name},
 \code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
@@ -137,8 +140,13 @@ detection of the species in the set that night, \code{YYYY-MM-DD
 HH:MM:SS}, taken from the date and time in \code{$filename}, else
 \code{$call.datetime}), and \code{$species.mean}
 (\code{$species.count / length(unique($aru.active))}: passes per active
-ARU). ARU lists are separated by
-\code{"; "}.
+ARU), then the headers the plot functions read (as in
+\code{\link{batz.generate_plotframe.bat}}): \code{$aru.name} (=
+\code{$set.name}), \code{$date} (= \code{$date.monitoringnight}),
+\code{$observations.count} (= \code{$species.mean}) and
+\code{$detectors} (the number of active ARUs). The table can be given
+straight to \code{\link{batz.plot.barline_meancalls.weather}} as
+\code{data}. ARU lists are separated by \code{"; "}.
 
 \strong{Deployed.} With \code{aru.list}, an ARU listed there is deployed
 between its \code{$date.start} and \code{$date.end}; records outside those

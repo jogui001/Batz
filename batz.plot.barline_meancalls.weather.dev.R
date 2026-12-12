@@ -112,8 +112,9 @@ stopifnot(grepl("weather \\$aru.name \\(or \\$site\\)", e))
 po.b <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
 po.s <- Batz:::batz.db("plotopts.batz.plot.bar_activity.site")
 ok(all(po.s$parameter %in% po.b$parameter), "pltop.barline_meancalls.weather has every bar_activity.site setting")
-sh <- intersect(po.s$parameter, po.b$parameter); sh <- setdiff(sh, "yaxe.title")
-ok(identical(po.s$default.value[match(sh, po.s$parameter)], po.b$default.value[match(sh, po.b$parameter)]), "... with the same defaults (yaxe.title its own)")
+sh <- intersect(po.s$parameter, po.b$parameter); sh <- setdiff(sh, c("yaxe.title", "legend.groupval.colors"))
+ok(identical(po.s$default.value[match(sh, po.s$parameter)], po.b$default.value[match(sh, po.b$parameter)]), "... with the same defaults (yaxe.title and legend.groupval.colors its own)")
+ok(po.b$default.value[po.b$parameter == "legend.groupval.colors"] == "grey", "legend.groupval.colors default: grey")
 if (requireNamespace("png", quietly = TRUE)) {
   d <- dim(png::readPNG(r$files[1]))
   w <- (as.numeric(po.s$default.value[po.s$parameter == "plot.width"]) + as.numeric(po.s$default.value[po.s$parameter == "ggsave.width.pad"])) * 300
@@ -150,5 +151,26 @@ lv <- levels(factor(ggplot2::ggplot_build(r10$plots[["R1"]])$layout$layout$facet
 ok(length(lv) == 2 && any(grepl("All detections", lv)), "aes.plotopts facet.set / facet.label used when the fig.list row is blank")
 ok(any(grepl("bar.mean.fill / bar.mobile.fill replaced by legend.groupval.colors", out.fs)) &&
    any(grepl('legend.groupval.colors = "red;#1f78b4"', out.fs)), "aes.plotopts bar.mean.fill row read as legend.groupval.colors (WARNING)")
+
+## data = batz.generate_aru.mean output: the means used as they are, plot.set picks the set
+am <- data.frame(project.name = "acme", set.name = "All ARUs", date.monitoringnight = rep(nights, each = 2),
+                 spp.id = c("All Detections", "epfu"), species.count = c(60, 12), aru.set = "R1-A; R1-B; R1-C",
+                 aru.deployed = "R1-A; R1-B", aru.active = "R1-A; R1-B", aru.detected = "R1-A; R1-B",
+                 date.time_min = NA, date.time_max = NA, species.mean = c(30, 6))
+out.am <- capture.output(r11 <- batz.plot.barline_meancalls.weather(data = list(aru.means = am, log = data.frame(x = 1)), weather = weather,
+                                                                     arulist = arulist, fig.list = fl, dir.save = NULL))
+d11 <- r11$data[r11$data$spp.id == "All Detections", ]
+ok(length(r11$plots) == 1 && all(d11$observations.count == 30) && all(d11$detectors == 2),
+   "aru.mean output (an older one, without the plot headers, given as its workbook list): means used as they are, detectors = active ARUs")
+ok(any(grepl("data has one set \\('All ARUs'\\) - used", out.am)), "plot.set R1 not a set name: the data's only set used (NOTE)")
+
+## mean bars: the first legend.groupval.colors colour (built-in "grey"), with or without mobile bars
+gb <- ggplot2::ggplot_build(r11$plots[[1]])
+fills <- unique(unlist(lapply(gb$data, function(d) if ("fill" %in% names(d)) d$fill)))
+ok(any(fills %in% c("grey", "#BEBEBE")), "no mobile bars: mean bars take legend.groupval.colors' first colour (grey)")
+r12 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, arulist = arulist, fig.list = fl, mobile.nights = mn,
+                                           dir.save = NULL, legend.groupval.colors = "red")
+f12 <- unique(unlist(lapply(ggplot2::ggplot_build(r12$plots[[1]])$data, function(d) if ("fill" %in% names(d)) d$fill)))
+ok(all(c("red", "#1f78b4") %in% f12), "with mobile bars: mean bars the first colour (red), mobile the default second (#1f78b4)")
 
 cat("\nALL TESTS PASSED\n")
