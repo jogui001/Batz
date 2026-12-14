@@ -24,23 +24,23 @@ batz.datawrangler_format.vetted(
   snake_case = FALSE,
   strip.special = TRUE,
   write.output = TRUE,
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
-\item{data}{(required) Data frame of vetted detections, one row per recording. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+\item{data}{(required) Data frame of vetted detections, one row per recording.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{aru.recode}{(optional, default = \code{NULL}) Data frame, default \code{NULL} (no recoding). Recodes
 ARU names: column 1 = name in the file, column 2 = new name (read by
 position, like \code{\link{batz.datawrangler_rename}}). Matching ignores
-case and outer spaces. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+case and outer spaces.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{community.recode}{(optional, default = \code{NULL}) Data frame, default \code{NULL}. Column 1 =
 community code as derived, column 2 = community to use (by position,
-case ignored). Applied after \code{community.suffix.drop}. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+case ignored). Applied after \code{community.suffix.drop}.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}: start of the file
 name. \code{""} uses \code{project} if given, otherwise \code{"vetted"}.}
@@ -79,7 +79,7 @@ ARUs join their community (\code{"KABC_06"} gives \code{"KABC"}, then
 
 \item{duplicates.remove}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE}
 drops exact duplicate rows (reported). Off by default so the tidied
-file keeps every record; \code{\link{batz.generate_plotframe.bat.group}}
+file keeps every record; \code{\link{batz.generate.pltfr_bat.group}}
 and \code{\link{batz.plot.heatmap_activity.site}} remove duplicates
 themselves.}
 
@@ -121,25 +121,26 @@ letters and removes other non-ASCII characters (headers and values).}
 \code{$date.monitoringnight}, read as \code{m/d/Y}, \code{Y-m-d},
 \code{m/d/y} or \code{Y/m/d}; \code{nodata} when there is no such
 column or the dates can't be read; timestamp = \code{YYYYMMDDHHMMSS}).
-The workbook has the tabs \code{vetted.format} (the data), a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}) and
-\code{log} (the format log). The saved name is printed.}
+The workbook has the tabs \code{data} (the formatted data), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows) (the format log rows). The saved name is printed.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 The tidied data frame. Columns are those of \code{data}, renamed

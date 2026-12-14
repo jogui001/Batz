@@ -28,7 +28,7 @@ raw <- data.frame(SITE = sample(c("OLMN3", "OLMN7", "KA01", "Basecamp KA 6"), n,
                   LATITUDE = 2.5, YEAR = 2025, check.names = FALSE)
 v <- batz.datawrangler_format.vetted(raw, aru.recode = data.frame(o = "Basecamp KA 6", n = "KABC_06"),
                                      project = "South", latitude.sign = "south", write.output = FALSE)
-pf <- batz.generate_plotframe.bat.group(v, groupby.date = "date-12", write.output = FALSE)
+pf <- batz.generate.pltfr_bat.group(v, groupby.date = "date-12", write.output = FALSE)
 fl <- rd("fig.list_bar.bat.group.csv"); fl$plot.set <- "South"
 po <- opts("batz.plot.bar_activity.community")
 fl$legend.position <- "top"                                                   # fig.list sets it
@@ -50,7 +50,7 @@ ok(h1$ggplots[[1]]$labels$x == "INPUT X", "heat.site.species: function call befo
 ## ---- batz.plot.bar_activity.site / batz.plot.barfloat_detect.1st.last ------------
 dates <- seq(as.Date("2026-07-01"), as.Date("2026-07-05"), by = "day")
 d <- do.call(rbind, lapply(c("EPFU", "MYLU"), function(s) data.frame(spp.id = s, date = format(dates), group = "A1",
-  observations.count = 3, mins2.noon.min = 500, mins2.noon.max = 900, vetting.type = "bat.detection")))
+  observation.count = 3, mins2.noon.min = 500, mins2.noon.max = 900, vetting.type = "bat.detection")))
 st <- data.frame(aru.name = "A1", date = format(dates), date.monitoringnight = format(dates), sunregion = "x",
   time.zone = "America/New_York", sunregion.type = "fixed.unique", schedule1 = "", schedule2 = "", sunset = "20:20",
   sunset.unix = 0, sunrise = "05:10", sunrise.unix = 0, sunrise.monitoringnight = "05:11", sunrise.monitoringnight.unix = 0)
@@ -67,7 +67,7 @@ ok(th(f1$ggplots[[1]], "legend.position") == "left", "first.last: function call 
 
 ## ---- batz.plot.heatmap_activity.species (fig.list optional) ----------------------------
 hm <- data.frame(date.monitoringnight = rep(format(dates), each = 4), pool.start = rep(c("21:00", "22:00", "01:00", "03:00"), 5),
-                 observations.count = rpois(20, 5), group = "A1", spp.id = "EPFU")
+                 observation.count = rpois(20, 5), group = "A1", spp.id = "EPFU")
 flh <- rd("heat2.figlist.csv")[1, , drop = FALSE]
 flh$plot.set <- "A1"; flh$facet.set <- "EPFU"; flh$date.start <- "2026-07-01"; flh$date.end <- "2026-07-05"
 flh$facet.plot <- FALSE; flh$legend.position <- "left"
@@ -91,8 +91,8 @@ ok(h2$ggplot$theme$plot.title$size == 30, "heatmap: function call before plotopt
 
 ## ---- batz.plot.bullseye_clutter.mic / batz.plot.heatmap_aru.time ---------------------------
 ## same pattern on real data, e.g.:
-# batz.plot.bullseye_clutter.mic(cover, mic, opts("batz.plot.bullseye_clutter.mic"), canopy.title = "Canopy")
-# batz.plot.heatmap_aru.time(sm4, fig.list, suntimes, opts("batz.plot.heatmap_aru.time"), xaxe.title = "Night", legend.position = "top")
+# batz.plot.bullseye_clutter.mic(data = cover, mic = mic, aes.plotopts = opts("batz.plot.bullseye_clutter.mic"), canopy.title = "Canopy")
+# batz.plot.heatmap_aru.time(data = sm4, fig.list = fig.list, suntimes = suntimes, aes.plotopts = opts("batz.plot.heatmap_aru.time"), xaxe.title = "Night", legend.position = "top")
 
 ## ---- no aes.default: the built-in plotopts (Batz_reference_db, pltop.* tabs) are used ------
 ## each call prints "NOTE: <function> - no aes.default given: the built-in settings (...) are used."

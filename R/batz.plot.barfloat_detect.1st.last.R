@@ -9,13 +9,42 @@
 #' \code{"barfloat_detect.1st.last"} (or one per facet when \code{$facet.plot = FALSE}).
 #'
 #' @param data (required) Data frame of per-species, per-night detection windows,
-#'   normally the output of \code{\link{batz.generate_plotframe.bat}}.
+#'   normally the output of \code{\link{batz.generate.pltfr_bat}}.
 #'   Required columns: \code{$spp.id}, \code{$date}, \code{$group},
-#'   \code{$observations.count}, \code{$mins2.noon.min},
+#'   \code{$observation.count}, \code{$mins2.noon.min},
 #'   \code{$mins2.noon.max}, \code{$vetting.type}. \code{$mins2.noon.min}
 #'   and \code{$mins2.noon.max} are minutes from that night's noon to the
-#'   first and last detection. Old header \code{$obs} is still accepted (used
-#'   as \code{$observations.count}, with a WARNING).
+#'   first and last detection. Old headers \code{$observations.count} and \code{$obs} are still accepted (used
+#'   as \code{$observation.count}, with a WARNING).
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param suntimes (required, unless \code{suntimes} is an object in your R session) Data frame of sunrise and sunset times, e.g. the output of
+#'   \code{\link{batz.generate_suntimes.arulist}}. Required columns:
+#'   \code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
+#'   \code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
+#'   \code{$schedule1}, \code{$schedule2}, \code{$sunset},
+#'   \code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
+#'   \code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix}.
+#'   Only \code{$aru.name}, \code{$date}, \code{$sunset} (Dusk) and
+#'   \code{$sunrise.monitoringnight} (Dawn: the sunrise that ends the night
+#'   starting on \code{$date}) are used for drawing.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param fig.list (required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. See "fig.list columns" in
+#'   Details. Column names must be unique. A header that
+#'   \code{read.csv()} turned into \code{X40khzmyo} is read as
+#'   \code{40khzmyo}.
+#'   Cells holding "NA" (a heading not used by this plot type, as in
+#'   \code{\link{batz.generate_figlist}}) or the template's
+#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
+#'   \code{"optional_2026-04-03"}) are treated as blank.
+#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+#'   plotted; rows with \code{FALSE}, any other entry or a blank are
+#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
+#'   row plotted (NOTE).
+#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+#'   (its \code{fig.list} tab), or a list of data frames such as the template
+#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   \code{$fig.list} table). Headers are matched ignoring case and
+#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
 #'   parameter, e.g. \verb{pltop.barfloat_detect.1st.last.csv} from
@@ -48,35 +77,6 @@
 #'   Every setting is read from the function call first, then a fig.list
 #'   column of the same name, then plotopts (\code{aes.style} column, then
 #'   \code{$default.value}).
-#' @param fig.list (required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. See "fig.list columns" in
-#'   Details. Column names must be unique. A header that
-#'   \code{read.csv()} turned into \code{X40khzmyo} is read as
-#'   \code{40khzmyo}.
-#'   Cells holding "NA" (a heading not used by this plot type, as in
-#'   \code{\link{batz.generate_figlist}}) or the template's
-#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
-#'   \code{"optional_2026-04-03"}) are treated as blank.
-#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-#'   plotted; rows with \code{FALSE}, any other entry or a blank are
-#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
-#'   row plotted (NOTE).
-#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-#'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
-#'   \code{$fig.list} table). Headers are matched ignoring case and
-#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
-#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
-#' @param suntimes (required, unless \code{suntimes} is an object in your R session) Data frame of sunrise and sunset times, e.g. the output of
-#'   \code{\link{batz.generate_suntimes.arulist}}. Required columns:
-#'   \code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
-#'   \code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
-#'   \code{$schedule1}, \code{$schedule2}, \code{$sunset},
-#'   \code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
-#'   \code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix}.
-#'   Only \code{$aru.name}, \code{$date}, \code{$sunset} (Dusk) and
-#'   \code{$sunrise.monitoringnight} (Dawn: the sunrise that ends the night
-#'   starting on \code{$date}) are used for drawing.
-#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. Put at the
 #'   start of every saved file name. A blank value leaves it out.
 #' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
@@ -117,19 +117,24 @@
 #'   \code{$default.value}). A setting given here does not need a row in
 #'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
 #'   function does not use.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a list with \code{$plots} and \code{$ggplots}, keyed by
 #'   the row number among the kept \code{fig.list} rows (\code{"1"},
@@ -286,7 +291,7 @@
 #'     expected spelling. Missing headers, missing plotopts rows and
 #'     duplicate column names are collected and reported in one error.
 #'   \item Plot-frame rows from pools shorter than one day are combined to
-#'     one row per species/group/date: \code{$observations.count} summed,
+#'     one row per species/group/date: \code{$observation.count} summed,
 #'     earliest \code{$mins2.noon.min}, latest \code{$mins2.noon.max}
 #'     (NOTE).
 #' }
@@ -355,7 +360,7 @@
 #'     fig.list, plotopts); blank uses $plot.zero.}
 #' }
 #'
-#' @seealso \code{\link{batz.generate_plotframe.bat}},
+#' @seealso \code{\link{batz.generate.pltfr_bat}},
 #'   \code{\link{batz.generate_suntimes.arulist}},
 #'   \code{\link{batz.generate_plotopts}},
 #'   \code{\link{batz.plot.bar_activity.site}}
@@ -380,9 +385,9 @@
 #'
 #' @export
 batz.plot.barfloat_detect.1st.last <- function(data,
-                                               aes.plotopts = util_session.default("pltop.pooled", NULL),
-                                               fig.list = util_session.default("fig.list"),
                                                suntimes = util_session.default("suntimes"),
+                                               fig.list = util_session.default("fig.list"),
+                                               aes.plotopts = util_session.default("pltop.pooled", NULL),
                                                project.name = util_session.default("project.name", "new.project"),
                                                save.auto = TRUE,
                                                dir.save = getwd(),
@@ -390,11 +395,8 @@ batz.plot.barfloat_detect.1st.last <- function(data,
                                                strip.special = TRUE,
                                                strip.special.plotopts = FALSE,
                                                ...,
-                                               beep.finished = FALSE,
-                                               beep.success = 4,
-                                               beep.failure = 9,
-                                               beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                               beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.barfloat_detect.1st.last", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   ## settings typed into the call: used before fig.list and plotopts
@@ -444,7 +446,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   ## loaded headers. See @details "Header standardization" above.
   ##
   ## BUGFIX (2026-09-21, per Josh): "aru.groupby" corrected to "group" -
-  ## batz.generate_plotframe.bat() stopped producing $aru.groupby (renamed
+  ## batz.generate.pltfr_bat() stopped producing $aru.groupby (renamed
   ## to $group) back on 2026-08-28; this constant (and the one place below
   ## that reads pd$aru.groupby) were never updated to match at the time.
   ## See @details, "BUGFIX (2026-09-21...)".
@@ -477,7 +479,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   ## column): FIG.LIST.REQUIRED's "Alldect" entry is now "all.dectections"
   ## (Josh's own spelling, kept exactly as given) - see @details, "Column
   ## identifiers renamed, 2026-09-27...".
-  DATA.REQUIRED <- c("spp.id", "date", "group", "observations.count",
+  DATA.REQUIRED <- c("spp.id", "date", "group", "observation.count",
                            "mins2.noon.min", "mins2.noon.max", "vetting.type")
   SUNTIMES.REQUIRED <- c("aru.name", "date", "date.monitoringnight", "sunregion", "time.zone",
                              "sunregion.type", "schedule1", "schedule2", "sunset",
@@ -546,15 +548,9 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   ## "date_mon"), then every matched column is renamed, in this function's
   ## own local copy only, to the exact spelling this function's code
   ## already expects. See @details "BUGFIX (2026-09-21...)" above.
-  ## $obs -> $observations.count (2026-10-07, per Josh). Old plot frames
-  ## saved before the rename still load: a lone $obs column is renamed to
-  ## $observations.count in this function's own local copy.
-  obs.std <- standardize.headers(names(data))
-  if ("obs" %in% obs.std && !("observations_count" %in% obs.std)) {
-    names(data)[obs.std == "obs"] <- "observations.count"
-    cat("WARNING: `data` has the old header $obs - used as $observations.count. ",
-        "Re-run batz.generate_plotframe.bat() to update the input file.\n", sep = "")
-  }
+  ## old count headers ($obs, $observations.count) -> $observation.count
+  ## (WARNING), in this function's own local copy - util_count.header()
+  data <- util_count.header(data, "batz.plot.barfloat_detect.1st.last")
   ## fig.list format 2026-10-09: old headers ($facet, $Alldect, no
   ## $facet.plot) still accepted - see plotutil_figlist_legacy()
   fig.list <- plotutil_figlist_legacy(fig.list, "batz.plot.barfloat_detect.1st.last")
@@ -615,7 +611,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   fig.list    <- fig.list.canon$df
   aes.plotopts <- aes.plotopts.canon$df
 
-  ## 2026-10-02, per Josh: data from batz.generate_plotframe.bat() with a
+  ## 2026-10-02, per Josh: data from batz.generate.pltfr_bat() with a
   ## pool.interval under one day has several rows per species/group/date -
   ## combined here to one row per date (see plotutil_collapse_pools()).
   data <- plotutil_collapse_pools(data, "batz.plot.barfloat_detect.1st.last")
@@ -1157,11 +1153,11 @@ batz.plot.barfloat_detect.1st.last <- function(data,
       fill.legend.limits <- if (isTRUE(p$khz.flag)) c("All detections", "40kHzMyo") else "All detections"
       fill.legend.breaks <- if (isTRUE(p$khz.flag)) "40kHzMyo" else character(0)
 
-      if ("observations.count" %in% names(p$pd)) {           # 0 not drawn: plot.zero_all.detections / plot.zero_40khzmyo, else plot.zero
+      if ("observation.count" %in% names(p$pd)) {           # 0 not drawn: plot.zero_all.detections / plot.zero_40khzmyo, else plot.zero
         z.all <- plotutil_zero_set("all.detections", plot.inputs, p$job, get.default)
         z.khz <- plotutil_zero_set("40khzmyo", plot.inputs, p$job, get.default)
         keep0 <- ifelse(p$pd$crossbar.type == "40kHzMyo", z.khz, z.all)
-        p$pd <- p$pd[is.na(p$pd$observations.count) | p$pd$observations.count != 0 | keep0, , drop = FALSE]
+        p$pd <- p$pd[is.na(p$pd$observation.count) | p$pd$observation.count != 0 | keep0, , drop = FALSE]
       }
       g <- ggplot2::ggplot(p$pd, ggplot2::aes(x = date.parsed)) +
         ggplot2::geom_line(data = p$sdb, ggplot2::aes(x = date.parsed, y = dusk.time, color = "Dusk"),

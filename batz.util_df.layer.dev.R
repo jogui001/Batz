@@ -22,6 +22,7 @@ ok(identical(L(list(x = ds, y = fl), "fig.list", "test", need = c("plot", "plot.
 ok(identical(L(list(only = fl), "data", "test"), fl), "5. the only table in the list")
 fs <- data.frame(setting = "function", value.entered = "x", value.used = "x"); lg <- data.frame(type = "set", message = "x")
 ok(identical(L(list(aru.means = fl, function.setting = fs, log = lg), "data", "test"), fl), "4. the only table besides function.setting / log")
+ok(identical(L(list(data = fl, function.inputs = fs, log = lg, aru.list = fs), "weather", "test"), fl), "4b. a saved workbook's 'data' tab (function.inputs / log / aru.list are not data)")
 e <- try(L(list(x = ds, y = fl), "data", "test"), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("list of 2 table\\(s\\) \\(x, y\\)", e), "no comparable table: stops and lists the tables")
 ok(identical(L(list("epfu", "labo"), "data", "test"), list("epfu", "labo")), "a list with no data frame: passed on unchanged")

@@ -44,7 +44,7 @@ set.seed(1)
 nights <- format(as.Date("2026-06-01") + 0:27)
 pf <- expand.grid(spp.id = c("All Detections", "EPFU", "LABO"), date = nights, group = c("WTG-01", "WTG-02"),
                   stringsAsFactors = FALSE)
-pf$observations.count <- rpois(nrow(pf), ifelse(pf$spp.id == "All Detections", 30, 10))
+pf$observation.count <- rpois(nrow(pf), ifelse(pf$spp.id == "All Detections", 30, 10))
 fl <- data.frame(plot = TRUE, plot.type = "bar_activity.site", plot.name = "crowded", plot.set = "WTG-01;WTG-02",
                  plot.group = "group", date.start = "06/01/2026", date.end = "06/28/2026", pool = FALSE,
                  facet.header = "sppid", facet.plot = TRUE, facet.set = "AllDet;epfu;labo",

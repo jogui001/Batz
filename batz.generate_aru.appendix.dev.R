@@ -173,13 +173,13 @@ list.files(dir.out)
 
 ## ---- TEST 5: data = the list returned by batz.merge_sitevisit.acoustics()
 ## ($headers.db is a list of tables, $file a character vector - only the data-frame
-## elements are read as tabs), and sm4.data = the plot frame from batz.generate_plotframe.sm4() as a .csv
+## elements are read as tabs), and sm4.data = the plot frame from batz.generate.pltfr_sm4() as a .csv
 d5 <- c(d, list(headers.db = list(a = data.frame(x = 1:3), b = data.frame(y = 1:5)), file = c(x = "a.xlsx")))
 r5 <- batz.generate_aru.appendix(d5, project.name = "NA Bat", collate = TRUE, separate = FALSE, aes.plotopts = pl,
                                  dir.save = file.path(dir.out, "sitevisit.list"), template = template)
 stopifnot(nrow(r5$sites) > 0)
 ## sm4.data as a plot frame: $mins.oper used as it is (prints "sm4.data: plot frame ...")
-# plfr.sm4 <- batz.generate_plotframe.sm4(sm4.logs, dir.save = NULL)
+# plfr.sm4 <- batz.generate.pltfr_sm4(sm4.logs, dir.save = NULL)
 # f.pf <- file.path(dir.out, "plfr.sm4.csv"); write.csv(plfr.sm4, f.pf, row.names = FALSE)
 # r5b <- batz.generate_aru.appendix(d5, project.name = "NA Bat", template = template,
 #                                   aes.plotopts = pl.set(sm4.data = f.pf), dir.save = file.path(dir.out, "plotframe"), separate = FALSE)

@@ -140,25 +140,30 @@
 #'   \code{$default.value}). A setting given here does not need a row in
 #'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
 #'   function does not use.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a list with:
 #'   \describe{
 #'     \item{data}{The complete night x bin grid: a date column named after
 #'       \code{date.col}, \code{$bin.index} (0 = noon), and
-#'       \code{$observations.count} (0 where there were no detections). When
+#'       \code{$observation.count} (0 where there were no detections). When
 #'       the plot is made, \code{$n.capped} (the count capped at
 #'       \code{fill.max}, used for the colors) is added.}
 #'     \item{ggplot}{The ggplot object, or \code{NULL} if \code{ggplot2} is
@@ -167,7 +172,7 @@
 #'   A PNG is written to \code{dir.save} when \code{ggplot2} is available.
 #'
 #' @seealso \code{\link{batz.plot.heatmap_activity.species}} for faceted heatmaps
-#'   from \code{\link{batz.generate_plotframe.bat}}.
+#'   from \code{\link{batz.generate.pltfr_bat}}.
 #'
 #' @examples
 #' \dontrun{
@@ -202,11 +207,8 @@ batz.plot.heatmap_activity.time <- function(data,
                                             strip.special.plotopts = FALSE,
                                             time.col = "time",
                                             ...,
-                                            beep.finished = FALSE,
-                                            beep.success = 4,
-                                            beep.failure = 9,
-                                            beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                            beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.heatmap_activity.time", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   ## settings typed into the call: used before fig.list and plotopts
@@ -371,15 +373,15 @@ batz.plot.heatmap_activity.time <- function(data,
   ## before this round - a caller-supplied date.col now actually works.
   ## Column identifiers renamed, 2026-09-27 (see @details, "Column
   ## identifiers renamed"): the count column built here is now named
-  ## observations.count instead of n.
-  raw.counts <- stats::aggregate(list(observations.count = rep(1, nrow(data))),
+  ## observation.count instead of n.
+  raw.counts <- stats::aggregate(list(observation.count = rep(1, nrow(data))),
                                   by = stats::setNames(list(data[[date.col]], bin.index), c(date.col, "bin.index")),
                                   FUN = sum)
   # --- complete grid: every night x every bin, missing = 0 - see @details,
   # "Complete night x bin grid". ---
   full.grid <- stats::setNames(expand.grid(all.nights, all.bins), c(date.col, "bin.index"))
   counts <- merge(full.grid, raw.counts, by = c(date.col, "bin.index"), all.x = TRUE)
-  counts$observations.count[is.na(counts$observations.count)] <- 0
+  counts$observation.count[is.na(counts$observation.count)] <- 0
 
   cat(sprintf("Binned %d observation row(s) into %d monitoring night(s) x %d bin(s) of %g minute(s) each.\n",
                nrow(data), length(all.nights), n.bins, bin.minutes))
@@ -402,7 +404,7 @@ batz.plot.heatmap_activity.time <- function(data,
 
     fill.max <- suppressWarnings(as.numeric(get.default("fill.max")))
     if (is.na(fill.max) || fill.max <= 0) fill.max <- 100
-    counts$n.capped <- pmin(counts$observations.count, fill.max)
+    counts$n.capped <- pmin(counts$observation.count, fill.max)
 
     fill.colors <- strsplit(get.default("fill.colors"), ";", fixed = TRUE)[[1]]
     fill.colors <- trimws(fill.colors[nzchar(trimws(fill.colors))])
@@ -418,7 +420,7 @@ batz.plot.heatmap_activity.time <- function(data,
     ## "monnight.date" - see @details, "Internal hardcoded ... literals
     ## fixed".
     zero <- plotutil_plot_zero(get.default("plot.zero"))               # FALSE: tiles with 0 are not drawn
-    ggplot.obj <- ggplot2::ggplot(if (zero) counts else counts[counts$observations.count != 0, , drop = FALSE],
+    ggplot.obj <- ggplot2::ggplot(if (zero) counts else counts[counts$observation.count != 0, , drop = FALSE],
                                   ggplot2::aes(x = .data[[date.col]], y = bin.index, fill = n.capped)) +
       ggplot2::geom_tile(color = "white", linewidth = 0.15) +
       ggplot2::geom_segment(

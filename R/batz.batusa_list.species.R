@@ -86,19 +86,24 @@
 #'   See Details.
 #' @param table.type (optional, default = \code{"state"}) Character, default \code{"state"}. \code{"state"} or
 #'   \code{"matrix"}; see Value.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return A data frame (printed WARNING/NOTE lines go to the console;
 #'   nothing is written to disk).
@@ -146,11 +151,8 @@ batz.batusa_list.species <- function(data,
                                      strip.special = TRUE,
                                      symbol_presence.absence = c("*", "-"),
                                      table.type = "state",
-                                     beep.finished = FALSE,
-                                     beep.success = 4,
-                                     beep.failure = 9,
-                                     beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                     beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.batusa_list.species")
 

@@ -16,6 +16,13 @@
 #'   element with these headers is used, the others are skipped with a NOTE
 #'   (SM5 logs have no \code{$mic0.type}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param suntimes (optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Sun times for the ARUs, e.g.
+#'   from \code{\link{batz.generate_suntimes.arulist}} run on the ARU list of
+#'   \code{batz.merge_sitevisit.acoustics(generate.arulist = TRUE)}: a data
+#'   frame or the path of its CSV. Needed for schedules that start or stop at
+#'   sunset or sunrise; its \code{$time.zone} also gives the local time of
+#'   the deployment history.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param aru.scheduals_new (optional, default = \code{NULL}) Optional, default \code{NULL}. Schedules not in
 #'   Batz_reference_db: a data frame, or the path of a CSV, laid out like its
 #'   \code{aru.scheduals} tab (at least \code{$aru.schedule},
@@ -29,17 +36,10 @@
 #'   \code{aru.scheduals} tab is added to the schedules. Without it (or for
 #'   an ARU not in it), each ARU runs from its first to its last system
 #'   check, under \code{aru.schedule}. See Details, "Scheduled recording".
-#' @param suntimes (optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Sun times for the ARUs, e.g.
-#'   from \code{\link{batz.generate_suntimes.arulist}} run on the ARU list of
-#'   \code{batz.merge_sitevisit.acoustics(generate.arulist = TRUE)}: a data
-#'   frame or the path of its CSV. Needed for schedules that start or stop at
-#'   sunset or sunrise; its \code{$time.zone} also gives the local time of
-#'   the deployment history.
-#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
 #'   name: \verb{<project.name>_plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx}
 #'   (\verb{plotframe.sm4_<YYYYMMDDHHMMSS>.xlsx} when blank), with the tabs
-#'   \code{plotframe.sm4} and a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
+#'   \code{data} (the plot frame), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows).
 #' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 #'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
 #'   \code{"print"}: nothing is saved; each
@@ -71,19 +71,24 @@
 #'   end of every scheduled recording period before intervals are given 0,
 #'   so a unit whose own sunset/sunrise time differs by a few minutes from
 #'   \code{suntimes} doesn't get 0s at the edges of each night.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a data frame, one row per ARU and interval that has at
 #'   least one system check, plus every scheduled interval with none (Details,
@@ -198,34 +203,31 @@
 #' @examples
 #' \dontrun{
 #' logs <- batz.merge_sm.logfiles(dir.logs, dir.sub = TRUE)
-#' pf <- batz.generate_plotframe.sm4(logs$SM4, dir.save = wd.out, project.name = "Bristol NH")
+#' pf <- batz.generate.pltfr_sm4(logs$SM4, dir.save = wd.out, project.name = "Bristol NH")
 #' batz.plot.heatmap_aru.time(data = pf, fig.list = fig.list, suntimes = suntimes, dir.save = wd.charts)
 #' }
 #'
 #' @export
-batz.generate_plotframe.sm4 <- function(data,
-                                        aru.scheduals_new = NULL,
-                                        site.metadata = NULL,
-                                        suntimes = util_session.default("suntimes", NULL),
-                                        project.name = util_session.default("project.name", ""),
-                                        save.auto = TRUE,
-                                        dir.save = getwd(),
-                                        aru.schedule = "USFWS.compliance",
-                                        buffer = 10,
-                                        interval = 15,
-                                        mic.type = c("U2"),
-                                        schedule.buffer = 5,
-                                        beep.finished = FALSE,
-                                        beep.success = 4,
-                                        beep.failure = 9,
-                                        beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+batz.generate.pltfr_sm4 <- function(data,
+                                    suntimes = util_session.default("suntimes", NULL),
+                                    aru.scheduals_new = NULL,
+                                    site.metadata = NULL,
+                                    project.name = util_session.default("project.name", ""),
+                                    save.auto = TRUE,
+                                    dir.save = getwd(),
+                                    aru.schedule = "USFWS.compliance",
+                                    buffer = 10,
+                                    interval = 15,
+                                    mic.type = c("U2"),
+                                    schedule.buffer = 5,
+                                    beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
-  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_plotframe.sm4")
-  if (util_is.layered(suntimes)) suntimes <- util_df.layer(suntimes, "suntimes", "batz.generate_plotframe.sm4")
-  if (util_is.layered(aru.scheduals_new)) aru.scheduals_new <- util_df.layer(aru.scheduals_new, "aru.scheduals_new", "batz.generate_plotframe.sm4")
-  sv <- util_saver(save.auto, "batz.generate_plotframe.sm4")   # TRUE save / FALSE / "print" / "generate <n>"
-  FN <- "batz.generate_plotframe.sm4"
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate.pltfr_sm4")
+  if (util_is.layered(suntimes)) suntimes <- util_df.layer(suntimes, "suntimes", "batz.generate.pltfr_sm4")
+  if (util_is.layered(aru.scheduals_new)) aru.scheduals_new <- util_df.layer(aru.scheduals_new, "aru.scheduals_new", "batz.generate.pltfr_sm4")
+  sv <- util_saver(save.auto, "batz.generate.pltfr_sm4")   # TRUE save / FALSE / "print" / "generate <n>"
+  FN <- "batz.generate.pltfr_sm4"
   REQUIRED <- c("aru.name", "date", "time", "mic0.type", "power.v", "temperature.c", "files", "scrubbed")
 
   ## ---- inputs ------------------------------------------------------------

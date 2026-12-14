@@ -96,8 +96,10 @@ special.read.csv <- function(file, ...) {
 #' Read a Batz Excel output like the CSV it replaces (internal)
 #'
 #' Used by \code{special.read.csv()} for an \code{.xlsx} / \code{.xls} path.
-#' Reads the first tab that is not \code{function.setting}, \code{log} or
-#' \code{settings} (or the tab named in \code{sheet}) as text, then, like
+#' Reads the \code{data} tab, else the first tab that is not
+#' \code{function.inputs} (or old \code{function.setting}), \code{log},
+#' \code{settings} or \code{aru.list} (or the tab named in \code{sheet}) as
+#' text, then, like
 #' \code{read.csv()}, converts the columns with \code{type.convert()} unless
 #' \code{colClasses = "character"}; blank cells are \code{""} in text
 #' columns and \code{NA} in number columns. \code{check.names} is honoured;
@@ -108,8 +110,8 @@ special.read.xlsx <- function(file, ..., sheet = NULL) {
   a <- list(...)
   sh <- readxl::excel_sheets(file)
   if (is.null(sheet)) {
-    keep <- sh[!tolower(sh) %in% c("function.setting", "log", "settings")]
-    sheet <- if (length(keep)) keep[1] else sh[1]
+    keep <- sh[!tolower(sh) %in% c("function.setting", "function.inputs", "log", "settings", "aru.list")]
+    sheet <- if ("data" %in% tolower(sh)) sh[tolower(sh) == "data"][1] else if (length(keep)) keep[1] else sh[1]
   }
   d <- as.data.frame(readxl::read_excel(file, sheet = sheet, col_types = "text", .name_repair = "minimal"),
                      stringsAsFactors = FALSE)

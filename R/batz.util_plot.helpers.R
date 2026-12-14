@@ -1,6 +1,6 @@
 ## Shared internal helpers for the batz plot functions.
 ## Added 2026-10-02, per Josh: species panel labels from fig.list
-## $facet.label, and plotting data made by batz.generate_plotframe.bat()
+## $facet.label, and plotting data made by batz.generate.pltfr_bat()
 ## with pool.interval other than "1day".
 
 #' Species facet-panel labels from fig.list $facet.label_format (internal)
@@ -56,13 +56,13 @@ plotutil_facet_labels <- function(levels, fmt, job.label, fn.name, alt = "") {
 
 #' Collapse pooled plot-frame rows to one row per date (internal)
 #'
-#' \code{batz.generate_plotframe.bat()} with a \code{pool.interval} shorter than
+#' \code{batz.generate.pltfr_bat()} with a \code{pool.interval} shorter than
 #' one day gives several rows per species/group/date (one per time bin). Plots
 #' that draw one bar or crossbar per date need one row per date.
 #' @param data Plot-frame data frame.
 #' @param fn.name Calling function, used in the NOTE.
 #' @details Rows that are identical in every column except
-#'   \code{$observations.count} (or old \code{$obs}), \code{$mins2.noon.min},
+#'   \code{$observation.count} (or old \code{$obs}), \code{$mins2.noon.min},
 #'   \code{$mins2.noon.max}, \code{$pool.start} and \code{$pool.end} are
 #'   combined: counts are summed, \code{$mins2.noon.min} takes the minimum,
 #'   \code{$mins2.noon.max} the maximum, \code{$pool.start} the earliest and
@@ -75,7 +75,7 @@ plotutil_facet_labels <- function(levels, fmt, job.label, fn.name, alt = "") {
 #' @noRd
 plotutil_collapse_pools <- function(data, fn.name) {
   if (!all(c("pool.start", "pool.end") %in% names(data)) || nrow(data) == 0) return(data)
-  value.cols <- intersect(c("observations.count", "obs", "mins2.noon.min", "mins2.noon.max", "pool.start", "pool.end"),
+  value.cols <- intersect(c("observation.count", "obs", "mins2.noon.min", "mins2.noon.max", "pool.start", "pool.end"),
                           names(data))
   key.cols <- setdiff(names(data), value.cols)
   key <- do.call(paste, c(lapply(data[key.cols], function(x) ifelse(is.na(x), "<NA>", as.character(x))),
@@ -85,8 +85,8 @@ plotutil_collapse_pools <- function(data, fn.name) {
   out <- data[first, , drop = FALSE]
   g <- factor(key, levels = unique(key))
   num <- function(x) suppressWarnings(as.numeric(as.character(x)))
-  if ("observations.count" %in% names(data)) {
-    out$observations.count <- as.vector(tapply(num(data$observations.count), g, sum, na.rm = TRUE))
+  if ("observation.count" %in% names(data)) {
+    out$observation.count <- as.vector(tapply(num(data$observation.count), g, sum, na.rm = TRUE))
   }
   if ("obs" %in% names(data)) out$obs <- as.vector(tapply(num(data$obs), g, sum, na.rm = TRUE))
   if ("mins2.noon.min" %in% names(data)) {
@@ -994,7 +994,7 @@ plotutil_parse_date <- function(x) {
 #' Raw detections (one row per call file) to nightly counts (internal)
 #'
 #' Used by \code{batz.plot.bar_activity.site()}. A \code{data} that has an
-#' \code{$observations.count} (or old \code{$obs}) column is a plot frame and
+#' \code{$observation.count} (or old \code{$obs}) column is a plot frame and
 #' is returned with only the \code{spp.id} / \code{groupby.date} columns
 #' renamed to \code{$spp.id} / \code{$date}. Any other \code{data} is read as
 #' raw detections, each row one detection: blank species become
@@ -1003,7 +1003,7 @@ plotutil_parse_date <- function(x) {
 #' \code{$aru.name}, else one group \code{"all"}), and an
 #' \code{"All Detections"} row per night and group holds the total.
 #' @return Data frame with \code{$spp.id}, \code{$date} (YYYY-MM-DD),
-#'   \code{$group}, \code{$observations.count} (raw input), or \code{data}.
+#'   \code{$group}, \code{$observation.count} (raw input), or \code{data}.
 #' @keywords internal
 #' @noRd
 plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "date", trim.noid = FALSE, fn = "") {
@@ -1017,12 +1017,13 @@ plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "d
     }
     df
   }
-  if (any(c("observations_count", "obs") %in% std)) {        # plot frame
+  if (any(c("observation_count", "observations_count", "obs") %in% std)) {        # plot frame
+    data <- util_count.header(data, fn)
     data <- rename.to(data, spp.id, "spp.id")
     return(rename.to(data, groupby.date, "date"))
   }
   i.s <- find(spp.id)
-  if (is.na(i.s)) stop(sprintf("%s: `data` has no $observations.count, so each row is read as one detection, but the species column spp.id = \"%s\" is not in it.",
+  if (is.na(i.s)) stop(sprintf("%s: `data` has no $observation.count, so each row is read as one detection, but the species column spp.id = \"%s\" is not in it.",
                                fn, spp.id), call. = FALSE)
   i.d <- find(groupby.date)
   if (is.na(i.d)) {
@@ -1050,8 +1051,8 @@ plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "d
   by.all <- stats::aggregate(n ~ date + group, data = d, FUN = sum)
   by.all$spp.id <- "All Detections"
   out <- rbind(by.all[c("spp.id", "date", "group", "n")], by.spp[c("spp.id", "date", "group", "n")])
-  names(out)[4] <- "observations.count"
-  cat(sprintf("NOTE: %s - `data` has no $observations.count: each of its %d row(s) is one detection, counted per night (%d night(s)), species and %s.\n",
+  names(out)[4] <- "observation.count"
+  cat(sprintf("NOTE: %s - `data` has no $observation.count: each of its %d row(s) is one detection, counted per night (%d night(s)), species and %s.\n",
               fn, sum(keep), length(unique(d$date)), if (is.na(i.g)) "one group \"all\"" else paste0("$", names(data)[i.g])))
   out
 }
@@ -1591,4 +1592,36 @@ plotutil_check_overlap <- function(g) {
   if (has.sec("x")) gl$x.sec <- ga()                # x.sec / y.sec only when there is one:
   if (has.sec("y")) gl$y.sec <- ga()                # otherwise ggplot2 would draw an extra axis
   g + do.call(ggplot2::guides, gl)
+}
+
+
+#' Old count headers to $observation.count (internal)
+#'
+#' The count column of the plot frames is \code{$observation.count}. A
+#' \code{data} that has it spelled another way with the same letters (e.g.
+#' \code{$observation_count}, \code{$Observation Count}) gets the dot
+#' spelling, no message. Old headers \code{$observations.count} (any
+#' spelling) and \code{$obs} are renamed to \code{$observation.count} with a
+#' WARNING, when \code{data} has no \code{$observation.count}. Only the
+#' calling function's local copy changes.
+#' @param data A data frame (anything else is returned unchanged).
+#' @param FN Name of the calling function, for the WARNING.
+#' @return \code{data}.
+#' @keywords internal
+#' @noRd
+util_count.header <- function(data, FN = "") {
+  if (!is.data.frame(data) || !ncol(data)) return(data)
+  std <- standardize.headers(names(data))
+  i <- which(std == "observation_count")
+  if (length(i)) { names(data)[i[1]] <- "observation.count"; return(data) }
+  for (old in c("observations_count", "obs")) {
+    i <- which(std == old)
+    if (length(i)) {
+      cat(sprintf("WARNING: %s - `data` has the old header $%s - used as $observation.count. Re-run the function that made it to update the file.\n",
+                  FN, names(data)[i[1]]))
+      names(data)[i[1]] <- "observation.count"
+      return(data)
+    }
+  }
+  data
 }

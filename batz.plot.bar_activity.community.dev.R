@@ -6,7 +6,7 @@
 ##
 ## Model plot: Otomops harrisoni community bar plot, Kajiado (South) and NKRCP
 ## (North) panels, from South_North_combined_vetted_1.csv via
-## batz.generate_plotframe.bat.group().
+## batz.generate.pltfr_bat.group().
 
 ## ---- CONFIG - point these at your own copies ---------------------------------
 dir.pkg       <- "C:/Users/josh.guilbert/OneDrive - Biodiversity Research Institute/Documents/GitHub/Batz/R"
@@ -16,13 +16,13 @@ file.plotopts <- "plotopts_bar.bat.group.csv"
 dir.out       <- tempdir()
 
 for (f in c("batz.util_standardize.headers.R", "batz.util_special.characters.R",
-            "batz.generate_plotframe.bat.group.R", "batz.plot.bar_activity.community.R")) {
+            "batz.generate.pltfr_bat.group.R", "batz.plot.bar_activity.community.R")) {
   source(file.path(dir.pkg, f))
 }
 vetted   <- read.csv(file.data, check.names = FALSE, stringsAsFactors = FALSE)
 fig.list <- read.csv(file.fig.list, check.names = FALSE, stringsAsFactors = FALSE)
 plotopts <- read.csv(file.plotopts, check.names = FALSE, stringsAsFactors = FALSE)
-plfr <- suppressWarnings(batz.generate_plotframe.bat.group(vetted, groupby.date = "date-12",
+plfr <- suppressWarnings(batz.generate.pltfr_bat.group(vetted, groupby.date = "date-12",
                                                            write.output = FALSE))
 plfr.copy <- plfr
 pass <- function(name) cat("PASS -", name, "\n")
@@ -45,7 +45,7 @@ i <- match(b$community, o$community)
 stopifnot(all(b$sites_sampled == o$sites_sampled[i]), all(b$sites_detected == o$sites_detected[i]))
 stopifnot(isTRUE(all.equal(b$passes.per.night,
                            ifelse(o$date.monitoringnight_sampled[i] > 0,
-                                  o$observation_count[i] / o$date.monitoringnight_sampled[i], 0))))
+                                  o$observation.count[i] / o$date.monitoringnight_sampled[i], 0))))
 stopifnot(abs(b$passes.per.night[b$community == "OLMN"] - 1924 / 7) < 1e-9,
           b$passes.per.night[b$community == "OLK"] == 0)
 pass("sites sampled/detected and passes per night (OLMN 1924/7, OLK 0) match the bat.group table")

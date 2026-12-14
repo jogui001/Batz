@@ -202,7 +202,7 @@ table(w1$weatherstation.data$aru.name)       # 6/27 records: "Clerk;SugarHill"
 stopifnot(identical(names(w1$weatherstation.data)[1:8],
                     c("project.name", "aru.name", "aru.label", "station.name", "station.code", "station.area", "station.latitude", "station.longitude")),
           identical(w1$log$site, c("Bristol", "Bristol", "bri")),
-          identical(openxlsx::getSheetNames(w1$file), c("Weatherdata", "settings", "data.check", "function.setting", "log")),
+          identical(openxlsx::getSheetNames(w1$file), c("data", "settings", "data.check", "function.inputs", "log")),
           grepl("^Bristol-NH_weatherdata_20260626to20260702_\\d{14}\\.xlsx$", basename(w1$file)))
 
 ## ---- TEST 2: sunregion = FALSE - stations found from $aru.name / $latitude / $longitude ----

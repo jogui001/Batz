@@ -6,9 +6,9 @@
 #' \verb{<project.name>_pltop.<function name without batz.plot.>.csv}
 #' (e.g. \verb{acme_pltop.heatmap_aru.time.csv}), and/or one pooled Excel
 #' workbook, \verb{<project.name>_pltop.pooled.xlsx}, with one
-#' \verb{pltop.<function name without batz.plot.>} tab per function (and a
-#' \code{function.setting} tab: one row per argument, \code{$setting},
-#' \code{$value.entered}, \code{$value.used}). Besides
+#' \verb{pltop.<function name without batz.plot.>} tab per function (these keep their names; there is no \code{data} tab),
+#' then \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}) and
+#' \code{log} (everything the function printed, then its own log rows). Besides
 #' the plot functions, this covers \code{\link{batz.generate_aru.appendix}}
 #' (\verb{pltop.generate_aru.appendix}: captions, text settings, footnotes,
 #' \code{service.events}, \code{sm4.data}), which reads the pooled workbook
@@ -56,19 +56,24 @@
 #'   removes other non-ASCII characters in the copy.
 #' @param ... (optional) Not used. The old argument name \code{generate.files} is still
 #'   read as \code{functions}; any other argument stops with an error.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @details
 #' \strong{Source.} The settings come from Batz_reference_db, the one master
@@ -101,7 +106,7 @@
 #' # Settings files for every plot function, into a project sub-folder
 #' batz.generate_plotopts(project.name = "acme.wetlands.2026", dir.save = "acme_project")
 #' # then, e.g.:
-#' # batz.plot.heatmap_aru.time(data, fig.list,
+#' # batz.plot.heatmap_aru.time(data = data, fig.list = fig.list,
 #' #   aes.plotopts = read.csv("acme_project/acme.wetlands.2026_pltop.heatmap_aru.time.csv",
 #' #                           check.names = FALSE),
 #' #   aes.style = "acme.wetlands.2026")
@@ -109,7 +114,7 @@
 #' # Pooled workbook only, then any plot function reads its own tab
 #' batz.generate_plotopts(project.name = "acme.wetlands.2026", file.format = "xlsx",
 #'                        dir.save = "acme_project")
-#' # batz.plot.heatmap_aru.time(data, fig.list,
+#' # batz.plot.heatmap_aru.time(data = data, fig.list = fig.list,
 #' #   aes.plotopts = "acme_project/acme.wetlands.2026_pltop.pooled.xlsx",
 #' #   aes.style = "acme.wetlands.2026")
 #'
@@ -134,11 +139,8 @@ batz.generate_plotopts <- function(project.name = util_session.default("project.
                                    functions = "",
                                    strip.special.plotopts = FALSE,
                                    ...,
-                                   beep.finished = FALSE,
-                                   beep.success = 4,
-                                   beep.failure = 9,
-                                   beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                   beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.generate_plotopts")   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.generate_plotopts"
   dots <- list(...)
@@ -195,9 +197,9 @@ batz.generate_plotopts <- function(project.name = util_session.default("project.
       openxlsx::setColWidths(wb, tab.name, seq_along(d), widths = w)
       openxlsx::freezePane(wb, tab.name, firstRow = TRUE)
     }
-    fs <- sv$setting()
-    util_save_setting_tab(wb, fs)
-    if (!is.na(sv$out(c(pooled, list(function.setting = fs)), file.path(dir.save, out.name), function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE)))) {
+    tabs <- sv$std(pooled, main = NA)       # the pltop.<function> tabs keep their names (read by name), + function.inputs, log
+    util_save_setting_tab(wb, tabs)
+    if (!is.na(sv$out(tabs, file.path(dir.save, out.name), function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE)))) {
       cat(sprintf("  %d tab(s): %s\n", length(pooled), paste(names(pooled), collapse = ", ")))
       saved <- c(saved, out.name)
     }

@@ -35,7 +35,7 @@
 #'   reported with \code{message()}.
 #' @param groupby.date (optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}.
 #'   Name of the monitoring-night date column (same as in
-#'   \code{\link{batz.generate_plotframe.bat}}).
+#'   \code{\link{batz.generate.pltfr_bat}}).
 #' @param snake_case (optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} replaces every
 #'   \code{"."} in the output column names with \code{"_"} and changes nothing
 #'   else (\code{snake.headers()}), e.g. \code{$date_monitoringnight_sampled}.
@@ -51,25 +51,30 @@
 #'   \verb{<project.name>_bat.group_<DATE1>to<DATE2>_<timestamp>.xlsx}
 #'   (dates = first/last monitoring night, \code{YYYYMMDD}, or \code{nodata}
 #'   when the nights can't be read as dates; timestamp = save time,
-#'   \code{YYYYMMDDHHMMSS}), with the tabs \code{bat.group} and
-#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). The saved name is printed.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#'   \code{YYYYMMDDHHMMSS}), with the tabs
+#'   \code{data} (the bat.group table), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows). The saved name is printed.
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return A data frame with columns \code{$year} (text, because of
 #'   \code{"all"}), \code{$community}, \code{$species}, \code{$family},
-#'   \code{$observation_count}, \code{$sites_sampled}, \code{$sites_detected},
+#'   \code{$observation.count}, \code{$sites_sampled}, \code{$sites_detected},
 #'   \code{$date.monitoringnight_sampled},
 #'   \code{$date.monitoringnight_detected}, \code{$project} (snake_case if
 #'   \code{snake_case = TRUE}), sorted by project, year (numeric, \code{"all"}
@@ -89,7 +94,7 @@
 #'
 #' \strong{Definitions} (each row = one project/year/community/species):
 #' \itemize{
-#'   \item \code{$observation_count} - number of records (rows) of that
+#'   \item \code{$observation.count} - number of records (rows) of that
 #'     species. Each row of the input is one observation (one recording
 #'     file).
 #'   \item \code{$sites_sampled} - number of unique \code{$aru.name} in the
@@ -138,20 +143,20 @@
 #' \code{m/d/Y}, \code{Y-m-d}, \code{m/d/y} or \code{Y/m/d} (the first format
 #' that reads every night).
 #'
-#' @seealso \code{\link{batz.generate_plotframe.bat}}
+#' @seealso \code{\link{batz.generate.pltfr_bat}}
 #'
 #' @examples
 #' \dontrun{
 #' vetted <- read.csv("Complete_Acoustic_Amboseli_Bat_Survey_SKvetted.csv",
 #'                    check.names = FALSE)
 #' spp <- c("Mops condylurus/pumilus", "Otomops harrisoni", "Coleura afra")
-#' plfr.bat.group <- batz.generate_plotframe.bat.group(
+#' plfr.bat.group <- batz.generate.pltfr_bat.group(
 #'   vetted, species.list = spp, groupby.date = "date-12",
 #'   project.name = "south")
 #' }
 #'
 #' @export
-batz.generate_plotframe.bat.group <- function(data,
+batz.generate.pltfr_bat.group <- function(data,
                                               family.ref = NULL,
                                               project.name = util_session.default("project.name", ""),
                                               save.auto = TRUE,
@@ -162,15 +167,12 @@ batz.generate_plotframe.bat.group <- function(data,
                                               species.list = NULL,
                                               strip.special = TRUE,
                                               write.output = TRUE,
-                                              beep.finished = FALSE,
-                                              beep.success = 4,
-                                              beep.failure = 9,
-                                              beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                              beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
-  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_plotframe.bat.group")
-  if (util_is.layered(family.ref)) family.ref <- util_df.layer(family.ref, "family.ref", "batz.generate_plotframe.bat.group")
-  sv <- util_saver(save.auto, "batz.generate_plotframe.bat.group")   # TRUE save / FALSE / "print" / "generate <n>"
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate.pltfr_bat.group")
+  if (util_is.layered(family.ref)) family.ref <- util_df.layer(family.ref, "family.ref", "batz.generate.pltfr_bat.group")
+  sv <- util_saver(save.auto, "batz.generate.pltfr_bat.group")   # TRUE save / FALSE / "print" / "generate <n>"
 
   if (!is.data.frame(data)) stop("`data` must be a data frame.")
   if (!is.null(species.list) && !is.character(species.list)) {
@@ -246,12 +248,12 @@ batz.generate_plotframe.bat.group <- function(data,
   det$key <- paste(det$grp, det$species, sep = sep)
   if (nrow(det) > 0) {
     det.sum <- data.frame(key = sort(unique(det$key)), stringsAsFactors = FALSE)
-    det.sum$observation_count <- as.integer(table(det$key)[det.sum$key])
+    det.sum$observation.count <- as.integer(table(det$key)[det.sum$key])
     det.sum$sites_detected <- as.integer(tapply(det$aru.key, det$key, function(x) length(unique(x)))[det.sum$key])
     det.sum$date.monitoringnight_detected <-
       as.integer(tapply(det$night.key, det$key, function(x) length(unique(x)))[det.sum$key])
   } else {
-    det.sum <- data.frame(key = character(0), observation_count = integer(0),
+    det.sum <- data.frame(key = character(0), observation.count = integer(0),
                           sites_detected = integer(0), date.monitoringnight_detected = integer(0))
   }
 
@@ -268,7 +270,7 @@ batz.generate_plotframe.bat.group <- function(data,
     community                     = vapply(parts, `[`, "", 3),
     species                       = grid$species,
     family                        = NA_character_,
-    observation_count             = fill0(det.sum$observation_count[m]),
+    observation.count             = fill0(det.sum$observation.count[m]),
     sites_sampled                 = effort$sites_sampled[e],
     sites_detected                = fill0(det.sum$sites_detected[m]),
     date.monitoringnight_sampled  = effort$date.monitoringnight_sampled[e],
@@ -311,7 +313,7 @@ batz.generate_plotframe.bat.group <- function(data,
 }
 
 
-#' Built-in genus -> family table for batz.generate_plotframe.bat.group() (internal)
+#' Built-in genus -> family table for batz.generate.pltfr_bat.group() (internal)
 #'
 #' East African bat genera (Kenya and neighbours), current family
 #' placements. Genus-level so it is not affected by species-name spelling

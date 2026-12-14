@@ -5,11 +5,10 @@
 #' detected the species that night, and gives the mean passes per active
 #' ARU. Nights when an ARU was deployed but recorded nothing (it failed) are
 #' left out of the mean, so a failed ARU does not lower it. Saves an Excel
-#' file with the tabs \code{aru.means}, \code{function.setting} and
-#' \code{log}.
+#' file with the tabs \code{data} (the ARU means), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows), \code{aru.list} (a copy of \code{aru.list}, when one is given).
 #'
 #' @param data (required) Data frame, or the path of a .csv or .xlsx file (Excel: its
-#'   first tab that is not \code{function.setting} or \code{log}), of vetted detections,
+#'   \code{data} tab, else its first tab that is not \code{function.inputs} or \code{log}), of vetted detections,
 #'   one row per file (pass), e.g. the merged acoustics made by
 #'   \code{\link{batz.merge_vetted.acoustics}}. Needs the \code{aru.id} and
 #'   \code{vet.type} columns, \code{$date.monitoringnight} (or
@@ -67,19 +66,24 @@
 #'   are not counted as a species (log). Give one name to use another
 #'   column, or several to set the order. A blank (\code{""}) gives the
 #'   default.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @details
 #' \strong{One row} per set, monitoring night and species. The nights of a
@@ -90,7 +94,7 @@
 #' species has a row on every night, with \code{0} when no ARU detected it,
 #' and each night also has an \code{"All Detections"} row (every record
 #' with a species, except \code{NoID} and \code{noise}, as in
-#' \code{\link{batz.generate_plotframe.bat}}).
+#' \code{\link{batz.generate.pltfr_bat}}).
 #'
 #' \strong{Columns} (in this order): \code{$project.name},
 #' \code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
@@ -106,9 +110,9 @@
 #' \code{$call.datetime}), and \code{$species.mean}
 #' (\code{$species.count / length(unique($aru.active))}: passes per active
 #' ARU), then the headers the plot functions read (as in
-#' \code{\link{batz.generate_plotframe.bat}}): \code{$aru.name} (=
+#' \code{\link{batz.generate.pltfr_bat}}): \code{$aru.name} (=
 #' \code{$set.name}), \code{$date} (= \code{$date.monitoringnight}),
-#' \code{$observations.count} (= \code{$species.mean}) and
+#' \code{$observation.count} (= \code{$species.mean}) and
 #' \code{$detectors} (the number of active ARUs). The table can be given
 #' straight to \code{\link{batz.plot.barline_meancalls.weather}} as
 #' \code{data}. ARU lists are separated by \code{"; "}.
@@ -128,7 +132,7 @@
 #' nothing.
 #'
 #' @return Invisibly, a list: \code{$aru.means} (the output data frame),
-#'   \code{$function.setting}, \code{$log} (data frames of those tabs) and
+#'   \code{$function.inputs}, \code{$log} (data frames of those tabs) and
 #'   \code{$file} (the saved file, \code{NA} when not saved).
 #'   \code{aru.means} is also created in the calling environment. File
 #'   written: \verb{[<project.name>_]aru.mean_<YYYYMMDDHHMMSS>.xlsx} in
@@ -161,11 +165,8 @@ batz.generate_aru.mean <- function(data,
                                    aru.set = "",
                                    set.name = "",
                                    vet.type = c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp"),
-                                   beep.finished = FALSE,
-                                   beep.success = 4,
-                                   beep.failure = 9,
-                                   beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                   beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_aru.mean")
   if (util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.generate_aru.mean")
@@ -402,22 +403,22 @@ batz.generate_aru.mean <- function(data,
                species.count = integer(0), aru.set = character(0), aru.deployed = character(0), aru.active = character(0),
                aru.detected = character(0), date.time_min = character(0), date.time_max = character(0), species.mean = numeric(0))
   rownames(aru.means) <- NULL
-  ## the headers the plot functions read (as batz.generate_plotframe.bat): $aru.name (the set), $date,
-  ## $observations.count (the mean per active ARU) and $detectors (the active ARUs)
+  ## the headers the plot functions read (as batz.generate.pltfr_bat): $aru.name (the set), $date,
+  ## $observation.count (the mean per active ARU) and $detectors (the active ARUs)
   aru.means$aru.name <- aru.means$set.name
   aru.means$date <- aru.means$date.monitoringnight
-  aru.means$observations.count <- aru.means$species.mean
+  aru.means$observation.count <- aru.means$species.mean
   aru.means$detectors <- vapply(strsplit(as.character(aru.means$aru.active), ";", fixed = TRUE), function(v) sum(nzchar(trimws(v))), numeric(1))
 
-  ## ---- function.setting -----------------------------------------------------
-  setting <- sv$setting(data.frame(setting = sprintf("aru.set: %s", vapply(sets, `[[`, "", "name")),
+  ## ---- function.inputs ------------------------------------------------------
+  setting <- sv$setting(data.frame(input = sprintf("aru.set: %s", vapply(sets, `[[`, "", "name")),
                                    value.entered = vapply(sets, function(s) join(s$arus), ""), value.used = "",
                                    stringsAsFactors = FALSE))
   use <- c(data = sprintf("%d row(s), %d used", nrow(data), nrow(rec)),
            aru.list = if (blank(aru.list)) "not given - deployment from the data" else sprintf("%d row(s)", NROW(aru.list)),
            aru.id = id.name, vet.type = vt.name, aru.set = sprintf("%d set(s)", length(sets)),
            project.name = one(project.name), set.name = if (is.data.frame(aru.set)) "(from aru.set)" else one(set.name))
-  k <- match(names(use), setting$setting)
+  k <- match(names(use), setting$input)
   setting$value.used[k[!is.na(k)]] <- use[!is.na(k)]
 
   ## ---- save --------------------------------------------------------------------
@@ -425,10 +426,10 @@ batz.generate_aru.mean <- function(data,
   out.file <- NA_character_
   if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
   f.out <- file.path(dir.save, paste0(pj, "aru.mean_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
-  tabs <- list(aru.means = aru.means, function.setting = setting, log = log)
+  tabs <- sv$std(list(aru.means = aru.means, log = log), inputs = setting)     # data, function.inputs, log, aru.list
   sv$out(tabs, f.out, function(.f) util_save_xlsx(tabs, .f))
   if (sv$save && file.exists(f.out)) out.file <- f.out
   assign("aru.means", aru.means, envir = parent.frame())
-  invisible(list(aru.means = aru.means, function.setting = setting, log = log, file = out.file))
+  invisible(list(aru.means = aru.means, function.inputs = setting, log = log, file = out.file))
   })
 }

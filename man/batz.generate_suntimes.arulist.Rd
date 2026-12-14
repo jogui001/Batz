@@ -16,10 +16,7 @@ batz.generate_suntimes.arulist(
   strip.special = TRUE,
   sunregion.update = FALSE,
   write.output = TRUE,
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
@@ -29,7 +26,8 @@ data frame, or the path of a CSV (by convention
 \code{$sunregion}, \code{$sunregion.longitude},
 \code{$sunregion.latitude}, \code{$date.start} and \code{$date.end}
 (headers matched ignoring case and "." / "_" / spaces). See Details,
-"Fixed sun regions". A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+"Fixed sun regions".
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Base name of the
 output file; \code{""} uses \code{"aru"}. If the value ends with a
@@ -49,8 +47,8 @@ search subfolders of \code{dir.load}.}
 \item{load.pattern}{(optional, default = \code{c("*arulist.csv", "*arulist.xlsx")}) Character, default \code{c("*arulist.csv",
   "*arulist.xlsx")}. Wildcard (glob) file-name pattern of the ARU
 deployment list(s). All matching files are stacked; an Excel file is
-read from its first tab that is not \code{function.setting} or
-\code{log}.}
+read from its \code{data} tab, else its first tab that is not
+\code{function.inputs} or \code{log}.}
 
 \item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
 \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
@@ -83,22 +81,24 @@ region coordinates"). \code{FALSE} uses them as given.}
 \item{write.output}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, write
 \code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, a list with:
@@ -252,8 +252,7 @@ dates reuse one result.
 \code{dir.save}, where \code{DATE1}/\code{DATE2} are the first/last
 \code{$date} (\code{YYYYMMDD}) and \verb{<timestamp>} is the save time
 (\code{YYYYMMDDHHMMSS}). The \verb{*.unix} columns are rounded to whole
-seconds in the file only. Tabs: \code{aru.suntimes} and
-a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
+seconds in the file only. Tabs: \code{data} (the sun times), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows).
 }
 \examples{
 \dontrun{

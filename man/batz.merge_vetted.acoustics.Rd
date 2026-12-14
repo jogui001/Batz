@@ -5,6 +5,7 @@
 \title{Merge vetted bat-acoustic-call files (k-Pro/Kaleidoscope or SonoBat) into one master table}
 \usage{
 batz.merge_vetted.acoustics(
+  aru.list = NULL,
   project.name = util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = FALSE,
@@ -22,13 +23,19 @@ batz.merge_vetted.acoustics(
   snake_case = FALSE,
   strip.special = TRUE,
   vetting.summary = TRUE,
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
+\item{aru.list}{(optional, default = \code{NULL}) Data frame of all the
+ARUs in the input data, or the path of a .csv or .xlsx file of it (e.g.
+an \verb{*arulist} file): \code{$aru.name}, \code{$aru.label}, and
+\code{$date.start} / \code{$date.end} of each deployment. Headers are
+matched ignoring case and "." / "_" / spaces. Gives \code{$aru.label}
+(see Details, "ARU labels"); \code{NULL}: \code{$aru.label} =
+\code{$aru.name}.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
 names: \verb{<project.name>_vetted.merged_<YYYYMMDDHHMMSS>.xlsx}
 (blank: no prefix).}
@@ -115,22 +122,24 @@ Details). Files are always read with a UTF-8/Latin-1 fallback.}
 \code{$species} with the number of files per ID column (see Details);
 saved when \code{save.auto = TRUE}.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, a named list with \code{vetted.merged},
@@ -140,7 +149,8 @@ when \code{log.file = TRUE} and a file was skipped,
 the calling environment.
 \describe{
 \item{vetted.merged}{Columns \code{$filename},
-\code{$date.monitoringnight}, \code{$aru.name}, \code{$aru.model},
+\code{$date.monitoringnight}, \code{$aru.name}, \code{$aru.label},
+\code{$aru.model},
 \code{$aru.serial}, \code{$lat},
 \code{$longitude}, \code{$manid}, \code{$autoid.kp},
 \code{$autoid.sb}, any extra auto-ID columns, \code{$date},
@@ -235,6 +245,8 @@ species the reviewer assigned to the file), k-Pro auto ID to
 \code{$autoid.kp}, SonoBat auto ID to \code{$autoid.sb}.
 \item \code{\link{batz.datawrangler_call.datetime}} combines
 \code{$date} and \code{$time} into \code{$call.datetime}.
+\item \code{$aru.label} is added right after \code{$aru.name} (see
+"ARU labels").
 \item \code{$manid}, \code{$autoid.kp}, \code{$autoid.sb} and any extra
 auto-ID column are recoded with \code{\link{batz.batusa_recode.names}}
 (\code{batname.format.out = bat.names.out}, \code{regions =
@@ -247,6 +259,21 @@ that function.
 \code{$autoid.sb}. No \code{$manid.<other>} column is made for an
 extra auto-ID column.
 }
+
+\strong{ARU labels.} Every record gets \code{$aru.label}. With
+\code{aru.list}, a record whose \code{$aru.name} is in \code{aru.list}
+(case and leading / trailing spaces ignored) and whose monitoring night
+(\code{$date.monitoringnight}, else \code{$date}) falls within that row's
+\code{$date.start} to \code{$date.end} (both days included) takes that
+row's \code{$aru.label}. A blank \code{$date.start} or \code{$date.end}
+(or no such column, NOTE) leaves that end open. A record that fits more
+than one row takes the first of them (NOTE). Every other record takes its
+\code{$aru.name}: no \code{aru.list}, \code{$aru.name} not listed,
+outside the listed dates, no readable night, or a blank \code{$aru.label}
+(a NOTE gives the number of records per \code{$aru.name} for each case).
+Dates may be \verb{m/d/yyyy}, \verb{yyyy-mm-dd}, \verb{yyyymmdd} or an
+Excel date number; an \code{aru.list} date that can't be read stops the
+function.
 
 \strong{Vetting summary.} With \code{vetting.summary = TRUE},
 \code{vetted.merged_summary} has one row per unique \code{$aru.name} and
@@ -274,8 +301,7 @@ summary after the table has changed (e.g. by \code{$aru.label}), use
 saved as \verb{[<project.name>_]vetted.merged_<YYYYMMDDHHMMSS>.xlsx} and,
 with \code{vetting.summary = TRUE}, the summary as
 \verb{[<project.name>_]vetted.merged_summary_<YYYYMMDDHHMMSS>.xlsx}, both in
-\code{dir.save}, each with its table's tab (\code{vetted.merged} /
-\code{vetted.merged_summary}) and a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}). Nothing is saved when no file was merged (NOTE).
+\code{dir.save}, each with the tabs \code{data} (\code{vetted.merged} / \code{vetted.merged_summary}), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows), \code{aru.list} (a copy of \code{aru.list}, when one is given). Nothing is saved when no file was merged (NOTE).
 
 \strong{Log.} With \code{log.file = TRUE}, \code{vetted.merged_log.file}
 lists the skipped files only. If nothing was skipped, no log is created
@@ -283,6 +309,13 @@ lists the skipped files only. If nothing was skipped, no log is created
 \code{"All <n> files successfully merged, no log file created"} is
 printed (or a "no files found" message). The log is kept in R only.
 }
+\section{Workflow}{
+
+\code{batz.merge_vetted.acoustics()} -> \code{batz.generate.pltfr_*()}
+(e.g. \code{\link{batz.generate.pltfr_bat}},
+\code{\link{batz.generate.pltfr_bat.group}}).
+}
+
 \examples{
 \dontrun{
 # creates `vetted.merged` (and `vetted.merged_log.file`, if a file was
@@ -301,6 +334,11 @@ res <- batz.merge_vetted.acoustics(bat.names.out = "common_name",
                                    snake_case = TRUE,
                                    autoid.header_in = c("autoid", "Auto ID SB"),
                                    autoid.header_out = c("auto.kp", "auto.sb"))
+
+# $aru.label from an ARU list (aru.name, aru.label, date.start, date.end)
+batz.merge_vetted.acoustics(aru.list = "path/to/Norcross.arulist.csv",
+                            dir.load = "path/to/data")
+table(vetted.merged$aru.name, vetted.merged$aru.label)
 }
 
 }

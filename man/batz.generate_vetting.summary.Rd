@@ -10,26 +10,24 @@ batz.generate_vetting.summary(
   save.auto = TRUE,
   dir.save = getwd(),
   aru.name = c("aru.name", "aru.label"),
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
 \item{data}{(required) A data frame, or the path of a .csv or .xlsx file, e.g.
 \code{vetted.merged} from \code{\link{batz.merge_vetted.acoustics}} or
-the saved \verb{*vetted.merged_*.xlsx} (its first tab that is not
-\code{function.setting} or \code{log}). Needs the column chosen in
+the saved \verb{*vetted.merged_*.xlsx} (its \code{data} tab, else its first tab
+that is not \code{function.inputs} or \code{log}). Needs the column chosen in
 \code{aru.name} and at least one of \code{$manid}, \code{$autoid.kp},
 \code{$autoid.sb}. Headers are matched ignoring case and "." / "_" /
 spaces (so snake_case files work); a blank or \code{X} column of row
-numbers left by \code{write.csv()} is ignored. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+numbers left by \code{write.csv()} is ignored.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the file
 name: \verb{<project.name>_vetted.merged_summary.updated_<YYYYMMDDHHMMSS>.xlsx}
-(blank: no prefix). Tabs: \code{vetted.merged_summary.updated} and
-a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).}
+(blank: no prefix). Tabs:
+\code{data} (the updated summary), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows).}
 
 \item{save.auto}{(optional, default = \code{TRUE}) Default \code{TRUE}: the file is saved in \code{dir.save}.
 \code{FALSE}: no file is saved. \code{"BOTH"}: saved and printed.
@@ -45,22 +43,24 @@ in (created if needed).}
 \item{aru.name}{(optional, default = \code{c("aru.name", "aru.label")}) Character, \code{"aru.name"} (default) or
 \code{"aru.label"}: the column used as the ARU in the summary.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, \code{vetted.merged_summary.updated} (data frame), also

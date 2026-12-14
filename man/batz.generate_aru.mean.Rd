@@ -14,21 +14,19 @@ batz.generate_aru.mean(
   aru.set = "",
   set.name = "",
   vet.type = c("manid.sb", "manid.kp", "manid", "autoid.sb", "autoid.kp"),
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
 \item{data}{(required) Data frame, or the path of a .csv or .xlsx file (Excel: its
-first tab that is not \code{function.setting} or \code{log}), of vetted detections,
+\code{data} tab, else its first tab that is not \code{function.inputs} or \code{log}), of vetted detections,
 one row per file (pass), e.g. the merged acoustics made by
 \code{\link{batz.merge_vetted.acoustics}}. Needs the \code{aru.id} and
 \code{vet.type} columns, \code{$date.monitoringnight} (or
 \code{$call.datetime}) and \code{$filename} (or
 \code{$call.datetime}). Headers are matched ignoring case and "." /
-"_" / spaces. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+"_" / spaces.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{aru.list}{(optional, default = \code{NULL}) Optional data frame, or the path of a .csv or .xlsx file,
 of the project's ARUs (e.g. an \verb{*arulist.xlsx}): a column with the same
@@ -36,7 +34,8 @@ name as the \code{aru.id} column used, \code{$date.start} and
 \code{$date.end}. When an ARU of the set is listed, its rows' dates
 (both days included; several rows are added together) say which nights
 it was deployed. Default \code{NULL}: the deployment of each ARU is
-taken from the data (its first to its last night with records). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+taken from the data (its first to its last night with records).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Written in
 \code{$project.name} and put first in the file name.}
@@ -71,7 +70,7 @@ ARUs. For a data frame read with headers (e.g.
 }
 ARUs are matched to the \code{aru.id} values ignoring case and spaces at
 the ends. A data-frame column whose ARUs are \code{"all"} / \code{"All
-ARUs"} also means every ARU. When none of a single set's ARUs is in
+  ARUs"} also means every ARU. When none of a single set's ARUs is in
 \code{data}, or no set gives any rows, the function stops (no empty
 workbook is saved).}
 
@@ -87,26 +86,28 @@ are not counted as a species (log). Give one name to use another
 column, or several to set the order. A blank (\code{""}) gives the
 default.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, a list: \code{$aru.means} (the output data frame),
-\code{$function.setting}, \code{$log} (data frames of those tabs) and
+\code{$function.inputs}, \code{$log} (data frames of those tabs) and
 \code{$file} (the saved file, \code{NA} when not saved).
 \code{aru.means} is also created in the calling environment. File
 written: \verb{[<project.name>_]aru.mean_<YYYYMMDDHHMMSS>.xlsx} in
@@ -118,8 +119,7 @@ species, lists the ARUs that were deployed, active (recorded anything) and
 detected the species that night, and gives the mean passes per active
 ARU. Nights when an ARU was deployed but recorded nothing (it failed) are
 left out of the mean, so a failed ARU does not lower it. Saves an Excel
-file with the tabs \code{aru.means}, \code{function.setting} and
-\code{log}.
+file with the tabs \code{data} (the ARU means), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows), \code{aru.list} (a copy of \code{aru.list}, when one is given).
 }
 \details{
 \strong{One row} per set, monitoring night and species. The nights of a
@@ -130,7 +130,7 @@ not a species, but those records still show the ARU was active). Every
 species has a row on every night, with \code{0} when no ARU detected it,
 and each night also has an \code{"All Detections"} row (every record
 with a species, except \code{NoID} and \code{noise}, as in
-\code{\link{batz.generate_plotframe.bat}}).
+\code{\link{batz.generate.pltfr_bat}}).
 
 \strong{Columns} (in this order): \code{$project.name},
 \code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
@@ -146,9 +146,9 @@ HH:MM:SS}, taken from the date and time in \code{$filename}, else
 \code{$call.datetime}), and \code{$species.mean}
 (\code{$species.count / length(unique($aru.active))}: passes per active
 ARU), then the headers the plot functions read (as in
-\code{\link{batz.generate_plotframe.bat}}): \code{$aru.name} (=
+\code{\link{batz.generate.pltfr_bat}}): \code{$aru.name} (=
 \code{$set.name}), \code{$date} (= \code{$date.monitoringnight}),
-\code{$observations.count} (= \code{$species.mean}) and
+\code{$observation.count} (= \code{$species.mean}) and
 \code{$detectors} (the number of active ARUs). The table can be given
 straight to \code{\link{batz.plot.barline_meancalls.weather}} as
 \code{data}. ARU lists are separated by \code{"; "}.

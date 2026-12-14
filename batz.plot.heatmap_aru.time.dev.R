@@ -2,7 +2,7 @@
 # batz.plot.heatmap_aru.time.dev.R
 # -----------------------------------------------------------------------------
 # Dev / test script for batz.plot.heatmap_aru.time() (Batz package).
-# Made-up SM4 system checks -> batz.generate_plotframe.sm4() -> heatmap,
+# Made-up SM4 system checks -> batz.generate.pltfr_sm4() -> heatmap,
 # with and without suntimes (suntimes is optional: no Dawn / Dusk lines).
 # Run the whole script; the PNGs are saved in dir.out.
 # =============================================================================
@@ -18,7 +18,7 @@ sm4 <- data.frame(aru.name = "AYERS", date = format(t, "%Y-%m-%d"), time = forma
                   mic0.type = "U2", power.v = 6.4, temperature.c = 21.5, files = 1, scrubbed = 0)
 gap <- t >= as.POSIXct("2026-06-27 22:00:00", tz = "UTC") & t < as.POSIXct("2026-06-28 00:00:00", tz = "UTC")
 sm4 <- sm4[!gap, ]
-pf <- batz.generate_plotframe.sm4(sm4, dir.save = NULL)            # NOTE: most likely schedule ... observed 20:03-05:40
+pf <- batz.generate.pltfr_sm4(sm4, dir.save = NULL)            # NOTE: most likely schedule ... observed 20:03-05:40
 ok(sum(pf$mins.oper == 0) == 8, "2-hour gap -> 8 intervals of 0")
 
 fl <- batz.generate_figlist(functions = "batz.plot.heatmap_aru.time", dir.save = NULL)$fig.list
@@ -100,7 +100,7 @@ ok(hm(r10$plots[[1]]$y.start) == "18:00" && hm(r10$plots[[1]]$y.end) == "07:00",
 ## typed into the call (call > fig.list)
 r11 <- batz.plot.heatmap_aru.time(data = pfu, fig.list = fl10, suntimes = stu, project.name = "ycall", dir.save = dir.out, time.start = "22:00")
 ok(hm(r11$plots[[1]]$y.start) == "22:00", "time.start typed into the call wins over the fig.list")
-## inferred schedule from batz.generate_plotframe.sm4 ("observed HH:MM-HH:MM"), no suntimes needed
+## inferred schedule from batz.generate.pltfr_sm4 ("observed HH:MM-HH:MM"), no suntimes needed
 fl12 <- fl; fl12$time.start <- ""; fl12$time.end <- ""
 r12 <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl12, project.name = "yobs", dir.save = dir.out)
 print(unique(pf$aru.schedule))
@@ -240,13 +240,13 @@ ok(hm(rs$plots[[1]]$y.end) == "08:00" && hm(rs$plots[[1]]$y.start) == "19:00",
 
 ## ---- 15. pooled settings without this function's tab; aes.style written another way ----
 pl <- list(pltop.bar_activity.site = Batz:::batz.db("plotopts.batz.plot.bar_activity.site"))
-out <- capture.output(rm1 <- batz.plot.heatmap_aru.time(pf, fl, st, aes.plotopts = pl, dir.save = dir.out, save.auto = FALSE))
+out <- capture.output(rm1 <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl, suntimes = st, aes.plotopts = pl, dir.save = dir.out, save.auto = FALSE))
 ok(length(rm1$ggplots) == 1 && any(grepl("has no pltop.heatmap_aru.time table", out)), "pooled list without the tab: NOTE, built-in settings used")
-e <- try(batz.plot.heatmap_aru.time(pf, fl, st, aes.plotopts = unname(pl), dir.save = dir.out, save.auto = FALSE), silent = TRUE)
+e <- try(batz.plot.heatmap_aru.time(data = pf, fig.list = fl, suntimes = st, aes.plotopts = unname(pl), dir.save = dir.out, save.auto = FALSE), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("no names", e), "unnamed list: error says to name it with the sheet names")
 po2 <- Batz:::batz.db("plotopts.batz.plot.heatmap_aru.time"); names(po2)[names(po2) == "override.value"] <- "bristol_nh"
 po2$bristol_nh[po2$parameter == "dawn.color"] <- "orange"
-ra <- batz.plot.heatmap_aru.time(pf, fl, st, aes.plotopts = po2, aes.style = "Bristol NH", dir.save = dir.out, save.auto = FALSE)
+ra <- batz.plot.heatmap_aru.time(data = pf, fig.list = fl, suntimes = st, aes.plotopts = po2, aes.style = "Bristol NH", dir.save = dir.out, save.auto = FALSE)
 ok(identical(unname(ra$ggplots[[1]]$scales$get_scales("colour")$palette(3)[1]), "orange"),
    "aes.style \"Bristol NH\" finds the column bristol_nh (case, space, \"_\" ignored)")
 
@@ -258,7 +258,7 @@ pe <- Batz:::batz.db("plotopts.batz.plot.heatmap_aru.time")
 pe$override.value[pe$parameter == "strip.text.size"] <- "12"                                            # fig.list wins over plotopts
 pe$override.value[pe$parameter == "legend.text.size"] <- "6"; pe$override.value[pe$parameter == "axis.text.y.size"] <- "5"
 pe$default.value[pe$parameter == "reference.line.legend.title"] <- "NA"
-re <- batz.plot.heatmap_aru.time(pf2, fe, st, aes.plotopts = pe, project.name = "excel", dir.save = dir.out, ggsave.dpi = 100)
+re <- batz.plot.heatmap_aru.time(data = pf2, fig.list = fe, suntimes = st, aes.plotopts = pe, project.name = "excel", dir.save = dir.out, ggsave.dpi = 100)
 th <- re$ggplots[[1]]$theme
 ok(hm(re$plots[[1]]$y.start) == "20:00" && hm(re$plots[[1]]$y.end) == "08:00", "Excel time 0.8333 = 20:00; time.end 08:00")
 ok(identical(yb(re), c("20:00", "22:00", "00:00", "02:00", "04:00", "06:00", "08:00")), "time.interval 120 from the fig.list: every 2 hours, 20:00 lowest")

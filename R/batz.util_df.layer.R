@@ -14,9 +14,11 @@
 #'     \code{$suntimes.aru} for \code{suntimes} is);
 #'   \item else the table that has all of \code{need} (headers matched the
 #'     same way), when \code{need} is given;
-#'   \item else the only table that is not a \code{function.setting},
-#'     \code{log} (\code{*_log.file}) or \code{descriptions} tab (e.g. the
-#'     \code{aru.means} table of a \code{batz.generate_aru.mean} workbook);
+#'   \item else the table named \code{data} (the main table of a saved
+#'     Batz workbook);
+#'   \item else the only table that is not a \code{function.inputs} (or old
+#'     \code{function.setting}), \code{log} (\code{*_log.file}),
+#'     \code{descriptions} or \code{aru.list} tab;
 #'   \item else the only table in the list.
 #' }
 #' Otherwise the function stops and lists the tables found. A list with no
@@ -50,8 +52,9 @@ util_df.layer <- function(x, name, FN, need = NULL) {
   if (!length(pick)) pick <- which(nzchar(key(leaf)) & grepl(key(name), key(leaf), fixed = TRUE))
   if (!length(pick) && length(need))
     pick <- which(vapply(found, function(f) all(key(need) %in% key(names(f$df))), logical(1)))
-  ## a Batz output list: its function.setting / log / description tabs are not data
-  meta <- grepl("^(functionsetting|log|logfile|.*logfile|descriptions?|readme|settings?)$", key(leaf))
+  ## a Batz output list: its main table is 'data'; function.inputs / log / description / aru.list tabs are not data
+  if (!length(pick)) pick <- which(key(leaf) == "data")
+  meta <- grepl("^(functionsetting|functioninputs|log|logfile|.*logfile|descriptions?|readme|settings?|arulist)$", key(leaf))
   if (!length(pick) && sum(!meta) == 1) pick <- which(!meta)
   if (!length(pick) && length(found) == 1) pick <- 1L
   if (!length(pick))

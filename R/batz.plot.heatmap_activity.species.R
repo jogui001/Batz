@@ -1,8 +1,8 @@
 #' Heatmap of bat activity by date and time of day (v2)
 #'
-#' Draws ggplot2 heatmaps of observation counts (\code{$observations.count})
+#' Draws ggplot2 heatmaps of observation counts (\code{$observation.count})
 #' with date on the X axis and time of day on the Y axis, and saves each as
-#' a PNG. Built for the output of \code{\link{batz.generate_plotframe.bat}}
+#' a PNG. Built for the output of \code{\link{batz.generate.pltfr_bat}}
 #' (e.g. with \code{pool.interval = "15 min"}), but works on any data frame
 #' with a date column, a time column and a count column.
 #'
@@ -49,7 +49,7 @@
 #'
 #' \strong{Date column.} If \code{data} has a column named \code{date.col}
 #' (case and \code{"."}/\code{"_"} ignored) it is used. Otherwise, for a
-#' \code{batz.generate_plotframe.bat()} frame, \code{$date} is used, with
+#' \code{batz.generate.pltfr_bat()} frame, \code{$date} is used, with
 #' \code{$groupby.date} telling whether it holds monitoring nights or
 #' calendar dates. Records before noon are moved to the next calendar day
 #' (or previous monitoring night) when the layout differs from the date
@@ -61,8 +61,8 @@
 #' \code{"21:15:00"} or \code{"9:15 PM"}). Each record goes in the bin its
 #' time falls in, and counts in the same date and bin are summed; empty
 #' bins are 0. Rows with an unreadable date, time or count are dropped with
-#' a NOTE. An old \code{$obs} count column is still accepted with a
-#' WARNING. If \code{data} was pooled at a coarser interval than
+#' a NOTE. Old count headers \code{$observations.count} and \code{$obs} are
+#' still accepted (used as \code{$observation.count}, with a WARNING). If \code{data} was pooled at a coarser interval than
 #' \code{bin.intervals} (\code{$pool.interval}), a NOTE says each pool's
 #' count goes in the bin of its start time.
 #'
@@ -155,8 +155,25 @@
 #' \code{heat2.figlist.csv} for an example.
 #'
 #' @param data (required) Data frame to plot. Needs a date column (see Details), the
-#'   \code{time.col} column and \code{$observations.count} (or \code{$obs}).
+#'   \code{time.col} column and \code{$observation.count} (old
+#'   \code{$observations.count} / \code{$obs} also read, WARNING).
 #'   \code{$group} and \code{$spp.id} are used to split and select plots.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param fig.list (optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional data frame, one row per plot (see Details).
+#'   \code{NULL} (default) = one plot per group x spp.id.
+#'   Cells holding "NA" (a heading not used by this plot type, as in
+#'   \code{\link{batz.generate_figlist}}) or the template's
+#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
+#'   \code{"optional_2026-04-03"}) are treated as blank.
+#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+#'   plotted; rows with \code{FALSE}, any other entry or a blank are
+#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
+#'   row plotted (NOTE).
+#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+#'   (its \code{fig.list} tab), or a list of data frames such as the template
+#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   \code{$fig.list} table). Headers are matched ignoring case and
+#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional plot-settings data frame
 #'   (\code{pltop.heatmap_activity.species.csv}) with \code{$category},
@@ -181,22 +198,6 @@
 #'   \code{legend.text.size}, \code{strip.text.size} (panel titles),
 #'   \code{strip.text.face}): a blank row keeps the function's own value; the
 #'   \code{.x} / \code{.y} rows override the general one for that axis.
-#' @param fig.list (optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional data frame, one row per plot (see Details).
-#'   \code{NULL} (default) = one plot per group x spp.id.
-#'   Cells holding "NA" (a heading not used by this plot type, as in
-#'   \code{\link{batz.generate_figlist}}) or the template's
-#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
-#'   \code{"optional_2026-04-03"}) are treated as blank.
-#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-#'   plotted; rows with \code{FALSE}, any other entry or a blank are
-#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
-#'   row plotted (NOTE).
-#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-#'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
-#'   \code{$fig.list} table). Headers are matched ignoring case and
-#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
-#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 #'   of the file name when \code{fig.list = NULL} (fig.list plots are named
 #'   from \code{$plot.name}).
@@ -248,25 +249,30 @@
 #'   joined with ";". Used before the fig.list row and \code{aes.plotopts}
 #'   (see "Where each setting comes from"). A NOTE lists the settings used
 #'   and any name the function does not use.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a list:
 #'   \describe{
 #'     \item{data}{The binned counts, one row per plot, facet, date and time
 #'       bin: \code{$facet}, \code{$date}, \code{$time} (bin start, HH:MM),
-#'       \code{$observations.count}, \code{$count.bin} (legend bin;
+#'       \code{$observation.count}, \code{$count.bin} (legend bin;
 #'       \code{NA} for a continuous scale) and \code{$plot} (file name
 #'       without \code{.png}). \code{NULL} if nothing was plotted.}
 #'     \item{plots}{Named list of ggplot objects (names = file names without
@@ -294,7 +300,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' plfr <- batz.generate_plotframe.bat(vetted.merged, pool.interval = "15 min")
+#' plfr <- batz.generate.pltfr_bat(vetted.merged, pool.interval = "15 min")
 #'
 #' # no fig.list: one plot per group x species
 #' batz.plot.heatmap_activity.species(plfr[plfr$spp.id == "lano", ],
@@ -319,8 +325,8 @@
 #'
 #' @export
 batz.plot.heatmap_activity.species <- function(data,
-                                               aes.plotopts = util_session.default("pltop.pooled", NULL),
                                                fig.list = util_session.default("fig.list", NULL),
+                                               aes.plotopts = util_session.default("pltop.pooled", NULL),
                                                project.name = util_session.default("project.name", "new.project"),
                                                save.auto = TRUE,
                                                dir.save = getwd(),
@@ -335,11 +341,8 @@ batz.plot.heatmap_activity.species <- function(data,
                                                time.interval = "1 hour",
                                                time.start = "15:00",
                                                ...,
-                                               beep.finished = FALSE,
-                                               beep.success = 4,
-                                               beep.failure = 9,
-                                               beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                               beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.heatmap_activity.species")
   if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.heatmap_activity.species", need = c("plot", "plot.type", "plot.set"))
@@ -418,13 +421,11 @@ batz.plot.heatmap_activity.species <- function(data,
   }
 
   ## ---- data columns that don't depend on settings
+  data <- util_count.header(data, "batz.plot.heatmap_activity.species")   # old $obs / $observations.count (WARNING)
   std <- standardize.headers(names(data))
-  count.idx <- match(c("observations_count", "observation_count", "obs"), std)
+  count.idx <- match("observation_count", std)
   count.idx <- count.idx[!is.na(count.idx)]
-  if (length(count.idx) == 0) stop("`data` needs an $observations.count (or $obs) column.")
-  if (std[count.idx[1]] == "obs") {
-    cat("WARNING: `data` has the old header $obs - used as $observations.count.\n")
-  }
+  if (length(count.idx) == 0) stop("`data` needs an $observation.count column (old $observations.count / $obs also read).")
   group.idx <- match("group", std)
   spp.idx <- match("spp_id", std)
 
@@ -832,7 +833,7 @@ heatmap2.draw <- function(pu, job, setting, num.opt, bin.mins, bin.vals, bin.col
 
   grid$time <- clock.label(grid$bin)
   out.grid <- data.frame(facet = as.character(grid$facet), date = grid$date, time = grid$time,
-                         observations.count = grid$count, stringsAsFactors = FALSE)
+                         observation.count = grid$count, stringsAsFactors = FALSE)
   out.grid$count.bin <- if (scale.mode == "discrete") as.character(grid$count.bin) else NA_character_
   list(plot = p, grid = out.grid)
 }

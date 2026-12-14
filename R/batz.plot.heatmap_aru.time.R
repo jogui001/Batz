@@ -17,8 +17,44 @@
 #'   \code{$mins2.noon.mon} (minutes from that night's noon to the interval).
 #'   A column named exactly \code{aru} is used as \code{$aru.name} when there
 #'   is no \code{aru.name} column. Optional: \code{$aru.schedule} (as in
-#'   \code{\link{batz.generate_plotframe.sm4}} output), used for the Y-axis
+#'   \code{\link{batz.generate.pltfr_sm4}} output), used for the Y-axis
 #'   limits when \code{time.start} or \code{time.end} is blank.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param suntimes (optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}: no Dawn and Dusk lines are
+#'   drawn (the Midnight line still is). Otherwise a data frame of sunrise
+#'   and sunset times, e.g. the output of
+#'   \code{\link{batz.generate_suntimes.arulist}}. Required columns:
+#'   \code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
+#'   \code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
+#'   \code{$schedule1}, \code{$schedule2}, \code{$sunset},
+#'   \code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
+#'   \code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix}
+#'   (old spellings \code{schedual1} / \code{schedual2} are still accepted).
+#'   Only \code{$aru.name}, \code{$date}, \code{$time.zone}, \code{$sunset}
+#'   (Dusk) and \code{$sunrise.monitoringnight} (Dawn: the sunrise that ends
+#'   the night starting on \code{$date}) are used for drawing.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param fig.list (required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
+#'   \code{$plot.type}, \code{$plot.name}, \code{$plot.set},
+#'   \code{$date.format}, \code{$date.start}, \code{$date.end},
+#'   \code{$xaxe.interval}, \code{$xaxe.title}, \code{$yaxe.title}.
+#'   Optional: \code{$date.interval}, \code{$facet.label}, \code{$time.start}, \code{$time.end},
+#'   \code{$time.interval}. Other columns (species and facet columns of a
+#'   shared fig.list) are ignored.
+#'   See Details.
+#'   Cells holding "NA" (a heading not used by this plot type, as in
+#'   \code{\link{batz.generate_figlist}}) or the template's
+#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
+#'   \code{"optional_2026-04-03"}) are treated as blank.
+#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+#'   plotted; rows with \code{FALSE}, any other entry or a blank are
+#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
+#'   row plotted (NOTE).
+#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+#'   (its \code{fig.list} tab), or a list of data frames such as the template
+#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   \code{$fig.list} table). Headers are matched ignoring case and
+#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
 #'   parameter, e.g. \verb{pltop.heatmap_aru.time.csv}. Required columns:
@@ -50,42 +86,6 @@
 #'   \code{legend.text.size}, \code{strip.text.size} (panel titles),
 #'   \code{strip.text.face}): a blank row keeps the function's own value; the
 #'   \code{.x} / \code{.y} rows override the general one for that axis.
-#' @param fig.list (required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
-#'   \code{$plot.type}, \code{$plot.name}, \code{$plot.set},
-#'   \code{$date.format}, \code{$date.start}, \code{$date.end},
-#'   \code{$xaxe.interval}, \code{$xaxe.title}, \code{$yaxe.title}.
-#'   Optional: \code{$date.interval}, \code{$facet.label}, \code{$time.start}, \code{$time.end},
-#'   \code{$time.interval}. Other columns (species and facet columns of a
-#'   shared fig.list) are ignored.
-#'   See Details.
-#'   Cells holding "NA" (a heading not used by this plot type, as in
-#'   \code{\link{batz.generate_figlist}}) or the template's
-#'   \code{"optional_<example>"} (an optional heading left as it is, e.g.
-#'   \code{"optional_2026-04-03"}) are treated as blank.
-#'   Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-#'   plotted; rows with \code{FALSE}, any other entry or a blank are
-#'   skipped (NOTE). A fig.list with no \code{$plot} column has every
-#'   row plotted (NOTE).
-#'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-#'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
-#'   \code{$fig.list} table). Headers are matched ignoring case and
-#'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
-#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
-#' @param suntimes (optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}: no Dawn and Dusk lines are
-#'   drawn (the Midnight line still is). Otherwise a data frame of sunrise
-#'   and sunset times, e.g. the output of
-#'   \code{\link{batz.generate_suntimes.arulist}}. Required columns:
-#'   \code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
-#'   \code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
-#'   \code{$schedule1}, \code{$schedule2}, \code{$sunset},
-#'   \code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
-#'   \code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix}
-#'   (old spellings \code{schedual1} / \code{schedual2} are still accepted).
-#'   Only \code{$aru.name}, \code{$date}, \code{$time.zone}, \code{$sunset}
-#'   (Dusk) and \code{$sunrise.monitoringnight} (Dawn: the sunrise that ends
-#'   the night starting on \code{$date}) are used for drawing.
-#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 #'   of each saved file name.
 #' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
@@ -127,19 +127,24 @@
 #'   \code{$default.value}). A setting given here does not need a row in
 #'   \code{aes.plotopts}. A NOTE lists the settings used and any name the
 #'   function does not use.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a list with \code{$plots} and \code{$ggplots}, keyed by
 #'   the row number among the kept \code{fig.list} rows (\code{"1"},
@@ -250,7 +255,7 @@
 #'       \item \code{"deployment"} / \code{"recovery"},
 #'         \code{"observed continuous"} and schedules that cross noon give
 #'         the full Noon-to-Noon axis; \code{"observed HH:MM-HH:MM"} (from
-#'         \code{batz.generate_plotframe.sm4}) uses those times.
+#'         \code{batz.generate.pltfr_sm4}) uses those times.
 #'       \item With no \code{$aru.schedule} column, a blank or unknown
 #'         schedule, or a sun-based schedule without \code{suntimes}, the
 #'         range of the plotted intervals is used (NOTE).
@@ -386,9 +391,9 @@
 #'
 #' @export
 batz.plot.heatmap_aru.time <- function(data,
-                                       aes.plotopts = util_session.default("pltop.pooled", NULL),
-                                       fig.list = util_session.default("fig.list"),
                                        suntimes = util_session.default("suntimes", NULL),
+                                       fig.list = util_session.default("fig.list"),
+                                       aes.plotopts = util_session.default("pltop.pooled", NULL),
                                        project.name = util_session.default("project.name", "new.project"),
                                        save.auto = TRUE,
                                        dir.save = getwd(),
@@ -396,11 +401,8 @@ batz.plot.heatmap_aru.time <- function(data,
                                        strip.special = TRUE,
                                        strip.special.plotopts = FALSE,
                                        ...,
-                                       beep.finished = FALSE,
-                                       beep.success = 4,
-                                       beep.failure = 9,
-                                       beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                       beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.plot.heatmap_aru.time", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   ## settings typed into the call: used before fig.list and plotopts
@@ -997,7 +999,7 @@ sm4heat_y_window <- function(job, get.setting, pd, sdb, y.ref.noon, bin.minutes,
 #'
 #' Minutes from the axis noon, c(start, end). Schedules from the aru.scheduals
 #' table of Batz_reference_db, or "observed HH:MM-HH:MM" / "observed
-#' continuous" (batz.generate_plotframe.sm4). A sun-based time uses the
+#' continuous" (batz.generate.pltfr_sm4). A sun-based time uses the
 #' earliest (start) or latest (end) sunset / sunrise in the plotted suntimes;
 #' without suntimes, an unknown schedule or no $aru.schedule column, the
 #' plotted tiles' own range is used (NOTE).
@@ -1006,7 +1008,7 @@ sm4heat_y_window <- function(job, get.setting, pd, sdb, y.ref.noon, bin.minutes,
 sm4heat_schedule_window <- function(pd, sdb, y.ref.noon, bin.minutes, job.label) {
   tiles <- c(min(pd$mins2.noon.mon, na.rm = TRUE), max(pd$mins2.noon.mon, na.rm = TRUE) + bin.minutes)
   if (!"aru.schedule" %in% names(pd)) {
-    cat(sprintf("NOTE: '%s' - time.start / time.end blank and data has no $aru.schedule - the range of the plotted intervals is used (re-run batz.generate_plotframe.sm4() to add it).\n", job.label))
+    cat(sprintf("NOTE: '%s' - time.start / time.end blank and data has no $aru.schedule - the range of the plotted intervals is used (re-run batz.generate.pltfr_sm4() to add it).\n", job.label))
     return(tiles)
   }
   nm <- trimws(unlist(strsplit(as.character(pd$aru.schedule), ";", fixed = TRUE)))

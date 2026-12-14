@@ -3,11 +3,10 @@
 #' Reads every Kaleidoscope Pro "by site, by night" summary (MLE presence
 #' test) file in a folder, merges them into one table
 #' (\code{mle.merged}), and writes an Excel workbook of the standard MLE
-#' tables: \code{Raw} (every column as read), \code{P-values} (passes and
+#' tables: \code{data} (\code{mle.merged}), \code{Raw} (every column as read), \code{P-values} (passes and
 #' species p-values), \code{Numbers} (number of files and species
 #' passes), \code{both} (the Numbers and P-values tables of each site, one
-#' after the other) and \code{function.setting} (one row per argument:
-#' \code{$setting}, \code{$value.entered}, \code{$value.used}). With
+#' after the other), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows) and \code{aru.list} (a copy of \code{aru.list}, when one is given). With
 #' \code{aru.list}, the sites are renamed with \code{$aru.label}.
 #'
 #' @param aru.list (optional, default = \code{NULL}) A data frame, or the path of a CSV
@@ -75,19 +74,24 @@
 #'   shown on the \code{P-values} (passes) and \code{Numbers} sheets.
 #'   \code{"0"}: unchanged; \code{""}: blank; \code{"-"} (or any other text):
 #'   that text. Only a value of exactly 0 is replaced (10 stays 10).
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @details
 #' \strong{Input files.} Kaleidoscope's \verb{*_bySite_byNight*.csv}
@@ -185,11 +189,8 @@ batz.generate_mle.tables <- function(aru.list = NULL,
                                      strip.special = TRUE,
                                      table.style = c("table1", "table2", "table3", "table4"),
                                      zero.symbol = "0",
-                                     beep.finished = FALSE,
-                                     beep.success = 4,
-                                     beep.failure = 9,
-                                     beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                     beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.generate_mle.tables")
   FN <- "batz.generate_mle.tables"
@@ -502,8 +503,14 @@ batz.generate_mle.tables <- function(aru.list = NULL,
     f.out <- file.path(dir.save, paste0(pj, "mle.tables_", format(Sys.time(), "%Y%m%d%H%M%S"), ".xlsx"))
     tbls <- lapply(groups, function(g) g$df[!startsWith(names(g$df), ".gap")])
     tbls$both <- both
-    tbls$function.setting <- sv$setting()
-    util_save_setting_tab(wb, tbls$function.setting)
+    ## standard tabs: data (mle.merged) first, function.inputs, log (+ skipped files), aru.list
+    std <- sv$std(c(list(data = mle.merged), tbls, list(log = if (length(log.rows)) do.call(rbind, log.rows))))
+    openxlsx::addWorksheet(wb, "data")
+    openxlsx::writeData(wb, "data", mle.merged, headerStyle = openxlsx::createStyle(textDecoration = "bold"))
+    openxlsx::freezePane(wb, "data", firstRow = TRUE)
+    openxlsx::worksheetOrder(wb) <- c(length(openxlsx::sheets(wb)), seq_len(length(openxlsx::sheets(wb)) - 1))
+    util_save_setting_tab(wb, std)
+    tbls <- std
     res <- sv$out(tbls, f.out, function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE))
     if (sv$save && file.exists(f.out)) out.file <- f.out
   }

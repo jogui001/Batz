@@ -40,8 +40,8 @@ ok(sum(s2$manid_count) == sum(s1$manid_count), "same totals by label as by name"
 s3 <- batz.generate_vetting.summary(f.in, aru.name = "aru.label", dir.save = file.path(dir.t, "out"), project.name = "Test Proj")
 f <- list.files(file.path(dir.t, "out"))
 ok(length(f) == 1 && grepl("^Test-Proj_vetted\\.merged_summary\\.updated_[0-9]{14}\\.xlsx$", f), "saved as <project.name>_vetted.merged_summary.updated_<stamp>.xlsx")
-ok(identical(readxl::excel_sheets(file.path(dir.t, "out", f)), c("vetted.merged_summary.updated", "function.setting")),
-   "tabs: vetted.merged_summary.updated, function.setting")
+ok(identical(readxl::excel_sheets(file.path(dir.t, "out", f)), c("data", "function.inputs", "log")),
+   "tabs: data, function.inputs, log")
 ## data as an .xlsx path (a Batz output: data tab first, then function.setting)
 f.x <- file.path(dir.t, "x_vetted.merged.xlsx")
 openxlsx::write.xlsx(list(vetted.merged = vm, function.setting = data.frame(setting = "function", value.entered = "", value.used = "x")), f.x)

@@ -6,10 +6,10 @@
 \usage{
 batz.plot.bar_activity.site(
   data,
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
   aru.list = NULL,
-  fig.list = util_session.default("fig.list", NULL),
   suntimes = util_session.default("suntimes", NULL),
+  fig.list = util_session.default("fig.list", NULL),
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
   project.name = util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -20,29 +20,71 @@ batz.plot.bar_activity.site(
   strip.special.plotopts = FALSE,
   trim.noid = FALSE,
   ...,
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
 \item{data}{(required) Data frame of per-species, per-night counts, normally the
-output of \code{\link{batz.generate_plotframe.bat}}. Required columns:
-\code{$spp.id}, \code{$date}, \code{$observations.count}, plus the
+output of \code{\link{batz.generate.pltfr_bat}}. Required columns:
+\code{$spp.id}, \code{$date}, \code{$observation.count}, plus the
 grouping column named by the row's \code{$plot.group} (default
-\code{$group}). Old header \code{$obs} is still accepted (used as
-\code{$observations.count}, with a WARNING). Raw \code{$spp.id} values
+\code{$group}). Old headers \code{$observations.count} and \code{$obs} are still accepted (used as
+\code{$observation.count}, with a WARNING). Raw \code{$spp.id} values
 \code{40kMyo} or \code{40kHzMyo} (any case or punctuation) are treated
 as 40kHzMyo.
 \strong{Raw detections:} a \code{data} with no
-\code{$observations.count} (or \code{$obs}) column is read as one row
+\code{$observation.count} (or old \code{$observations.count} / \code{$obs}) column is read as one row
 per detection (e.g. a vetting sheet, one row per call file). The
 species column is named by \code{spp.id} and the monitoring night by
 \code{groupby.date}; blank species become \code{"NOID"}. Rows are
 counted per night, species and group (\code{$group}, else
 \code{$aru.name}, else one group \code{"all"}), and an
-\code{"All Detections"} row per night and group holds the total (NOTE). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+\code{"All Detections"} row per night and group holds the total (NOTE).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{aru.list}{(optional, default = \code{NULL}) Optional, default \code{NULL}. The ARU list: a data frame
+(or the path to a \code{.csv}, e.g. an \verb{*arulist.csv}) with
+\code{$aru.name} and \code{$aru.label}, and optionally
+\code{$date.start} / \code{$date.end} (headers matched ignoring case
+and "." / "_" / space; a blank \code{$aru.label} is the
+\code{$aru.name}). An ARU moved during the season has one row per
+location, each with its own dates and label. Used for fig.list rows
+with \code{$plot.set_label}; without it the data's own
+\code{$aru.label} column is used, and a row with
+\code{$plot.set_label} and neither is skipped (NOTE).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{suntimes}{(optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Data frame of sunrise and sunset times, e.g. the output of
+\code{\link{batz.generate_suntimes.arulist}}. Its headers are checked
+(\code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
+\code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
+\code{$schedule1}, \code{$schedule2}, \code{$sunset},
+\code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
+\code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix};
+old \code{schedual1} / \code{schedual2} are still accepted), but the
+values are not used in the plot.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Data frame, one row per plot. Default \code{NULL}: one
+plot of "All detections" for every night in \code{data}, all groups
+pooled into one bar per night (NOTE). See "fig.list columns" in
+Details. Column names must be unique. A header that
+\code{read.csv()} turned into \code{X40khzmyo} is read as
+\code{40khzmyo}.
+Cells holding "NA" (a heading not used by this plot type, as in
+\code{\link{batz.generate_figlist}}) or the template's
+\code{"optional_<example>"} (an optional heading left as it is, e.g.
+\code{"optional_2026-04-03"}) are treated as blank.
+Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+plotted; rows with \code{FALSE}, any other entry or a blank are
+skipped (NOTE). A fig.list with no \code{$plot} column has every
+row plotted (NOTE).
+\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+(its \code{fig.list} tab), or a list of data frames such as the template
+workbook loaded with \code{batz.datawrangler_load.files()} (its
+\code{$fig.list} table). Headers are matched ignoring case and
+"." / "_" / space (\code{time_start} is read as \code{$time.start}).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
 parameter, e.g. \verb{pltop.bar_activity.site.csv} from
@@ -76,47 +118,6 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 Every setting is read from the function call first, then a fig.list
 column of the same name, then plotopts (\code{aes.style} column, then
 \code{$default.value}).}
-
-\item{aru.list}{(optional, default = \code{NULL}) Optional, default \code{NULL}. The ARU list: a data frame
-(or the path to a \code{.csv}, e.g. an \verb{*arulist.csv}) with
-\code{$aru.name} and \code{$aru.label}, and optionally
-\code{$date.start} / \code{$date.end} (headers matched ignoring case
-and "." / "_" / space; a blank \code{$aru.label} is the
-\code{$aru.name}). An ARU moved during the season has one row per
-location, each with its own dates and label. Used for fig.list rows
-with \code{$plot.set_label}; without it the data's own
-\code{$aru.label} column is used, and a row with
-\code{$plot.set_label} and neither is skipped (NOTE). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
-
-\item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Data frame, one row per plot. Default \code{NULL}: one
-plot of "All detections" for every night in \code{data}, all groups
-pooled into one bar per night (NOTE). See "fig.list columns" in
-Details. Column names must be unique. A header that
-\code{read.csv()} turned into \code{X40khzmyo} is read as
-\code{40khzmyo}.
-Cells holding "NA" (a heading not used by this plot type, as in
-\code{\link{batz.generate_figlist}}) or the template's
-\code{"optional_<example>"} (an optional heading left as it is, e.g.
-\code{"optional_2026-04-03"}) are treated as blank.
-Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-plotted; rows with \code{FALSE}, any other entry or a blank are
-skipped (NOTE). A fig.list with no \code{$plot} column has every
-row plotted (NOTE).
-\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-(its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
-\code{$fig.list} table). Headers are matched ignoring case and
-"." / "_" / space (\code{time_start} is read as \code{$time.start}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
-
-\item{suntimes}{(optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Data frame of sunrise and sunset times, e.g. the output of
-\code{\link{batz.generate_suntimes.arulist}}. Its headers are checked
-(\code{$aru.name}, \code{$date}, \code{$date.monitoringnight},
-\code{$sunregion}, \code{$time.zone}, \code{$sunregion.type},
-\code{$schedule1}, \code{$schedule2}, \code{$sunset},
-\code{$sunset.unix}, \code{$sunrise}, \code{$sunrise.unix},
-\code{$sunrise.monitoringnight}, \code{$sunrise.monitoringnight.unix};
-old \code{schedual1} / \code{schedual2} are still accepted), but the
-values are not used in the plot. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. Put at the
 start of every saved file name. A blank value leaves it out.}
@@ -182,22 +183,24 @@ taken from the function call, then the fig.list row, then \code{aes.plotopts} (i
 \code{aes.plotopts}. A NOTE lists the settings used and any name the
 function does not use.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, a list with \code{$plots} and \code{$ggplots}, keyed by
@@ -214,7 +217,7 @@ or \code{"row N"}) and the \code{fig.list} row.}
 or \code{"40kHzMyo"}), \code{$group.val} and \code{$obs.plot} (bar
 height on the transformed axis). When pooled, only
 \code{$spp.common}, \code{$facet.panel.value}, \code{$bar.type},
-\code{$date.parsed}, \code{$observations.count},
+\code{$date.parsed}, \code{$observation.count},
 \code{$group.val} (\code{"pooled"}) and \code{$obs.plot}.}
 \item{\code{$panel.labels}, \code{$facpan}, \code{$spp.plot}}{Facet
 titles, facet list and the species list used to filter.}
@@ -253,7 +256,7 @@ year from a same-year end date, then cut each word of the facet IDs,
 Draws the standard report plot of nightly observation counts. For each
 species facet (plus an optional "All detections" facet and an optional
 40kHzMyo overlay) it shows one bar per night with that night's
-\code{$observations.count}. Several groups (e.g. ARUs) can be pooled into
+\code{$observation.count}. Several groups (e.g. ARUs) can be pooled into
 one bar or drawn side by side. One PNG is saved per \code{fig.list} row
 whose \code{$plot.type} is \code{"bar_activity.site"} (or one per facet
 when \code{$facet.plot = FALSE}).
@@ -316,7 +319,7 @@ column to include, separated by ";" (e.g.
 ignored), matched ignoring case. Without a ";", values separated by
 spaces are read (double quotes are treated as spaces). Blank = all
 values.}
-\item{\code{$pool}}{TRUE sums \code{$observations.count} over all
+\item{\code{$pool}}{TRUE sums \code{$observation.count} over all
 selected \code{$plot.set} values into one bar per date and facet.
 FALSE keeps one bar per value, side by side.}
 \item{\code{$date.format}}{X-axis date label format (strftime style,
@@ -445,7 +448,7 @@ than colors, and a built-in 8-color palette is used when blank),
 expected spelling. Missing headers, missing plotopts rows and
 duplicate column names are collected and reported in one error.
 \item Plot-frame rows from pools shorter than one day are combined to
-one row per species/group/date, summing \code{$observations.count}
+one row per species/group/date, summing \code{$observation.count}
 (NOTE).
 }
 
@@ -542,7 +545,7 @@ result$ggplots[[1]]
 
 }
 \seealso{
-\code{\link{batz.generate_plotframe.bat}},
+\code{\link{batz.generate.pltfr_bat}},
 \code{\link{batz.generate_plotopts}},
 \code{\link{batz.plot.barfloat_detect.1st.last}}
 }

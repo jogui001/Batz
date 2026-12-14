@@ -146,19 +146,24 @@
 #'   \code{pltop.generate_aru.appendix} parameter to set instead;
 #'   \code{plotopts.bullseye} and \code{plotopts.sm4heatmap} stop (their
 #'   tables go in \code{aes.plotopts}); any other name stops as unknown.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a list:
 #' \describe{
@@ -332,7 +337,7 @@
 #'     event is a service-form visit that is not the retrieval.
 #'   \item \code{sm4.data} (default blank: no SM4 heatmap data): the path of
 #'     the \code{.csv} used for the SM4 heatmap. Either the plot frame from
-#'     \code{\link{batz.generate_plotframe.sm4}} (has \code{$mins.oper} and
+#'     \code{\link{batz.generate.pltfr_sm4}} (has \code{$mins.oper} and
 #'     \code{$mins2.noon.mon}: used as it is, so its scheduled intervals with
 #'     no checks show as 0), or a merged SM4 log (e.g. from
 #'     \code{\link{batz.merge_sm.logfiles}}) with \code{aru.name} (or
@@ -520,11 +525,8 @@ batz.generate_aru.appendix <- function(data,
                                        time.zone = "America/New_York",
                                        word = TRUE,
                                        ...,
-                                       beep.finished = FALSE,
-                                       beep.success = 4,
-                                       beep.failure = 9,
-                                       beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                       beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (util_is.layered(equipment.inventory)) equipment.inventory <- util_df.layer(equipment.inventory, "equipment.inventory", "batz.generate_aru.appendix")
   FN <- "batz.generate_aru.appendix"
@@ -1564,7 +1566,7 @@ batz.generate_aru.appendix <- function(data,
       d.out <- file.path(img.dir, paste0("bull.", key(s))); dir.create(d.out, showWarnings = FALSE)
       ## bar, then Understory, then Canopy Cover; the microphone-height
       ## bullseye panel is left out
-      res <- run.quiet(batz.plot.bullseye_clutter.mic(cv, mic, aes.bull, project.name = "fig.bullseye", dir.save = d.out,
+      res <- run.quiet(batz.plot.bullseye_clutter.mic(data = cv, mic = mic, aes.plotopts = aes.bull, project.name = "fig.bullseye", dir.save = d.out,
                                                sub.plots = c("mic.bar", "understory.bull", "canopy.bull"),
                                                arrow.panel = "first", panel.labels = c("(a)", "(b)", "(c)"),
                                                title.size.adjust = -2))
@@ -1593,15 +1595,15 @@ batz.generate_aru.appendix <- function(data,
     names(sm) <- standardize.headers(names(sm))
     if ("aru" %in% names(sm) && !("aru_name" %in% names(sm))) names(sm)[names(sm) == "aru"] <- "aru_name"
     is.pf <- all(c("aru_name", "date_monitoringnight", "mins_oper", "mins2_noon_mon") %in% names(sm))
-    if (is.pf) {                                   # plot frame from batz.generate_plotframe.sm4(): used as it is
+    if (is.pf) {                                   # plot frame from batz.generate.pltfr_sm4(): used as it is
       sm4.sum <- data.frame(aru.name = clean(sm$aru_name), date.monitoringnight = format(sitevisit.to.date(sm$date_monitoringnight)),
                             mins.oper = suppressWarnings(as.numeric(sm$mins_oper)),
                             mins2.noon.mon = suppressWarnings(as.numeric(sm$mins2_noon_mon)), stringsAsFactors = FALSE)
       if ("aru_schedule" %in% names(sm)) sm4.sum$aru.schedule <- clean(sm$aru_schedule)
       sm4.sum <- sm4.sum[nzchar(sm4.sum$aru.name) & !is.na(sm4.sum$date.monitoringnight) & !is.na(sm4.sum$mins2.noon.mon), , drop = FALSE]
-      cat("sm4.data: plot frame (batz.generate_plotframe.sm4) - $mins.oper used as it is\n")
+      cat("sm4.data: plot frame (batz.generate.pltfr_sm4) - $mins.oper used as it is\n")
     }
-    if (!is.pf && !all(c("aru_name", "date", "time") %in% names(sm))) stop("sm4.data needs aru.name, date and time columns, or the plot frame from batz.generate_plotframe.sm4().", call. = FALSE)
+    if (!is.pf && !all(c("aru_name", "date", "time") %in% names(sm))) stop("sm4.data needs aru.name, date and time columns, or the plot frame from batz.generate.pltfr_sm4().", call. = FALSE)
     if (!is.pf) {
     ## each SM4 log line is one minute of recording: count lines per 15-min
     ## interval of the monitoring night (noon to noon, log times are local)

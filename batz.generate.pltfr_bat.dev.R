@@ -1,4 +1,4 @@
-# batz.generate_plotframe.bat.dev.R
+# batz.generate.pltfr_bat.dev.R
 #
 # DEV / TEST VERSION - Batz project
 #
@@ -142,7 +142,7 @@
 #     the merge/load-style batz functions, this spec's own wording just
 #     says "return plfr.batsummary" (one data frame), never "create a new
 #     object in R called X" - so this function returns its result
-#     directly (`plfr.batsummary <- batz.generate_plotframe.bat(data)`),
+#     directly (`plfr.batsummary <- batz.generate.pltfr_bat(data)`),
 #     with no bare-call auto-assign. Flagging the deliberate departure
 #     from the other functions' convention, since it's driven by this
 #     function's own literal wording.
@@ -203,7 +203,7 @@
 #     TEST 11-15 (new) below.
 #
 # 14. **Follow-up (2026-08-28, per Josh: function renamed to
-#     batz.generate_plotframe.bat(); "date.groupby" -> "groupby.date";
+#     batz.generate.pltfr_bat(); "date.groupby" -> "groupby.date";
 #     "aru.groupby" -> "groupby"; output gains $groupby.date/$groupedby,
 #     and the old $aru.groupby output column is renamed to $group).**
 #     Mechanical rename only for the function/parameter names - every
@@ -331,7 +331,7 @@ standardize.headers <- function(x) {
 ## ===========================================================================
 ## SECTION 1: function under test (same body as the final .R file)
 ## ===========================================================================
-batz.generate_plotframe.bat <- function(data,
+batz.generate.pltfr_bat <- function(data,
                                          duplicates.remove = TRUE,
                                          spp.id = "manid.sb",
                                          groupby.date = "date.mon",
@@ -427,7 +427,7 @@ batz.generate_plotframe.bat <- function(data,
     arulist <- rbind(arulist, tmp.sub)
   }
   if (length(arulist.skipped) > 0) {
-    message("batz.generate_plotframe.bat: skipped arulist file(s) that didn't have ",
+    message("batz.generate.pltfr_bat: skipped arulist file(s) that didn't have ",
             "both an $aru and $sunregion column: ", paste(arulist.skipped, collapse = "; "))
   }
   if (nrow(arulist) == 0) {
@@ -626,7 +626,7 @@ cat("\n")
 ## SECTION 3: tests
 ## ===========================================================================
 cat("=== TEST 1: defaults (spp.id = manid.sb, alldetections = TRUE) ===\n")
-r1 <- batz.generate_plotframe.bat(test.data, dir.load = arulist.dir)
+r1 <- batz.generate.pltfr_bat(test.data, dir.load = arulist.dir)
 print(head(r1, 8))
 cat("n rows total:", nrow(r1), "\n")
 cat("has 'All Detections' rows?", any(r1$spp.id == "All Detections"), "\n")
@@ -634,12 +634,12 @@ cat("$vetting.type unique:", paste(unique(r1$vetting.type), collapse=", "), "\n"
 cat("mins2.noon range:", range(c(r1$mins2.noon.min, r1$mins2.noon.max), na.rm = TRUE), "(sanity: should be within roughly 0-1440)\n\n")
 
 cat("=== TEST 2: alldetections = FALSE (species breakdown only) ===\n")
-r2 <- batz.generate_plotframe.bat(test.data, alldetections = FALSE, dir.load = arulist.dir)
+r2 <- batz.generate.pltfr_bat(test.data, alldetections = FALSE, dir.load = arulist.dir)
 print(head(r2, 5))
 cat("has 'All Detections' rows (should be FALSE)?", any(r2$spp.id == "All Detections"), "\n\n")
 
 cat("=== TEST 3: custom spp.id = 'manid.kp', custom groupby = 'serial' ===\n")
-r3 <- batz.generate_plotframe.bat(test.data, spp.id = "manid.kp", groupby = "serial", dir.load = arulist.dir)
+r3 <- batz.generate.pltfr_bat(test.data, spp.id = "manid.kp", groupby = "serial", dir.load = arulist.dir)
 print(head(r3, 5))
 cat("$vetting.type:", unique(r3$vetting.type), "\n\n")
 
@@ -648,11 +648,11 @@ cat("=== TEST 4: missing-header error ===\n")
 ## no longer strips it - just $lat, the remaining required column that's
 ## cheapest to drop for this check
 bad.data <- test.data[, setdiff(names(test.data), c("lat"))]
-tryCatch(batz.generate_plotframe.bat(bad.data, dir.load = arulist.dir),
+tryCatch(batz.generate.pltfr_bat(bad.data, dir.load = arulist.dir),
          error = function(e) cat("Correctly errored:", conditionMessage(e), "\n\n"))
 
 cat("=== TEST 5: invalid spp.id column ===\n")
-tryCatch(batz.generate_plotframe.bat(test.data, spp.id = "not.a.real.column", dir.load = arulist.dir),
+tryCatch(batz.generate.pltfr_bat(test.data, spp.id = "not.a.real.column", dir.load = arulist.dir),
          error = function(e) cat("Correctly errored:", conditionMessage(e), "\n\n"))
 
 cat("=== TEST 6: trim.noise/trim.noid on a bigger, real dataset with actual NOISE/blank rows ===\n")
@@ -665,13 +665,13 @@ big.data <- res.big$vetted.merged
 ## #13) - every row should come back with $sunregion = NA here, on
 ## purpose, rather than being manually stubbed like before #13
 r6.notrim <- withCallingHandlers(
-  batz.generate_plotframe.bat(big.data, trim.noise = FALSE, trim.noid = FALSE, dir.load = arulist.dir),
+  batz.generate.pltfr_bat(big.data, trim.noise = FALSE, trim.noid = FALSE, dir.load = arulist.dir),
   warning = function(w) {
     cat("Got expected unmatched-$aru.name warning:", substr(conditionMessage(w), 1, 90), "...\n")
     invokeRestart("muffleWarning")
   })
 r6.trim <- suppressWarnings(
-  batz.generate_plotframe.bat(big.data, trim.noise = TRUE, trim.noid = TRUE, dir.load = arulist.dir))
+  batz.generate.pltfr_bat(big.data, trim.noise = TRUE, trim.noid = TRUE, dir.load = arulist.dir))
 cat("all $sunregion NA in TEST 6 output (expected, since big.data's ARUs aren't in the real arulist)?",
     all(is.na(r6.notrim$sunregion)), "\n")
 all.notrim <- sum(r6.notrim[r6.notrim$spp.id == "All Detections", "obs"])
@@ -684,8 +684,8 @@ cat("noise still present in per-species breakdown even when trimmed for All Dete
 
 cat("=== TEST 7: duplicates.remove ===\n")
 dup.data <- rbind(test.data, test.data[1:5, ])
-r7.dedup   <- batz.generate_plotframe.bat(dup.data, duplicates.remove = TRUE, dir.load = arulist.dir)
-r7.nodedup <- batz.generate_plotframe.bat(dup.data, duplicates.remove = FALSE, dir.load = arulist.dir)
+r7.dedup   <- batz.generate.pltfr_bat(dup.data, duplicates.remove = TRUE, dir.load = arulist.dir)
+r7.nodedup <- batz.generate.pltfr_bat(dup.data, duplicates.remove = FALSE, dir.load = arulist.dir)
 cat("obs sum with dedup:", sum(r7.dedup[r7.dedup$spp.id=="All Detections","obs"]),
     " vs without:", sum(r7.nodedup[r7.nodedup$spp.id=="All Detections","obs"]), "\n\n")
 
@@ -700,7 +700,7 @@ names(small)[names(small) == "sppaccp"]                <- "autoid.sb"
 ## unaffected by the code-level $call.datetime standardization, so it
 ## still needs adapting here to match the function's required header
 names(small)[names(small) == "call.time"]              <- "call.datetime"
-r8 <- suppressWarnings(batz.generate_plotframe.bat(small, spp.id = "autoid.sb", dir.load = arulist.dir))
+r8 <- suppressWarnings(batz.generate.pltfr_bat(small, spp.id = "autoid.sb", dir.load = arulist.dir))
 print(r8)
 
 cat("\n=== TEST 9: $sunregion is loaded/joined internally and carried through into plfr.batsummary ===\n")
@@ -712,7 +712,7 @@ print(head(r1[, c("group", "sunregion")], 8))
 ## pre-joined $sunregion column now that the function loads it internally.
 ## real.arulist is the raw loaded CSV (its own column is still literally
 ## "aru" - unaffected by this function's internal aru.name rename, since
-## that rename lives entirely inside batz.generate_plotframe.bat()'s own
+## that rename lives entirely inside batz.generate.pltfr_bat()'s own
 ## local `arulist` lookup table, never touching a caller-visible object).
 check.sun <- merge(r1, unique(real.arulist[, c("aru", "sunregion")]),
                     by.x = "group", by.y = "aru", suffixes = c("", ".expected"))
@@ -740,13 +740,13 @@ conflict.data$serial   <- "SHARED_SERIAL"     # forces both rows into one groupb
 conflict.data$manid.sb <- conflict.data$manid.sb[1]   # same spp.id value for both rows
 conflict.data$date.mon <- conflict.data$date.mon[1]   # same groupby.date value for both rows
 
-tryCatch(batz.generate_plotframe.bat(conflict.data, groupby = "serial", dir.load = conflict.dir),
+tryCatch(batz.generate.pltfr_bat(conflict.data, groupby = "serial", dir.load = conflict.dir),
          error = function(e) cat("Correctly errored:", conditionMessage(e), "\n\n"))
 
 cat("=== TEST 11: no file matching load.pattern found in dir.load -> hard stop ===\n")
 empty.dir <- tempfile("empty_arulist_dir_")
 dir.create(empty.dir)
-tryCatch(batz.generate_plotframe.bat(test.data, dir.load = empty.dir),
+tryCatch(batz.generate.pltfr_bat(test.data, dir.load = empty.dir),
          error = function(e) cat("Correctly errored:", conditionMessage(e), "\n\n"))
 
 cat("=== TEST 12: arulist file found but missing $aru/$sunregion columns -> skipped (message), then hard stop (no usable file) ===\n")
@@ -756,7 +756,7 @@ write.csv(data.frame(notaru = "X", notsunregion = "Y", stringsAsFactors = FALSE)
           file.path(badcols.dir, "bad.arulist.csv"), row.names = FALSE)
 tryCatch(
   withCallingHandlers(
-    batz.generate_plotframe.bat(test.data, dir.load = badcols.dir),
+    batz.generate.pltfr_bat(test.data, dir.load = badcols.dir),
     message = function(m) {
       cat("Got expected skip-message:", substr(conditionMessage(m), 1, 90), "...\n")
       invokeRestart("muffleMessage")
@@ -774,7 +774,7 @@ multi.data <- test.data[1:2, ]
 multi.data$aru.name <- c("MULTI_ARU_A", "MULTI_ARU_B")
 multi.data$manid.sb <- multi.data$manid.sb[1]
 multi.data$date.mon <- multi.data$date.mon[1]
-r13 <- batz.generate_plotframe.bat(multi.data, dir.load = multi.dir)
+r13 <- batz.generate.pltfr_bat(multi.data, dir.load = multi.dir)
 cat("both files' sunregion values present in output (regionA and regionB)?",
     all(c("regionA", "regionB") %in% r13$sunregion), "\n\n")
 
@@ -787,17 +787,17 @@ write.csv(data.frame(aru = "NESTED_ARU", sunregion = "nested.region", stringsAsF
           file.path(nested.sub, "nested.arulist.csv"), row.names = FALSE)
 nest.data <- test.data[1, , drop = FALSE]
 nest.data$aru.name <- "NESTED_ARU"
-r14.sub <- batz.generate_plotframe.bat(nest.data, dir.load = nested.parent, dir.sub = TRUE)
+r14.sub <- batz.generate.pltfr_bat(nest.data, dir.load = nested.parent, dir.sub = TRUE)
 cat("dir.sub = TRUE finds the nested file, sunregion resolved?",
     "nested.region" %in% r14.sub$sunregion, "\n")
-tryCatch(batz.generate_plotframe.bat(nest.data, dir.load = nested.parent, dir.sub = FALSE),
+tryCatch(batz.generate.pltfr_bat(nest.data, dir.load = nested.parent, dir.sub = FALSE),
          error = function(e) cat("dir.sub = FALSE correctly can't find the nested file, errors:",
                                   conditionMessage(e), "\n\n"))
 
 cat("=== TEST 15: a pre-existing $sunregion column in the input data is silently overwritten by the fresh join ===\n")
 overwrite.data <- test.data
 overwrite.data$sunregion <- "BOGUS_PRESET_VALUE"
-r15 <- batz.generate_plotframe.bat(overwrite.data, dir.load = arulist.dir)
+r15 <- batz.generate.pltfr_bat(overwrite.data, dir.load = arulist.dir)
 cat("bogus preset value survived (should be FALSE)?", any(r15$sunregion == "BOGUS_PRESET_VALUE"), "\n")
 cat("real arulist value present instead (should be TRUE)?", any(r15$sunregion == "penobscotbay"), "\n\n")
 
@@ -813,7 +813,7 @@ cat("$group holds actual per-row grouping VALUES (detector names), not the colum
 print(head(r1[, c("group", "groupedby", "groupby.date")], 5))
 
 ## custom groupby - $groupedby should track whatever `groupby` was actually set to
-r16 <- batz.generate_plotframe.bat(test.data, groupby = "serial", dir.load = arulist.dir)
+r16 <- batz.generate.pltfr_bat(test.data, groupby = "serial", dir.load = arulist.dir)
 cat("custom groupby = 'serial' -> $groupedby correctly reports 'serial' (not the default 'aru.name')?",
     length(unique(r16$groupedby)) == 1 && unique(r16$groupedby) == "serial", "\n")
 cat("$group values now come from $serial, not $aru.name (should differ from TEST 1's $group values in general)?",
@@ -823,7 +823,7 @@ cat("=== TEST 17: blank $spp.id (empty string / NA / whitespace-only) is replace
 blank.data <- test.data[1:3, ]
 blank.data$manid.sb <- c("", NA, "  ")
 blank.data$date.mon <- blank.data$date.mon[1]
-r17 <- batz.generate_plotframe.bat(blank.data, dir.load = arulist.dir)
+r17 <- batz.generate.pltfr_bat(blank.data, dir.load = arulist.dir)
 cat("all three blank-source rows collapsed into a 'NOID' spp.id (expected TRUE)?",
     "NOID" %in% r17$spp.id, "\n")
 cat("no leftover blank/NA/whitespace spp.id values (expected TRUE)?",
@@ -833,7 +833,7 @@ cat("=== TEST 18: spp.id = 'manid.sb' AND trim.noid = TRUE removes blank-source 
 blank.data18 <- test.data[1:5, ]
 blank.data18$manid.sb <- c("", NA, "  ", "EPFU", "LANO")
 blank.data18$date.mon <- blank.data18$date.mon[1]
-r18.removed <- batz.generate_plotframe.bat(blank.data18, trim.noid = TRUE, dir.load = arulist.dir)
+r18.removed <- batz.generate.pltfr_bat(blank.data18, trim.noid = TRUE, dir.load = arulist.dir)
 cat("no 'NOID' rows appear anywhere (per-species or All Detections) when spp.id = manid.sb & trim.noid = TRUE (expected TRUE)?",
     !("NOID" %in% r18.removed$spp.id), "\n")
 cat("the two genuine species (EPFU, LANO) still appear in the per-species breakdown (expected TRUE)?",
@@ -844,7 +844,7 @@ cat("'All Detections' total reflects only the 2 non-blank rows (expected 2)?", a
 ## contrast: same blank rows, but trim.noid left at its default (FALSE) ->
 ## the pre-existing unconditional NOID fill-in still applies, exactly as
 ## TEST 17 already covers for a fresh call
-r18.filled <- batz.generate_plotframe.bat(blank.data18, trim.noid = FALSE, dir.load = arulist.dir)
+r18.filled <- batz.generate.pltfr_bat(blank.data18, trim.noid = FALSE, dir.load = arulist.dir)
 cat("with trim.noid = FALSE (default), blank rows are instead filled in as 'NOID', not removed (expected TRUE)?",
     "NOID" %in% r18.filled$spp.id, "\n")
 
@@ -853,7 +853,7 @@ cat("with trim.noid = FALSE (default), blank rows are instead filled in as 'NOID
 ## literally "manid.sb"), so the unconditional NOID fill-in still applies
 blank.data18b <- blank.data18
 names(blank.data18b)[names(blank.data18b) == "manid.sb"] <- "manid.kp"
-r18.other.spp.id <- batz.generate_plotframe.bat(blank.data18b, spp.id = "manid.kp", trim.noid = TRUE, dir.load = arulist.dir)
+r18.other.spp.id <- batz.generate.pltfr_bat(blank.data18b, spp.id = "manid.kp", trim.noid = TRUE, dir.load = arulist.dir)
 cat("a non-default spp.id column (\"manid.kp\") with trim.noid = TRUE still gets the NOID fill-in, not removal (expected TRUE)?",
     "NOID" %in% r18.other.spp.id$spp.id, "\n\n")
 
@@ -870,13 +870,33 @@ x19 <- data.frame(filename = paste0("f", 1:8, ".wav"), date.monitoringnight = "2
   date = "2026-06-26", time = t19, call.datetime = paste("2026-06-26", t19), manid.sb = "EPFU",
   deployment.type = c("Ground", "GROUND", "ground", "Ground", "Tree", "tree", "Tree", "TREE"))
 ## values differing only in case are one group, shown with the most used spelling (NOTE)
-r19 <- Batz::batz.generate_plotframe.bat(x19, dir.load = d19)
-print(r19[, c("spp.id", "group", "aru.name", "sunregion", "observations.count")])
-stopifnot(setequal(r19$group, c("Ayers", "Clerk")), all(r19$observations.count == 4), all(r19$sunregion == "Bristol"))
+r19 <- Batz::batz.generate.pltfr_bat(x19, dir.load = d19)
+print(r19[, c("spp.id", "group", "aru.name", "sunregion", "observation.count")])
+stopifnot(setequal(r19$group, c("Ayers", "Clerk")), all(r19$observation.count == 4), all(r19$sunregion == "Bristol"))
 ## the groupby name itself: case, spaces, "." and "_" ignored (NOTE names the column used)
-r19b <- Batz::batz.generate_plotframe.bat(x19, dir.load = d19, groupby = "Deployment_Type")
-print(r19b[, c("spp.id", "group", "groupedby", "observations.count")])
-stopifnot(setequal(r19b$group, c("Ground", "Tree")), all(r19b$groupedby == "deployment.type"), all(r19b$observations.count == 4))
+r19b <- Batz::batz.generate.pltfr_bat(x19, dir.load = d19, groupby = "Deployment_Type")
+print(r19b[, c("spp.id", "group", "groupedby", "observation.count")])
+stopifnot(setequal(r19b$group, c("Ground", "Tree")), all(r19b$groupedby == "deployment.type"), all(r19b$observation.count == 4))
 cat("TEST 19 passed\n\n")
+
+## ---- TEST 20 (2026-12-14): detection.timing - the window the first / last call come from ----
+cat("=== TEST 20: detection.timing with hourly pools ===\n")
+d20.dir <- file.path(tempdir(), "pf_t20"); dir.create(d20.dir, showWarnings = FALSE)
+writeLines(c("aru.name,sunregion", "A1,North"), file.path(d20.dir, "t20.arulist.csv"))
+rec20 <- function(dt) data.frame(filename = "f", date.monitoringnight = "2026-06-01", manid = "EPFU", autoid.kp = "EPFU",
+  autoid.sb = "EPFU", lat = 42, aru.serial = "S", longitude = -72, aru.name = "A1", date = substr(dt, 1, 10),
+  time = gsub(":", "", substr(dt, 12, 19)), call.datetime = dt, manid.sb = "EPFU", stringsAsFactors = FALSE)
+d20 <- do.call(rbind, lapply(c("2026-06-01 20:10:00", "2026-06-01 20:50:00", "2026-06-01 23:05:00", "2026-06-02 01:30:00"), rec20))
+day <- Batz::batz.generate.pltfr_bat(d20, dir.load = d20.dir, pool.interval = "1 hour", alldetections = FALSE)
+hr  <- Batz::batz.generate.pltfr_bat(d20, dir.load = d20.dir, pool.interval = "1 hour", detection.timing = "1 hour", alldetections = FALSE)
+## "1 day": every hourly row has the night's first (20:10 = 490) and last (01:30 = 810) call
+stopifnot(all(day$detection.timing == "1 day"), all(day$mins2.noon.min == 490), all(day$mins2.noon.max == 810))
+## "1 hour": each hourly row has the first and last call of its own hour
+h20 <- hr[hr$pool.start == "2026-06-01 20:00:00", ]
+stopifnot(all(hr$detection.timing == "1 hour"), h20$mins2.noon.min == 490, h20$mins2.noon.max == 530,
+          hr$mins2.noon.min[hr$pool.start == "2026-06-02 01:00:00"] == 810)
+## rows sorted by $group, $date, $pool.start, $spp.id also with alldetections = FALSE (2026-12-14)
+stopifnot(identical(day$pool.start, sort(day$pool.start)), identical(hr$pool.start, sort(hr$pool.start)))
+cat("TEST 20 passed\n\n")
 
 cat("\nAll dev-script tests completed.\n")

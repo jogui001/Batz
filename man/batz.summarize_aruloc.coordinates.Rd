@@ -5,31 +5,30 @@
 \title{Summarize ARU locations and calculate median locations for sets of ARUs}
 \usage{
 batz.summarize_aruloc.coordinates(
-  aru.combo,
   data,
+  aru.combo,
   gap.days = 1,
   group.by = "aru.name",
   strip.special = TRUE,
   zero.remove = TRUE,
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
-\item{aru.combo}{(required) Data frame of ARU sets. The \strong{first column} is
-used, whatever it is called (e.g. \code{$Sets}); each row lists one set
-of ARU names separated by \code{";"} (e.g. \code{"NWS01; NWS02;
-  NWS03"}). Blank rows are dropped. Names are matched to the
-\code{group.by} column ignoring case and surrounding spaces. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
-
 \item{data}{(required) Data frame of ARU log records - e.g. the output of
 \code{\link{batz.merge_sm.logfiles}}. Must have the \code{group.by}
 column (default \code{$aru.name}), \code{$date}, \code{$time} (see "Dates
 and times" below), \code{$longitude} and \code{$latitude} (signed decimal
 degrees). Header spelling is matched loosely (\code{"."}/\code{"_"}/space/
-case ignored). Other columns are ignored. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+case ignored). Other columns are ignored.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{aru.combo}{(required) Data frame of ARU sets. The \strong{first column} is
+used, whatever it is called (e.g. \code{$Sets}); each row lists one set
+of ARU names separated by \code{";"} (e.g. \code{"NWS01; NWS02;
+  NWS03"}). Blank rows are dropped. Names are matched to the
+\code{group.by} column ignoring case and surrounding spaces.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{gap.days}{(optional, default = \code{1}) Numeric, default \code{1}. A gap longer than this many
 days between two consecutive records of the same ARU at the same
@@ -54,22 +53,24 @@ read as a number instead of being dropped as unreadable.}
 \code{longitude} and \code{latitude} are both \code{0} - what SM units
 log before they get a GPS fix - before summarizing.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, a named list with two data frames, also assigned

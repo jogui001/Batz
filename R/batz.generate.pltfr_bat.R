@@ -21,20 +21,27 @@
 #' @param dir.sub (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Also search subfolders of
 #'   \code{dir.load}.
 #' @param load.pattern (optional, default = \code{c("*.arulist.csv", "*.arulist.xlsx")}) Character vector, default \code{c("*.arulist.csv",
-#'   "*.arulist.xlsx")} (an Excel file is read from its first tab that is not
-#'   \code{function.setting} or \code{log}).
+#'   "*.arulist.xlsx")} (an Excel file is read from its \code{data} tab, else its first tab
+#'   that is not \code{function.inputs} or \code{log}).
 #'   Wildcard (glob) pattern(s) for the arulist file(s), converted with
 #'   \code{utils::glob2rx()}. Matching ignores case. All matching files are
 #'   used.
 #' @param alldetections (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, adds
 #'   \code{"All Detections"} rows (species combined) to the per-species rows.
 #'   If \code{FALSE}, returns the per-species rows only.
-#' @param detection.timing (optional, default = \code{"1 day"}) Character, default \code{"1 day"}. The window that
-#'   \code{$mins2.noon.min}/\code{$mins2.noon.max} (first/last detection) are
-#'   taken over. Same format as \code{pool.interval}. Must be no more than
-#'   \code{"1 day"}, no less than \code{pool.interval}, and (if under a day) a
-#'   whole multiple of \code{pool.interval}. Ignored when \code{pool.interval}
-#'   is longer than a day.
+#' @param detection.timing (optional, default = \code{"1 day"}) Character. The
+#'   stretch of time that \code{$mins2.noon.min} and \code{$mins2.noon.max}
+#'   (first and last call) are taken from. Each row gets the first and last
+#'   call of the whole \code{detection.timing} window its pool sits in, not
+#'   of the pool alone. Example, with \code{pool.interval = "1 hour"}:
+#'   \code{"1 day"} gives every hourly row of a night that night's first and
+#'   last call; \code{"1 hour"} gives each hourly row the first and last call
+#'   of that hour. Written like \code{pool.interval} (e.g. \code{"1 day"},
+#'   \code{"2 hour"}, \code{"30 min"}). Must be no more than \code{"1 day"}
+#'   and no less than \code{pool.interval}; under a day it must be a whole
+#'   multiple of \code{pool.interval}, so each pool sits in one window. When
+#'   \code{pool.interval} is longer than a day it is ignored (NOTE) and the
+#'   first and last call are taken over the whole pool.
 #' @param duplicates.remove (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Drop exact duplicate
 #'   rows from \code{data} before summarizing.
 #' @param groupby (optional, default = \code{"aru.name"}) Character, default \code{"aru.name"}. Name of the column to
@@ -87,19 +94,24 @@
 #'   \code{alldetections = TRUE}, leave records whose species ID is
 #'   \code{"noise"} (any case) out of the \code{"All Detections"} rows. They
 #'   still appear in the per-species rows.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @details
 #' \strong{Required columns in data.} \code{$filename},
@@ -148,7 +160,7 @@
 #' \strong{Steps.}
 #' \enumerate{
 #'   \item Drop exact duplicate rows (if \code{duplicates.remove = TRUE}) and
-#'     set \code{$observations.count = 1} on every row.
+#'     set \code{$observation.count = 1} on every row.
 #'   \item Calculate each call's minutes from noon of its \code{groupby.date}
 #'     date. The date format is detected by
 #'     \code{\link{batz.datawrangler_call.datetime}}. \code{$call.datetime} may
@@ -162,18 +174,21 @@
 #'     counted from \code{pool.start}; with a month or \code{"julian"} start
 #'     the count restarts each year and the last pool before the restart is
 #'     cut short.
-#'   \item Put each record in a \code{detection.timing} window (the whole day,
-#'     equal bins from the day start, or the pool itself when pools are longer
-#'     than a day; a NOTE is printed if \code{detection.timing} is then
-#'     ignored).
+#'   \item Put each record in a \code{detection.timing} window: the whole
+#'     day (default), equal bins from the day start (e.g. \code{"2 hour"}:
+#'     12:00-14:00, 14:00-16:00, ... on a monitoring night), or the pool itself
+#'     when pools are longer than a day (\code{detection.timing} is then
+#'     ignored, NOTE). The first and last call of each window give
+#'     \code{$mins2.noon.min} / \code{$mins2.noon.max} of every row in it.
 #'   \item Build one row per species ID, pool and group. Only pools with at
 #'     least one detection get a row. The function stops if one row has more
 #'     than one distinct \code{$sunregion}.
 #'   \item If \code{alldetections = TRUE}, drop \code{"noise"}/\code{"NoID"}
 #'     records (per \code{trim.noise}/\code{trim.noid}) from a copy, summarize
 #'     it again with the species ID set to \code{"All Detections"}, stack both
-#'     tables and sort by \code{$group}, \code{$date}, \code{$pool.start} and
-#'     \code{$spp.id}.
+#'     tables.
+#'   \item Sort the rows by \code{$group}, \code{$date}, \code{$pool.start}
+#'     and \code{$spp.id} (with or without \code{alldetections}).
 #' }
 #'
 #' \strong{Detectors.} \code{$aru.count} counts detectors by serial number; a
@@ -191,8 +206,11 @@
 #'       less; the pool start date for longer pools.}
 #'     \item{\code{$pool.interval}}{Pool length label, e.g. \code{"1 day"},
 #'       \code{"2 hour"}, \code{"15 min"}.}
-#'     \item{\code{$detection.timing}}{Label of the first/last-detection window
-#'       (the pool label when pools are longer than a day).}
+#'     \item{\code{$detection.timing}}{The \code{detection.timing} used, as a
+#'       label (e.g. \code{"1 day"}, \code{"1 hour"}): the stretch of time
+#'       \code{$mins2.noon.min} / \code{$mins2.noon.max} were taken from.
+#'       Equal to \code{$pool.interval} when pools are longer than a day. Same
+#'       on every row.}
 #'     \item{\code{$pool.start}, \code{$pool.end}}{Start and end of the pool as
 #'       \code{"YYYY-MM-DD HH:MM:SS"} text (recorder clock time).}
 #'     \item{\code{$group}}{Value of the \code{groupby} column, e.g. a detector
@@ -206,10 +224,11 @@
 #'     \item{\code{$aru.count}}{Number of unique detectors.}
 #'     \item{\code{$sunregion}}{Sun region from the arulist (\code{NA} if not
 #'       found).}
-#'     \item{\code{$observations.count}}{Number of detections in the pool.}
+#'     \item{\code{$observation.count}}{Number of detections in the pool.}
 #'     \item{\code{$mins2.noon.min}, \code{$mins2.noon.max}}{Earliest and latest
-#'       call, in minutes from noon of the call's monitoring night, over the
-#'       \code{detection.timing} window.}
+#'       call, in minutes from noon of the call's monitoring night, within the
+#'       \code{detection.timing} window the row's pool sits in (see
+#'       \code{$detection.timing}).}
 #'     \item{\code{$vetting.type}}{Name of the \code{spp.id} column (same on
 #'       every row).}
 #'   }
@@ -218,31 +237,31 @@
 #' @examples
 #' \dontrun{
 #' # looks for "*.arulist.csv" in the working directory to get $sunregion
-#' plfr.batsummary <- batz.generate_plotframe.bat(vetted.merged)
-#' plfr.batsummary <- batz.generate_plotframe.bat(vetted.merged, alldetections = FALSE)
+#' plfr.batsummary <- batz.generate.pltfr_bat(vetted.merged)
+#' plfr.batsummary <- batz.generate.pltfr_bat(vetted.merged, alldetections = FALSE)
 #'
 #' # arulist file in another folder
-#' plfr.batsummary <- batz.generate_plotframe.bat(vetted.merged,
+#' plfr.batsummary <- batz.generate.pltfr_bat(vetted.merged,
 #'   dir.load = "C:/path/to/arulist/folder")
 #'
 #' # group by deployment type, 2-hour pools, first/last detection per night
-#' plfr.batsummary <- batz.generate_plotframe.bat(vetted.merged,
+#' plfr.batsummary <- batz.generate.pltfr_bat(vetted.merged,
 #'   groupby = "deployment.type", pool.interval = "2 hour")
 #'
 #' # weekly pools starting May 1st each year
-#' plfr.batsummary <- batz.generate_plotframe.bat(vetted.merged,
+#' plfr.batsummary <- batz.generate.pltfr_bat(vetted.merged,
 #'   pool.interval = "1 week", pool.start = "May")
 #'
 #' # snake_case output headers
-#' plfr.batsummary <- batz.generate_plotframe.bat(vetted.merged, snake_case = TRUE)
+#' plfr.batsummary <- batz.generate.pltfr_bat(vetted.merged, snake_case = TRUE)
 #' }
 #'
 #' @seealso \code{\link{batz.merge_vetted.acoustics}},
-#'   \code{\link{batz.generate_plotframe.bat.group}},
+#'   \code{\link{batz.generate.pltfr_bat.group}},
 #'   \code{\link{batz.generate_suntimes.arulist}}
 #'
 #' @export
-batz.generate_plotframe.bat <- function(data,
+batz.generate.pltfr_bat <- function(data,
                                         dir.load = getwd(),
                                         dir.sub = FALSE,
                                         load.pattern = c("*.arulist.csv", "*.arulist.xlsx"),
@@ -258,13 +277,10 @@ batz.generate_plotframe.bat <- function(data,
                                         strip.special = TRUE,
                                         trim.noid = FALSE,
                                         trim.noise = TRUE,
-                                        beep.finished = FALSE,
-                                        beep.success = 4,
-                                        beep.failure = 9,
-                                        beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                        beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
-  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_plotframe.bat")
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate.pltfr_bat")
 
   if (!is.data.frame(data)) stop("`data` must be a data frame.")
 
@@ -439,7 +455,7 @@ batz.generate_plotframe.bat <- function(data,
   ## in this function's own local lookup table exactly as before.
   arulist.regex <- paste(utils::glob2rx(load.pattern), collapse = "|")
   arulist.files <- util_files.list(dir.load, pattern = arulist.regex, dir.sub = dir.sub,
-                                   FN = "batz.generate_plotframe.bat")
+                                   FN = "batz.generate.pltfr_bat")
   if (length(arulist.files) == 0) {
     stop("No file matching `load.pattern` (\"", paste(load.pattern, collapse = ", "),
          "\") found in `dir.load` (\"", util_dir.label(dir.load), "\", dir.sub = ", dir.sub, ") - ",
@@ -469,7 +485,7 @@ batz.generate_plotframe.bat <- function(data,
                                          file = f, stringsAsFactors = FALSE))
   }
   if (length(arulist.skipped) > 0) {
-    message("batz.generate_plotframe.bat: skipped arulist file(s) that didn't have ",
+    message("batz.generate.pltfr_bat: skipped arulist file(s) that didn't have ",
             "both an $aru/$aru_name and $sunregion column: ", paste(arulist.skipped, collapse = "; "))
   }
   if (nrow(arulist) == 0) {
@@ -492,7 +508,7 @@ batz.generate_plotframe.bat <- function(data,
     data <- data[!duplicated(data), , drop = FALSE]
   }
 
-  data$observations.count <- 1
+  data$observation.count <- 1
 
   ## noon-of-monitoring-night anchor, reusing batz.datawrangler_call.datetime()'s
   ## own date-format auto-detection
@@ -616,7 +632,7 @@ batz.generate_plotframe.bat <- function(data,
     k.date  <- first.of(as.character(df$.pool.date))
     k.start <- first.of(fmt.dt(df$.pool.start))
     k.end   <- first.of(fmt.dt(df$.pool.end))
-    ag.obs <- tapply(df$observations.count, key, sum)
+    ag.obs <- tapply(df$observation.count, key, sum)
 
     ## first/last detection over each record's detection.timing window
     ## (2026-10-07) - same spp.id/groupby, window from .timing.key
@@ -668,7 +684,7 @@ batz.generate_plotframe.bat <- function(data,
       aru.serial     = as.character(ag.serial[keys]),
       aru.count      = as.integer(ag.count[keys]),
       sunregion      = as.character(ag.sun[keys]),
-      observations.count = as.numeric(ag.obs[keys]),
+      observation.count = as.numeric(ag.obs[keys]),
       mins2.noon.min = as.numeric(t.min[k.tkey[keys]]),
       mins2.noon.max = as.numeric(t.max[k.tkey[keys]]),
       stringsAsFactors = FALSE
@@ -680,6 +696,9 @@ batz.generate_plotframe.bat <- function(data,
   if (!alldetections) {
     plfr.batsummary <- build.summary(data)
     plfr.batsummary$vetting.type <- spp.id
+    plfr.batsummary <- plfr.batsummary[order(plfr.batsummary$group, plfr.batsummary$date,
+                                              plfr.batsummary$pool.start, plfr.batsummary$spp.id), ]
+    rownames(plfr.batsummary) <- NULL
     if (snake_case) names(plfr.batsummary) <- snake.headers(names(plfr.batsummary))
     return(plfr.batsummary)
   }
@@ -714,7 +733,7 @@ batz.generate_plotframe.bat <- function(data,
 }
 
 
-#' Pooling helpers for batz.generate_plotframe.bat() (internal)
+#' Pooling helpers for batz.generate.pltfr_bat() (internal)
 #'
 #' \code{plotframe.parse.interval()} turns text such as \code{"1day"},
 #' \code{"2 day"}, \code{"1 hour"}, \code{"2hr"}, \code{"15 min"},
@@ -785,12 +804,12 @@ plotframe.pool.origin <- function(pool.start, d) {
 }
 
 
-#' $aru.serial / old $serial reconciliation for batz.generate_plotframe.bat() (internal)
+#' $aru.serial / old $serial reconciliation for batz.generate.pltfr_bat() (internal)
 #'
 #' \code{$aru.serial} is the current header; \code{$serial} is the old one.
 #' Returns \code{data} with exactly one \code{$aru.serial} column (and no
 #' \code{$serial}), printing a WARNING for each case - see "Serial numbers" in
-#' the Details of \code{batz.generate_plotframe.bat()}.
+#' the Details of \code{batz.generate.pltfr_bat()}.
 #' @keywords internal
 #' @noRd
 plotframe.reconcile.serial <- function(data) {
@@ -879,7 +898,7 @@ plotframe.arulist.dedupe <- function(al, stamp) {
   al$.k <- tolower(trimws(al$aru.name))
   al <- al[order(-as.numeric(al$stamp), seq_len(nrow(al))), , drop = FALSE]      # newest file first
   dup <- duplicated(data.frame(al$.k, tolower(trimws(al$sunregion)), al$d0, al$d1))
-  if (any(dup)) cat(sprintf("NOTE: batz.generate_plotframe.bat - %d duplicate arulist row(s) removed.\n", sum(dup)))
+  if (any(dup)) cat(sprintf("NOTE: batz.generate.pltfr_bat - %d duplicate arulist row(s) removed.\n", sum(dup)))
   al <- al[!dup, , drop = FALSE]
   lo <- function(d) ifelse(is.na(d), -Inf, as.numeric(d)); hi <- function(d) ifelse(is.na(d), Inf, as.numeric(d))
   keep <- rep(TRUE, nrow(al)); gone <- character(0)
@@ -892,7 +911,7 @@ plotframe.arulist.dedupe <- function(al, stamp) {
                               al$sunregion[k[1]], basename(al$file[k[1]])))
     }
   }
-  if (length(gone)) cat(sprintf("NOTE: batz.generate_plotframe.bat - $aru.name listed more than once for the same dates - the most recent file is used: %s\n",
+  if (length(gone)) cat(sprintf("NOTE: batz.generate.pltfr_bat - $aru.name listed more than once for the same dates - the most recent file is used: %s\n",
                                 paste(gone, collapse = "; ")))
   al <- al[keep, , drop = FALSE]; al$.k <- NULL; rownames(al) <- NULL
   al

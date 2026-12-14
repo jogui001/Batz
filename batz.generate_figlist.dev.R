@@ -19,7 +19,7 @@ print(basename(f$file))                                   # fig.list_template_<t
 print(names(f$fig.list))
 print(f$fig.list$plot.type)                               # one starter row per plot function
 # View(f$descriptions)
-ok(identical(openxlsx::getSheetNames(f$file), c("fig.list", "descriptions", "function.setting")), "three tabs: fig.list, descriptions, function.setting")
+ok(identical(openxlsx::getSheetNames(f$file), c("data", "descriptions", "function.inputs", "log")), "tabs: data (the fig.list), descriptions, function.inputs, log")
 ok(all(nzchar(f$descriptions$description)), "every heading has a description")
 ok(identical(names(f$descriptions), c("header", "required.in", "optional.in", "description")), "descriptions headers")
 ## $plot first, every starter row FALSE (a model row), headings grouped as in Batz_reference_db FIGLIST_all (2026-11-09)
@@ -33,11 +33,11 @@ print(basename(f2$file))                                  # Bristol-NH_fig.list_
 ok(nrow(f2$fig.list) == 2, "one row per chosen function")
 
 ## 3. The template works as a fig.list: fill a row, the other rows are skipped by each function
-fl <- openxlsx::read.xlsx(f$file, "fig.list", check.names = FALSE, sep.names = ".")
+fl <- openxlsx::read.xlsx(f$file, "data", check.names = FALSE, sep.names = ".")
 fl[is.na(fl)] <- ""
 i <- fl$plot.type == "heatmap_aru.time"
 fl$plot.name[i] <- "my.site"; fl$plot.set[i] <- "my.site"            # ... fill in the rest, then:
-# batz.plot.heatmap_aru.time(sm4, fl, suntimes, plotopts)
+# batz.plot.heatmap_aru.time(data = sm4, fig.list = fl, suntimes = suntimes, aes.plotopts = plotopts)
 
 ## example entries in every heading a plot type uses, "NA" in the others; $facet.label_format and $facet.label (2026-11-09)
 ex.of <- function(x) sub("^optional_", "", x)          # the example, without "optional_" (2026-11-30)

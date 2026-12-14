@@ -49,23 +49,28 @@
 #'   \code{templog.notes} and \code{templog.merged} to Excel files in
 #'   \code{dir.save} (see Value). \code{$rh} is rounded to 3 decimal places
 #'   in the written file only.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a list of two data frames:
 #'   \describe{
-#'     \item{templog.merged}{One row per kept record: \code{$observations.count}
+#'     \item{templog.merged}{One row per kept record: \code{$observation.count}
 #'       (row number within the file), \code{$date.time} (POSIXct,
 #'       America/New_York), \code{$temp.dry.c}, \code{$temp.wet.c}, \code{$rh},
 #'       \code{$logger.serial}, then every column of the matched meta row
@@ -87,8 +92,7 @@
 #'   \code{dir.save}:
 #'   \verb{<project.name>_templog.notes_<daterange>_<timestamp>.xlsx} and
 #'   \verb{<project.name>_templog.merged_<daterange>_<timestamp>.xlsx}, each with
-#'   its table's tab (\code{templog.notes} / \code{templog.merged}) and
-#'   a \code{function.setting} tab (one row per argument: \code{$setting}, \code{$value.entered}, \code{$value.used}).
+#'   the tabs \code{data} (\code{templog.notes} / \code{templog.merged}), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows).
 #'   \verb{<daterange>} is \verb{<YYYYMMDD>to<YYYYMMDD>} from the earliest and
 #'   latest \code{$date.time} (\code{"nodata"} if there is none);
 #'   \verb{<timestamp>} is \code{format(Sys.time(), "\%Y\%m\%d\%H\%M\%S")}, so
@@ -166,7 +170,7 @@
 #' \strong{Special-character log.} \code{$strip.special} is \code{"FALSE"}
 #' (not selected), \code{"TRUE NONE"} (nothing found) or
 #' \code{"TRUE ; <header>; ..."}. Raw columns are named by their output
-#' names (\code{V1} -> \code{observations.count}, \code{V2} ->
+#' names (\code{V1} -> \code{observation.count}, \code{V2} ->
 #' \code{date.time}, \code{V3} -> \code{temp.dry.c}, \code{V4} ->
 #' \code{temp.wet.c}; extra columns keep \code{V5}, ...). When the file
 #' matched a meta row, changed meta headers are added as
@@ -197,11 +201,8 @@ batz.merge_temp.logger <- function(project.name = util_session.default("project.
                                    snake_case = FALSE,
                                    strip.special = TRUE,
                                    write.output = TRUE,
-                                   beep.finished = FALSE,
-                                   beep.success = 4,
-                                   beep.failure = 9,
-                                   beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                   beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.merge_temp.logger")   # TRUE save / FALSE / "print" / "generate <n>"
 
   ## ---- internal helpers ----------------------------------------------------
@@ -489,7 +490,7 @@ batz.merge_temp.logger <- function(project.name = util_session.default("project.
   )
 
   templog.merged <- data.frame(
-    observations.count = integer(0), date.time = as.POSIXct(character(0)),
+    observation.count = integer(0), date.time = as.POSIXct(character(0)),
     temp.dry.c = numeric(0), temp.wet.c = numeric(0), rh = numeric(0),
     logger.serial = character(0), stringsAsFactors = FALSE
   )
@@ -529,7 +530,7 @@ batz.merge_temp.logger <- function(project.name = util_session.default("project.
     ## column it changed, the way read.csv would)
     for (col in s.strip$headers) df[[col]] <- as.character(df[[col]])
     row.id <- seq_len(nrow(df))
-    v.out.names <- c(V1 = "observations.count", V2 = "date.time", V3 = "temp.dry.c", V4 = "temp.wet.c")
+    v.out.names <- c(V1 = "observation.count", V2 = "date.time", V3 = "temp.dry.c", V4 = "temp.wet.c")
     file.special <- ifelse(s.strip$headers %in% names(v.out.names),
                            v.out.names[s.strip$headers], s.strip$headers)
 
@@ -675,7 +676,7 @@ batz.merge_temp.logger <- function(project.name = util_session.default("project.
     ## already recorded in templog.notes above regardless.
     if (nrow(df) > 0) {
       file.df <- do.call(data.frame, c(
-        list(observations.count = seq_len(nrow(df)), date.time = date.time, temp.dry.c = temp.dry.c,
+        list(observation.count = seq_len(nrow(df)), date.time = date.time, temp.dry.c = temp.dry.c,
              temp.wet.c = temp.wet.c, rh = rh, logger.serial = serial.num),
         meta.extra,
         stringsAsFactors = FALSE

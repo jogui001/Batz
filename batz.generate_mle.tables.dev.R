@@ -82,7 +82,7 @@ ok(identical(r$tables$Numbers$Site, m$aru.name) && !"aru.label" %in% names(m), "
 ## ---- both sheet: per site, Numbers table, empty row, P-values table, empty row ------------
 b <- openxlsx::read.xlsx(r6$file, sheet = "both", colNames = FALSE, skipEmptyRows = FALSE, skipEmptyCols = FALSE)
 print(b)
-ok(identical(openxlsx::getSheetNames(r6$file), c("Raw", "P-values", "Numbers", "both", "function.setting")), "sheet order: Raw, P-values, Numbers, both, function.setting")
+ok(identical(openxlsx::getSheetNames(r6$file), c("data", "Raw", "P-values", "Numbers", "both", "function.inputs", "log", "aru.list")), "sheet order: data (mle.merged), Raw, P-values, Numbers, both, function.inputs, log, aru.list (aru.list given)")
 ok(identical(unname(unlist(b[1, c(1, 2, 6, 10)])), c("Date", "Number of Files", "Species Passes", "Site")), "both: Numbers header row")
 ok(identical(unname(unlist(b[2, 2:9])), c("Files", "ID", "Bats", "NoID", "MYLE", "MYSE", "MYLU", "EPFU")), "both: Numbers sub-headers")
 ok(b[5, 1] == "All 2 Nights" && all(is.na(b[6, ])), "both: All <n> Nights row then one empty row")

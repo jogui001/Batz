@@ -52,7 +52,7 @@ ok(is.list(acme_pltop.pooled) && "pltop.bar_activity.site" %in% names(acme_pltop
 t <- as.POSIXct("2026-06-26 20:02:59", tz = "UTC") + c(outer(60 * 0:581, 86400 * 0:3, "+"))
 sm4 <- data.frame(aru.name = "AYERS", date = format(t, "%Y-%m-%d"), time = format(t, "%H:%M:%S"),
                   mic0.type = "U2", power.v = 6.4, temperature.c = 21.5, files = 1, scrubbed = 0)
-pf <- batz.generate_plotframe.sm4(sm4, dir.save = NULL)
+pf <- batz.generate.pltfr_sm4(sm4, dir.save = NULL)
 fl <- batz.generate_figlist(functions = "batz.plot.heatmap_aru.time", dir.save = NULL)$fig.list
 fl$plot <- TRUE; fl$plot.set <- "AYERS"; fl$plot.name <- "Test AYERS"
 fl$date.start <- "6/26/2026"; fl$date.end <- "6/29/2026"; fl$xaxe.interval <- "4"
@@ -79,8 +79,8 @@ ok(identical(made, "acme_Test.AYERS_20260626to20260629") && inherits(get(made), 
 ## ---- 5. a workbook: batz.generate_figlist -------------------------------------
 d <- new.dir("figlist")
 x <- batz.generate_figlist(dir.save = d, save.auto = "generate 1", project.name = "acme")
-ok(exists("acme_fig.list_template", globalenv()) && identical(names(acme_fig.list_template), c("fig.list", "descriptions", "function.setting")) && !dir.exists(d),
-   "figlist \"generate 1\": list(fig.list, descriptions, function.setting), nothing saved")
+ok(exists("acme_fig.list_template", globalenv()) && identical(names(acme_fig.list_template), c("data", "descriptions", "function.inputs", "log")) && !dir.exists(d),
+   "figlist \"generate 1\": list(data, descriptions, function.inputs, log), nothing saved")
 
 ## ---- 6. vegetation plots: plot and table ---------------------------------------
 q <- data.frame(project.name = "Falmouth", aru.name = rep(c("Falmouth1", "Falmouth2"), each = 5), measurement.units = "in",
@@ -89,7 +89,7 @@ q <- data.frame(project.name = "Falmouth", aru.name = rep(c("Falmouth1", "Falmou
 d <- new.dir("dbh")
 r <- batz.plot.box_vegetation.dbh(q, project.name = "Falmouth", dir.save = d, save.auto = "generate",
                                   tree.columns = "vegetation.tree_tree1.dbh", snag.columns = "vegetation.snag_snag1.dbh")
-ok(exists("Falmouth_vegetation.dbh", globalenv()) && is.data.frame(get("Falmouth_vegetation.dbh_table", globalenv())$vegetation.dbh_table) && !dir.exists(d),
+ok(exists("Falmouth_vegetation.dbh", globalenv()) && is.data.frame(get("Falmouth_vegetation.dbh_table", globalenv())$data) && !dir.exists(d),
    "box_vegetation.dbh \"generate\": the plot and the table workbook (list of tabs) as objects")
 
 cat("\nALL TESTS PASSED\n")

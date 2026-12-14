@@ -1,10 +1,10 @@
 #' Excel template of every fig.list heading, with descriptions
 #'
-#' Writes one Excel workbook with three tabs (the third,
-#' \code{function.setting}, has one row per argument: \code{$setting},
-#' \code{$value.entered}, \code{$value.used}):
+#' Writes one Excel workbook with the tabs \code{data} (the fig.list),
+#' \code{descriptions}, \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}) and
+#' \code{log} (everything the function printed, then its own log rows):
 #' \describe{
-#'   \item{\code{fig.list}}{Every fig.list heading used by the Batz plot
+#'   \item{\code{data} (the fig.list)}{Every fig.list heading used by the Batz plot
 #'     functions, as columns in the same order for every plot type, with one
 #'     starter row per plot function (\code{$plot = FALSE},
 #'     \code{$plot.type} filled in). A
@@ -42,19 +42,24 @@
 #'   and spaces are ignored, and a name that is part of exactly one plot
 #'   function name is read as that function (NOTE). Plot functions that take
 #'   no fig.list get no row (NOTE).
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @return Invisibly, a list: \code{$fig.list} (the template data frame),
 #'   \code{$descriptions} (data frame: \code{$header}, \code{$required.in},
@@ -108,11 +113,8 @@ batz.generate_figlist <- function(project.name = util_session.default("project.n
                                   save.auto = TRUE,
                                   dir.save = getwd(),
                                   functions = "",
-                                  beep.finished = FALSE,
-                                  beep.success = 4,
-                                  beep.failure = 9,
-                                  beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                  beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   sv <- util_saver(save.auto, "batz.generate_figlist")   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.generate_figlist"
   functions <- plotutil_match_functions(functions, plotutil_all_plots(), FN)   # "" = every plot function
@@ -229,18 +231,18 @@ batz.generate_figlist <- function(project.name = util_session.default("project.n
     wb <- openxlsx::createWorkbook()
     bold <- openxlsx::createStyle(textDecoration = "bold", fgFill = "#D9D9D9", border = "bottom")
     wrap <- openxlsx::createStyle(wrapText = TRUE, valign = "top")
-    openxlsx::addWorksheet(wb, "fig.list")
-    openxlsx::writeData(wb, "fig.list", fl, headerStyle = bold)
-    openxlsx::setColWidths(wb, "fig.list", seq_along(all.h), widths = pmax(12, nchar(all.h) + 3))
-    openxlsx::freezePane(wb, "fig.list", firstRow = TRUE)
+    openxlsx::addWorksheet(wb, "data")                         # the fig.list
+    openxlsx::writeData(wb, "data", fl, headerStyle = bold)
+    openxlsx::setColWidths(wb, "data", seq_along(all.h), widths = pmax(12, nchar(all.h) + 3))
+    openxlsx::freezePane(wb, "data", firstRow = TRUE)
     openxlsx::addWorksheet(wb, "descriptions")
     openxlsx::writeData(wb, "descriptions", desc, headerStyle = bold)
     openxlsx::setColWidths(wb, "descriptions", 1:4, widths = c(20, 34, 34, 100))
     openxlsx::addStyle(wb, "descriptions", wrap, rows = 2:(nrow(desc) + 1), cols = 1:4, gridExpand = TRUE)
     openxlsx::freezePane(wb, "descriptions", firstRow = TRUE)
-    fs <- sv$setting()
-    util_save_setting_tab(wb, fs)
-    file <- sv$out(list(fig.list = fl, descriptions = desc, function.setting = fs), file, function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE))
+    tabs <- sv$std(list(data = fl, descriptions = desc))          # + function.inputs, log
+    util_save_setting_tab(wb, tabs)
+    file <- sv$out(tabs, file, function(.f) openxlsx::saveWorkbook(wb, .f, overwrite = TRUE))
   }
   cat(sprintf("%d fig.list heading(s) from %d plot function(s).\n", length(all.h), length(functions)))
   invisible(list(fig.list = fl, descriptions = desc, file = file))

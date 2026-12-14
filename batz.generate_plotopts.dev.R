@@ -35,7 +35,7 @@ stopifnot(identical(f4, c("pltop.heatmap_aru.time.csv", "pltop.pooled.xlsx")),
 ## 5. Use the project file: aes.plotopts + aes.style = the project name
 # po <- read.csv(file.path(dir.out, "acme.2026_pltop.heatmap_aru.time.csv"), check.names = FALSE)
 # po$acme.2026[po$parameter == "dawn.color"] <- "orange"
-# batz.plot.heatmap_aru.time(plotframe, fig.list, aes.plotopts = po, aes.style = "acme.2026")
+# batz.plot.heatmap_aru.time(data = plotframe, fig.list = fig.list, aes.plotopts = po, aes.style = "acme.2026")
 
 ## 6. batz.plot.line_weather.daily now has built-in settings (aes.plotopts / aes.style)
 w <- read.csv(file.path(dir.out, "acme.2026_pltop.line_weather.daily.csv"), check.names = FALSE)
@@ -48,7 +48,7 @@ print(Batz:::weather.daily.plotopts(w, "acme.2026", given = character(0), "batz.
 f7 <- batz.generate_plotopts(project.name = "acme.2026", file.format = "xlsx", dir.save = dir.out)
 stopifnot(identical(f7, "acme.2026_pltop.pooled.xlsx"))
 tabs <- readxl::excel_sheets(file.path(dir.out, f7)); print(tabs)
-stopifnot(length(tabs) == 15, all(grepl("^pltop\\.", tabs[-15])), tabs[15] == "function.setting", all(nchar(tabs) <= 31))
+stopifnot(length(tabs) == 16, all(grepl("^pltop\\.", tabs[1:14])), identical(tabs[15:16], c("function.inputs", "log")), all(nchar(tabs) <= 31))
 xl <- as.data.frame(readxl::read_excel(file.path(dir.out, f7), "pltop.heatmap_aru.time", col_types = "text"))
 xl[is.na(xl)] <- ""
 cs <- read.csv(file.path(dir.out, "acme.2026_pltop.heatmap_aru.time.csv"), check.names = FALSE, colClasses = "character", na.strings = character(0))

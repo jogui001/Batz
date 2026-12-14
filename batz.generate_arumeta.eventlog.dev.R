@@ -17,11 +17,11 @@
 # part before "_" is the family and after is the action.subject - but the
 # family should be the operation VERB (as in `merge_temp.logger`,
 # `datawrangler_load.files`, and this function's own siblings
-# `generate_suntimes.arulist`/`generate_plotframe.bat`), not a noun. The
+# `generate_suntimes.arulist`/`generate.pltfr_bat`), not a noun. The
 # original name had `arumeta` (a noun - ARU metadata) as the family and
 # `generate.eventlog` as the action, which doesn't match that pattern.
 # Renamed so `generate` is the family (matching `generate_suntimes.arulist`/
-# `generate_plotframe.bat`) and `arumeta.eventlog` is the action.subject -
+# `generate.pltfr_bat`) and `arumeta.eventlog` is the action.subject -
 # same real function, name only.
 #
 # =============================================================================

@@ -6,8 +6,8 @@
 \usage{
 batz.plot.bullseye_clutter.mic(
   data,
-  mic,
   aes.plotopts = util_session.default("pltop.pooled", NULL),
+  mic,
   project.name = util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -25,10 +25,7 @@ batz.plot.bullseye_clutter.mic(
   subplot.size.width = 2,
   title.size.adjust = 0,
   ...,
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
@@ -39,14 +36,8 @@ headers work. Required columns (any spelling that standardizes to these):
   assessing"}, \code{"Canopy cover"}, \code{"Understory cover"}. Every ARU
 to be plotted needs the four quadrants \code{"northeast"},
 \code{"southeast"}, \code{"southwest"} and \code{"northwest"} (case and
-spaces ignored). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
-
-\item{mic}{(required) Data frame of microphone deployment data, one row per ARU (the
-first row is used if there are more). Headers are standardized on
-receipt. Required columns: \code{"ARU Label"}, \code{"Microphone Height"}
-(m), \code{"Horizontal Microphone Orientation"} (compass bearing, degrees)
-and \code{"Vertical Microphone Orientation"} (degrees: 0 = level,
-90 = straight up, 270 = straight down). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+spaces ignored).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
 (e.g. \code{pltop.bullseye_clutter.mic.csv}, see
@@ -74,6 +65,14 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \code{legend.text.size}, \code{strip.text.size} (panel titles),
 \code{strip.text.face}): a blank row keeps the function's own value; the
 \code{.x} / \code{.y} rows override the general one for that axis.}
+
+\item{mic}{(required) Data frame of microphone deployment data, one row per ARU (the
+first row is used if there are more). Headers are standardized on
+receipt. Required columns: \code{"ARU Label"}, \code{"Microphone Height"}
+(m), \code{"Horizontal Microphone Orientation"} (compass bearing, degrees)
+and \code{"Vertical Microphone Orientation"} (degrees: 0 = level,
+90 = straight up, 270 = straight down).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part of
 each saved file name.}
@@ -161,22 +160,24 @@ taken from the function call, then \code{aes.plotopts} (its custom-style column,
 \code{aes.plotopts}. A NOTE lists the settings used and any name the
 function does not use.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, a list with \code{$plots} (one entry per ARU plotted,
@@ -312,11 +313,11 @@ labels, so only the microphone height bar is checked.
 aes.plotopts <- read.csv("pltop.bullseye_clutter.mic.csv", stringsAsFactors = FALSE)
 cover <- read.csv("cover.csv", stringsAsFactors = FALSE, check.names = FALSE)
 mic <- read.csv("mic.csv", stringsAsFactors = FALSE, check.names = FALSE)
-batz.plot.bullseye_clutter.mic(cover, mic, aes.plotopts, project.name = "site1",
+batz.plot.bullseye_clutter.mic(data = cover, mic = mic, aes.plotopts = aes.plotopts, project.name = "site1",
                         dir.save = getwd())
 
 # canopy and understory only, arrow on both, panel letters
-batz.plot.bullseye_clutter.mic(cover, mic, aes.plotopts,
+batz.plot.bullseye_clutter.mic(data = cover, mic = mic, aes.plotopts = aes.plotopts,
                         sub.plots = c("canopy.bull", "understory.bull"),
                         arrow.panel = "all", panel.labels = c("(a)", "(b)"))
 }

@@ -41,7 +41,7 @@
 #   (2) $plot.group is no longer a REQUIRED fig.list header - removed from
 #       FIG.LIST.REQUIRED; a blank value, or the column missing from
 #       fig.list entirely, now defaults to the fixed column name "group"
-#       (matching batz.generate_plotframe.bat()'s own output column and
+#       (matching batz.generate.pltfr_bat()'s own output column and
 #       batz.plot.barfloat_detect.1st.last()'s fixed grouping column) instead of
 #       skipping the row. A row can still supply its own $plot.group to
 #       override this default - aru.metadata.db.synth's existing
@@ -170,7 +170,7 @@ plot.data.synth <- do.call(rbind, lapply(test.dates, function(d) {
 
 # Follow-up, 2026-09-23: a second synthetic `data` stand-in that carries a
 # $group column instead of $aru.groupby - matching
-# batz.generate_plotframe.bat()'s own output column name, and exactly what
+# batz.generate.pltfr_bat()'s own output column name, and exactly what
 # $plot.group now defaults to when blank/absent (see TEST 10/12 below). Same
 # values/shape as plot.data.synth, just the grouping column itself renamed.
 plot.data.group.synth <- plot.data.synth
@@ -470,7 +470,7 @@ batz.plot.bar_activity.site <- function(data, fig.list, suntimes,
     # --- $plot.group: which column of `data` to filter/group by. Follow-up,
     # 2026-09-23, per Josh: no longer a REQUIRED fig.list header - a blank
     # value, or the column not existing in fig.list at all, now defaults to
-    # "group" (matching batz.generate_plotframe.bat()'s own output column
+    # "group" (matching batz.generate.pltfr_bat()'s own output column
     # and batz.plot.barfloat_detect.1st.last()'s fixed grouping column) instead
     # of skipping the row. A row can still supply its own $plot.group value
     # to override this. ---
@@ -797,7 +797,7 @@ cat("\n\nALL TESTS COMPLETED\n")
 ## ---------------------------------------------------------------------------
 dates <- seq(as.Date("2026-07-01"), as.Date("2026-07-05"), by = "day")
 mk <- function(spp) do.call(rbind, lapply(spp, function(s) data.frame(spp.id = s, date = format(dates), group = "A1",
-  observations.count = 3, mins2.noon.min = 500, mins2.noon.max = 900, vetting.type = "bat.detection")))
+  observation.count = 3, mins2.noon.min = 500, mins2.noon.max = 900, vetting.type = "bat.detection")))
 st <- data.frame(aru.name = "A1", date = format(dates), date.monitoringnight = format(dates), sunregion = "x",
   time.zone = "America/New_York", sunregion.type = "fixed.unique", schedule1 = "", schedule2 = "", sunset = "20:20",
   sunset.unix = 0, sunrise = "05:10", sunrise.unix = 0, sunrise.monitoringnight = "05:11", sunrise.monitoringnight.unix = 0)
@@ -881,10 +881,10 @@ raw.det <- data.frame(filename = sprintf("OLMN1_202607%02d_%02d%02d00_000.wav", 
                       kpauto = sample(c("EPFU", "LABO", "NoID", ""), n.raw, TRUE, prob = c(.4, .3, .2, .1)),
                       monnight = format(as.Date("2026-07-01") + sample(0:27, n.raw, TRUE), "%m/%d/%Y"))
 r.raw <- batz.plot.bar_activity.site(raw.det, spp.id = "kpauto", groupby.date = "monnight", dir.save = tempdir())
-stopifnot(length(r.raw$ggplots) == 1, sum(r.raw$plots[[1]]$pd$observations.count) == n.raw)   # every row counted once
+stopifnot(length(r.raw$ggplots) == 1, sum(r.raw$plots[[1]]$pd$observation.count) == n.raw)   # every row counted once
 r.trim <- batz.plot.bar_activity.site(raw.det, spp.id = "kpauto", groupby.date = "monnight", trim.noid = TRUE,
                                          dir.save = tempdir(), y.scale = "custom", y.custom = "0;5;30;200")
-stopifnot(sum(r.trim$plots[[1]]$pd$observations.count) == sum(!raw.det$kpauto %in% c("NoID", "")))
+stopifnot(sum(r.trim$plots[[1]]$pd$observation.count) == sum(!raw.det$kpauto %in% c("NoID", "")))
 print(r.trim$ggplots[[1]])                                            # old daily.count plot: one bar per night
 cat("raw detections (was batz.plotactivity_daily.count): passed\n")
 
@@ -941,7 +941,7 @@ cat("break.start / break.end: passed\n")
 set.seed(1)
 d.lab <- expand.grid(aru.name = c("A1", "A2", "A3", "B1"), date = format(seq(as.Date("2026-07-01"), as.Date("2026-07-05"), 1)),
                      spp.id = c("All Detections", "EPFU"), stringsAsFactors = FALSE)
-d.lab$group <- d.lab$aru.name; d.lab$observations.count <- sample(1:20, nrow(d.lab), TRUE)
+d.lab$group <- d.lab$aru.name; d.lab$observation.count <- sample(1:20, nrow(d.lab), TRUE)
 al.lab <- data.frame(aru.name = c("A1", "A2", "A3", "B1"), aru.label = c("North", "North", "South", "Bog"))
 fl.lab <- data.frame(plot = TRUE, plot.type = "bar_activity.site", plot.name = "labels", facet.header = "sppid", facet.plot = TRUE,
                      facet.set = "AllDet;epfu", myso = FALSE, all.detections = TRUE, `40khzmyo` = FALSE, facet.label_format = "code4",
@@ -969,7 +969,7 @@ cat("plot.set_label / plot.set_color: passed\n")
 ## NWS03 = Gulf Dam (6/3-6/16), Childs Road (6/17-6/28), Pond 2 Spillway (6/29-7/12): label by night
 d.mv <- expand.grid(aru.name = "NWS03", date = format(seq(as.Date("2026-06-03"), as.Date("2026-07-12"), 1)),
                     spp.id = "All Detections", stringsAsFactors = FALSE)
-d.mv$group <- d.mv$aru.name; d.mv$observations.count <- 10
+d.mv$group <- d.mv$aru.name; d.mv$observation.count <- 10
 al.mv <- data.frame(aru.name = "NWS03", aru.label = c("Gulf Dam", "Childs Road", "Pond 2 Spillway"),
                     date.start = c("6/3/2026", "6/17/2026", "6/29/2026"), date.end = c("6/16/2026", "6/28/2026", "7/12/2026"))
 fl.mv <- fl.lab; fl.mv$plot.set <- "NWS03"; fl.mv$facet.set <- "AllDet"; fl.mv$date.start <- "2026-06-03"; fl.mv$date.end <- "2026-07-12"
@@ -977,7 +977,7 @@ fl.mv$plot.set_label <- "TRUE"; fl.mv$plot.set_color <- '"grey"; "blue"; "green"
 p.mv <- batz.plot.bar_activity.site(d.mv, fig.list = fl.mv, aru.list = al.mv, dir.save = NULL)$plots[[1]]
 stopifnot(identical(p.mv$label.colors, c(`Gulf Dam` = "grey", `Childs Road` = "blue", `Pond 2 Spillway` = "green")),
           all(p.mv$pd$aru.label[p.mv$pd$date.parsed == as.Date("2026-06-20")] == "Childs Road"))
-## no aru.list: the data's own $aru.label (e.g. from batz.generate_plotframe.bat) is used
+## no aru.list: the data's own $aru.label (e.g. from batz.generate.pltfr_bat) is used
 d.mv2 <- d.mv; d.mv2$aru.label <- ifelse(as.Date(d.mv2$date) < as.Date("2026-06-17"), "Gulf Dam", "Childs Road")
 p.mv2 <- batz.plot.bar_activity.site(d.mv2, fig.list = fl.mv, dir.save = NULL)$plots[[1]]
 stopifnot(identical(names(p.mv2$label.colors), c("Gulf Dam", "Childs Road")))

@@ -814,7 +814,7 @@ stopifnot(length(aes.default$category) == length(aes.default$parameter),
           length(aes.default$parameter) == length(aes.default$default.value))
 
 cat("\n=== TEST 1: basic run against real data ===\n")
-result <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, dir.save = getwd())
+result <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, dir.save = getwd())
 print(result$plots)
 cat("Saved file(s):\n"); print(list.files(pattern = "\\.png$"))
 
@@ -837,7 +837,7 @@ cat("\n=== TEST 2b (round twenty-nine): legacy alias - a raw 'Canopy cover' head
 cover.data.raw.alias <- cover.data
 names(cover.data.raw.alias)[names(cover.data.raw.alias) == "Canopy Cover"] <- "Canopy cover"
 result.2b <- tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data.raw.alias, mic.data, aes.default, dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = cover.data.raw.alias, mic = mic.data, aes.plotopts = aes.default, dir.save = tempdir()),
   error = function(e) { cat("UNEXPECTED ERROR:", conditionMessage(e), "\n"); NULL }
 )
 cat("Raw 'Canopy cover' header (-> canopy_cover after standardize.headers()) still satisfies canopy.cover requirement (expect no error, plots produced):",
@@ -858,7 +858,7 @@ cat("\n=== TEST 2c (bugfix, 2026-09-28 later still): legacy aliases for the 2026
 ## path - so this is also implicitly re-confirmed by every other TEST in
 ## this file that calls batz.plot.bullseye_clutter.mic() successfully).
 result.2c <- tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, dir.save = tempdir()),
   error = function(e) { cat("UNEXPECTED ERROR:", conditionMessage(e), "\n"); NULL }
 )
 cat("Real mic.csv/cover.csv raw headers satisfy aru.label/microphone.height/microphone.orientation_horizontal/microphone.orientation_vertical via the new aliases (expect no error, plots produced):",
@@ -867,32 +867,32 @@ cat("Real mic.csv/cover.csv raw headers satisfy aru.label/microphone.height/micr
 cat("\n=== TEST 3: missing quadrant should warn and skip, not error ===\n")
 bad.cover <- cover.data[cover.data$`Select the quadrant you are assessing` != "northwest", ]
 result.bad <- tryCatch(
-  batz.plot.bullseye_clutter.mic(bad.cover, mic.data, aes.default, dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = bad.cover, mic = mic.data, aes.plotopts = aes.default, dir.save = tempdir()),
   warning = function(w) { cat("Got expected warning:", conditionMessage(w), "\n"); NULL }
 )
 
 cat("\n=== TEST 4: missing aes.default parameter row should stop with clear message ===\n")
 bad.aes <- aes.default[aes.default$parameter != "radial.max", ]
 tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data, mic.data, bad.aes, dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = bad.aes, dir.save = tempdir()),
   error = function(e) cat("Got expected error:", conditionMessage(e), "\n")
 )
 
 cat("\n=== TEST 5: $overide.value column (via aes.style) changes a setting, per Josh's nineteenth follow-up ===\n")
 aes.override <- aes.default
 aes.override$overide.value[aes.override$parameter == "quadrant.fill"] <- "steelblue"
-result.override <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.override,
+result.override <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.override,
                                             dir.save = tempdir())
 cat("(expect a steelblue-filled render saved to tempdir - visually spot-checked separately)\n")
 
 cat("\n=== TEST 6: sub.plots default now yields 4 panels (canopy/mic.bar/mic.bull/understory) ===\n")
-result.default <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, dir.save = tempdir())
+result.default <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, dir.save = tempdir())
 n.panels.default <- length(result.default$ggplots[[1]]$patches$plots) + 1
 cat("Default sub.plots panel count:", n.panels.default, "(expect 4)\n")
 stopifnot(n.panels.default == 4)
 
 cat("\n=== TEST 7: sub.plots subset (2 panels only) ===\n")
-result.subset <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.subset <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                           sub.plots = c("canopy.bull", "understory.bull"),
                                           dir.save = tempdir())
 n.panels.subset <- length(result.subset$ggplots[[1]]$patches$plots) + 1
@@ -901,7 +901,7 @@ stopifnot(n.panels.subset == 2)
 
 cat("\n=== TEST 8: invalid sub.plots value errors clearly ===\n")
 tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+  batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                            sub.plots = c("canopy.bull", "nonsense.panel"),
                            dir.save = tempdir()),
   error = function(e) cat("Got expected error:", conditionMessage(e), "\n")
@@ -912,7 +912,7 @@ for (flags in list(c(cover.arrows = FALSE, mean.cover = TRUE, quadrant.cover = T
                     c(cover.arrows = TRUE, mean.cover = FALSE, quadrant.cover = TRUE),
                     c(cover.arrows = TRUE, mean.cover = TRUE, quadrant.cover = FALSE),
                     c(cover.arrows = FALSE, mean.cover = FALSE, quadrant.cover = FALSE))) {
-  invisible(batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+  invisible(batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                      cover.arrows = as.logical(flags["cover.arrows"]),
                                      mean.cover = as.logical(flags["mean.cover"]),
                                      quadrant.cover = as.logical(flags["quadrant.cover"]),
@@ -923,12 +923,12 @@ for (flags in list(c(cover.arrows = FALSE, mean.cover = TRUE, quadrant.cover = T
 
 cat("\n=== TEST 10: bad flag value (non-logical) errors clearly ===\n")
 tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, mean.cover = "yes", dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, mean.cover = "yes", dir.save = tempdir()),
   error = function(e) cat("Got expected error:", conditionMessage(e), "\n")
 )
 
 cat("\n=== TEST 11: mic.bull panel - arrow angle/length and radial auto-stretch ===\n")
-result.micbull <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.micbull <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                            sub.plots = "mic.bull", dir.save = tempdir())
 mic.bull.plot <- result.micbull$ggplots[[1]]
 built <- ggplot_build(mic.bull.plot)
@@ -941,7 +941,7 @@ cat("mic.bull arrow: angle 45, length 3 (matches test ARU) - OK\n")
 ## default 4, same idea as build.mic.panel()'s Y-axis headroom.
 mic.tall <- mic.data
 mic.tall[["Microphone Height"]] <- 5
-result.tall <- batz.plot.bullseye_clutter.mic(cover.data, mic.tall, aes.default,
+result.tall <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.tall, aes.plotopts = aes.default,
                                         sub.plots = "mic.bull", dir.save = tempdir())
 built.tall <- ggplot_build(result.tall$ggplots[[1]])
 y.range.tall <- built.tall$layout$panel_params[[1]]$y.range
@@ -959,7 +959,7 @@ get.panel.titles <- function(combined) {
 }
 `%||%` <- function(a, b) if (is.null(a)) b else a
 order.test.subplots <- c("understory.bull", "canopy.bull", "mic.bull")
-result.order <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.order <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                          sub.plots = order.test.subplots, dir.save = tempdir())
 actual.titles <- get.panel.titles(result.order$ggplots[[1]])
 expected.titles <- c(
@@ -983,7 +983,7 @@ plot.height.default <- as.numeric(aes.default$default.value[aes.default$paramete
 
 for (n in c(2, 4)) {
   subplots.n <- rep("canopy.bull", n)
-  result.auto <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+  result.auto <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                           sub.plots = subplots.n, auto.scale = TRUE,
                                           dir.save = tempdir())
   dims <- get.png.dims(result.auto$plots[[1]]$file)
@@ -1000,7 +1000,7 @@ subplot.w <- 2.25
 subplot.h <- 3.5
 n <- 3
 subplots.n <- rep("canopy.bull", n)
-result.manual <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.manual <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                           sub.plots = subplots.n, auto.scale = FALSE,
                                           subplot.size.width = subplot.w,
                                           subplot.size.height = subplot.h,
@@ -1016,15 +1016,15 @@ cat(sprintf("auto.scale=FALSE, %d panels @ width=%.2fin/height=%.2fin each: save
 
 cat("\n=== TEST 15: bad subplot.size.width/height values error clearly ===\n")
 tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, subplot.size.width = -1, dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, subplot.size.width = -1, dir.save = tempdir()),
   error = function(e) cat("Got expected error:", conditionMessage(e), "\n")
 )
 tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, subplot.size.height = "big", dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, subplot.size.height = "big", dir.save = tempdir()),
   error = function(e) cat("Got expected error:", conditionMessage(e), "\n")
 )
 tryCatch(
-  batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, auto.scale = "yes", dir.save = tempdir()),
+  batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, auto.scale = "yes", dir.save = tempdir()),
   error = function(e) cat("Got expected error:", conditionMessage(e), "\n")
 )
 
@@ -1088,7 +1088,7 @@ expected.resolved.title.size.and.width <- function(plot.width, n.panels) {
 expected.a <- expected.resolved.title.size.and.width(6.5, 4)
 stopifnot(abs(expected.a$size - PLOT.TITLE.MIN.SIZE.PT) < 1e-6)
 stopifnot(expected.a$width > 6.5)
-result.all4 <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.all4 <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                         sub.plots = c("canopy.bull", "mic.bar", "mic.bull", "understory.bull"),
                                         auto.scale = TRUE, dir.save = tempdir())
 actual.width.all4 <- get.png.width.in(result.all4$plots[[1]]$file) - ggsave.width.pad
@@ -1106,7 +1106,7 @@ cat(sprintf("All 4 panel types selected: titles floored at %.2fpt (was: shrink-o
 expected.b <- expected.resolved.title.size.and.width(1.0 * 4, 4)
 stopifnot(abs(expected.b$size - PLOT.TITLE.MIN.SIZE.PT) < 1e-6)
 stopifnot(expected.b$width > 1.0 * 4)
-result.all4.manual <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.all4.manual <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                                sub.plots = c("canopy.bull", "mic.bar", "mic.bull", "understory.bull"),
                                                auto.scale = FALSE, subplot.size.width = 1.0, subplot.size.height = 3,
                                                dir.save = tempdir())
@@ -1120,7 +1120,7 @@ cat(sprintf("Same, with auto.scale=FALSE (subplot.size.width=1.0, plain total 4i
 ## (c) The reverse: subplot.size.width already GENEROUS enough that
 ## titles fit at full size - no shrink, no expand, and definitely not
 ## narrowed back down.
-result.all4.generous <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.all4.generous <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                                  sub.plots = c("canopy.bull", "mic.bar", "mic.bull", "understory.bull"),
                                                  auto.scale = FALSE, subplot.size.width = 5, subplot.size.height = 3,
                                                  dir.save = tempdir())
@@ -1137,7 +1137,7 @@ cat(sprintf("Same, with a generous subplot.size.width=5 (plain total 20in): titl
 ## own behavior. Confirms the mechanism is now general (keyed off
 ## $sub.plots, not a special-cased "all four" gate) without over-
 ## triggering on ordinary subsets.
-result.subset <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.subset <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                           sub.plots = c("canopy.bull", "mic.bull", "understory.bull"),
                                           auto.scale = TRUE, dir.save = tempdir())
 actual.width.subset <- get.png.width.in(result.subset$plots[[1]]$file) - ggsave.width.pad
@@ -1160,7 +1160,7 @@ cat("\n=== TEST 17: mic.bar subplot's square (aspect.ratio=1) panel tracks its c
 ## so the column boundaries below are computed from those same weights
 ## (not a uniform img.w/4 split), and mic.bar's square panel is now
 ## EXPECTED to render smaller than the other three, not equal to them.
-result.height <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, dir.save = tempdir())
+result.height <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, dir.save = tempdir())
 png.path <- result.height$plots[[1]]$file
 arr.dim <- dim(png::readPNG(png.path))
 img.h <- arr.dim[1]; img.w <- arr.dim[2]
@@ -1216,7 +1216,7 @@ AXIS.TITLE.SIZE.GAP.PT <- 2
 ## shrunk to fit (Test 16, case a) - axis labels must track that SHRUNK
 ## size, not the original $plot.title.size default, confirming the two
 ## mechanisms compose correctly.
-result.axis.default <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, dir.save = tempdir())
+result.axis.default <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, dir.save = tempdir())
 title.sizes.default <- get.panel.title.sizes(result.axis.default$ggplots[[1]])
 axis.sizes.default <- get.panel.axis.text.sizes(result.axis.default$ggplots[[1]])
 stopifnot(all(abs(axis.sizes.default - (title.sizes.default - AXIS.TITLE.SIZE.GAP.PT)) < 1e-6))
@@ -1227,7 +1227,7 @@ cat(sprintf("Default 4-panel call: titles at %.2fpt, axis labels at %.2fpt (exac
 ## $plot.title.size default, 12pt, per Test 16 case d) - axis labels must
 ## still track it (12 - 2 = 10), confirming this isn't only wired up for
 ## the shrunk case.
-result.axis.subset <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.axis.subset <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                                sub.plots = c("canopy.bull", "mic.bull", "understory.bull"),
                                                dir.save = tempdir())
 title.sizes.subset <- get.panel.title.sizes(result.axis.subset$ggplots[[1]])
@@ -1240,7 +1240,7 @@ cat(sprintf("3-panel subset (titles un-shrunk at %.2fpt): axis labels at %.2fpt 
 ## (c) Titles floored at 8pt (Test 16 case b, the too-narrow
 ## subplot.size.width case) - axis labels must track the FLOOR, landing at
 ## 6pt, still exactly 2pt below whatever the title actually rendered at.
-result.axis.floor <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.axis.floor <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                               sub.plots = c("canopy.bull", "mic.bar", "mic.bull", "understory.bull"),
                                               auto.scale = FALSE, subplot.size.width = 1.0, subplot.size.height = 3,
                                               dir.save = tempdir())
@@ -1257,7 +1257,7 @@ cat("\n=== TEST 19: round nineteen - $overide.value/aes.style settings resolutio
 ## here directly on the resolved setting rather than a visual check).
 aes.default.19a <- aes.default
 aes.default.19a$overide.value[aes.default.19a$parameter == "mic.bar.fill"] <- "orange"
-result.19a <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default.19a, dir.save = tempdir())
+result.19a <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default.19a, dir.save = tempdir())
 cat("(a) $overide.value = 'orange' for mic.bar.fill applied without error (visual spot-check separately):",
     length(result.19a$plots) > 0, "\n")
 
@@ -1265,7 +1265,7 @@ cat("(a) $overide.value = 'orange' for mic.bar.fill applied without error (visua
 ## blank-overrides-with-empty-string).
 aes.default.19b <- aes.default
 aes.default.19b$overide.value[aes.default.19b$parameter == "mic.bar.fill"] <- ""
-result.19b <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default.19b, dir.save = tempdir())
+result.19b <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default.19b, dir.save = tempdir())
 cat("(b) blank $overide.value cell falls back to $default.value (no error, ran fine):", length(result.19b$plots) > 0, "\n")
 
 ## (c) an older aes.default sheet with NO $overide.value column at all
@@ -1273,7 +1273,7 @@ cat("(b) blank $overide.value cell falls back to $default.value (no error, ran f
 ## matches a column, so every parameter falls straight through to
 ## $default.value, exactly like before this round.
 aes.default.19c <- aes.default[, setdiff(names(aes.default), "overide.value"), drop = FALSE]
-result.19c <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default.19c, dir.save = tempdir())
+result.19c <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default.19c, dir.save = tempdir())
 cat("(c) aes.default with no $overide.value column at all still runs fine (backward compatible):", length(result.19c$plots) > 0, "\n")
 
 ## (d) aes.style can point at a DIFFERENT column name entirely (user's own
@@ -1281,7 +1281,7 @@ cat("(c) aes.default with no $overide.value column at all still runs fine (backw
 aes.default.19d <- aes.default
 aes.default.19d$my.custom.col <- ""
 aes.default.19d$my.custom.col[aes.default.19d$parameter == "quadrant.fill"] <- "purple"
-result.19d <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default.19d,
+result.19d <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default.19d,
                                        aes.style = "my.custom.col", dir.save = tempdir())
 cat("(d) aes.style pointed at a custom column name ('my.custom.col') applied without error:", length(result.19d$plots) > 0, "\n")
 
@@ -1292,7 +1292,7 @@ cat("(d) aes.style pointed at a custom column name ('my.custom.col') applied wit
 aes.default.19e <- aes.default[aes.default$parameter != "output.filename.pattern", , drop = FALSE]
 dir.19e <- file.path(tempdir(), paste0("plotcover_r19_", format(Sys.time(), "%Y%m%d%H%M%OS3")))
 dir.create(dir.19e)
-result.19e <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default.19e,
+result.19e <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default.19e,
                                        project.name = "acme", dir.save = dir.19e)
 saved.names.19e <- basename(list.files(dir.19e, pattern = "\\.png$"))
 expected.aru <- names(result.19e$plots)[1]
@@ -1302,7 +1302,7 @@ cat("(e) saved file name(s) start with 'acme_<ARU>_' as expected:",
 cat("(e) omitting project.name defaults to 'new.project':\n")
 dir.19e2 <- file.path(tempdir(), paste0("plotcover_r19default_", format(Sys.time(), "%Y%m%d%H%M%OS3")))
 dir.create(dir.19e2)
-result.19e2 <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, dir.save = dir.19e2)
+result.19e2 <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, dir.save = dir.19e2)
 saved.names.19e2 <- basename(list.files(dir.19e2, pattern = "\\.png$"))
 cat("    saved file name(s) start with 'new.project_':", all(grepl("^new\\.project_", saved.names.19e2)), "\n")
 
@@ -1312,7 +1312,7 @@ cat("\n=== TEST 20: mic.bar panel overhaul, per Josh's twentieth follow-up (2026
 ## the wrapper class/attrs on top), so its layers/scales/theme are reached
 ## directly - no need to dig into $patches$plots as the multi-panel tests
 ## above do.
-result.20 <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default,
+result.20 <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default,
                                       sub.plots = "mic.bar", dir.save = tempdir())
 mic.bar.plot <- result.20$ggplots[[1]]
 
@@ -1362,7 +1362,7 @@ cat(sprintf("(d) icon spans y = [%.2f, %.2f], centered on mic.height = %d - OK\n
 ## of the canopy plots." Checked on the real default 4-panel figure
 ## (canopy.bull, mic.bar, mic.bull, understory.bull, per TEST 6/17) via
 ## patchwork's own stored layout weights.
-result.20e <- batz.plot.bullseye_clutter.mic(cover.data, mic.data, aes.default, dir.save = tempdir())
+result.20e <- batz.plot.bullseye_clutter.mic(data = cover.data, mic = mic.data, aes.plotopts = aes.default, dir.save = tempdir())
 widths.20e <- result.20e$ggplots[[1]]$patches$layout$widths
 stopifnot(isTRUE(all.equal(widths.20e, c(1, 2 / 3, 1, 1))))
 cat("(e) patchwork column width weights:", paste(widths.20e, collapse = ", "), "(mic.bar = 2/3, others = 1) - OK\n")
@@ -1385,15 +1385,15 @@ cat("\n=== ALL TESTS COMPLETE ===\n")
 ## ===========================================================================
 ## (uses the same data/mic/aes objects as the tests above)
 if (exists("data") && exists("mic") && exists("aes.default")) {
-  r.arrow <- batz.plot.bullseye_clutter.mic(data, mic, aes.default, project.name = "arrowtest",
+  r.arrow <- batz.plot.bullseye_clutter.mic(data = data, mic = mic, aes.plotopts = aes.default, project.name = "arrowtest",
                                      dir.save = tempdir(),
                                      sub.plots = c("mic.bar", "understory.bull", "canopy.bull"),
                                      arrow.panel = "first", panel.labels = c("(a)", "(b)", "(c)"))
   g <- r.arrow$ggplots[[1]]
   n.seg <- vapply(g$patches$plots, function(p) sum(vapply(p$layers, function(l) inherits(l$geom, "GeomSegment"), logical(1))), numeric(1))
   print(n.seg)   # understory panel has the arrow; canopy panel does not
-  try(batz.plot.bullseye_clutter.mic(data, mic, aes.default, arrow.panel = "some"))      # stops
-  try(batz.plot.bullseye_clutter.mic(data, mic, aes.default, panel.labels = c("(a)")))  # stops: one label per panel
+  try(batz.plot.bullseye_clutter.mic(data = data, mic = mic, aes.plotopts = aes.default, arrow.panel = "some"))      # stops
+  try(batz.plot.bullseye_clutter.mic(data = data, mic = mic, aes.plotopts = aes.default, panel.labels = c("(a)")))  # stops: one label per panel
 }
 
 ## ---------------------------------------------------------------------------

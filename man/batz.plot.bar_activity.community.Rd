@@ -6,8 +6,8 @@
 \usage{
 batz.plot.bar_activity.community(
   data,
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
   fig.list = util_session.default("fig.list"),
+  aes.plotopts = util_session.default("pltop.pooled", NULL),
   project.name = util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -15,21 +15,41 @@ batz.plot.bar_activity.community(
   strip.special = TRUE,
   strip.special.plotopts = FALSE,
   ...,
-  beep.finished = FALSE,
-  beep.success = 4,
-  beep.failure = 9,
-  beep.mixed = 6
+  beep.finished = "FALSE"
 )
 }
 \arguments{
-\item{data}{(required) Data frame from \code{\link{batz.generate_plotframe.bat.group}}.
+\item{data}{(required) Data frame from \code{\link{batz.generate.pltfr_bat.group}}.
 Headers are matched ignoring case and "." / "_" / space differences.
 Required columns: \code{$year}, \code{$community}, \code{$species},
-\code{$observation_count}, \code{$sites_sampled},
+\code{$observation.count}, \code{$sites_sampled},
 \code{$sites_detected}, \code{$date.monitoringnight_sampled},
 \code{$date.monitoringnight_detected}, \code{$project}. A column named
 in a fig.list row's \code{$plot.group} must also exist, or that row is
-skipped (NOTE). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+skipped (NOTE).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{fig.list}{(required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
+\code{$plot.type}, \code{$plot.name}, \code{$plot.species},
+\code{$plot.set}, \code{$xaxe.title}, \code{$yaxe.title}. Optional:
+\code{$plot.year}, \code{$plot.group}, \code{$group.labels},
+\code{$community.exclude}, \code{$yaxe.title.right}. A row can also
+override any \code{aes.plotopts} parameter with a column of the same
+name. See Details.
+Cells holding "NA" (a heading not used by this plot type, as in
+\code{\link{batz.generate_figlist}}) or the template's
+\code{"optional_<example>"} (an optional heading left as it is, e.g.
+\code{"optional_2026-04-03"}) are treated as blank.
+Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
+plotted; rows with \code{FALSE}, any other entry or a blank are
+skipped (NOTE). A fig.list with no \code{$plot} column has every
+row plotted (NOTE).
+\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
+(its \code{fig.list} tab), or a list of data frames such as the template
+workbook loaded with \code{batz.datawrangler_load.files()} (its
+\code{$fig.list} table). Headers are matched ignoring case and
+"." / "_" / space (\code{time_start} is read as \code{$time.start}).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), normally
 \verb{pltop.bar_activity.community.csv}. Required columns: \code{$category},
@@ -56,27 +76,6 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \code{legend.text.size}, \code{strip.text.size} (panel titles),
 \code{strip.text.face}): a blank row keeps the function's own value; the
 \code{.x} / \code{.y} rows override the general one for that axis.}
-
-\item{fig.list}{(required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
-\code{$plot.type}, \code{$plot.name}, \code{$plot.species},
-\code{$plot.set}, \code{$xaxe.title}, \code{$yaxe.title}. Optional:
-\code{$plot.year}, \code{$plot.group}, \code{$group.labels},
-\code{$community.exclude}, \code{$yaxe.title.right}. A row can also
-override any \code{aes.plotopts} parameter with a column of the same
-name. See Details.
-Cells holding "NA" (a heading not used by this plot type, as in
-\code{\link{batz.generate_figlist}}) or the template's
-\code{"optional_<example>"} (an optional heading left as it is, e.g.
-\code{"optional_2026-04-03"}) are treated as blank.
-Only rows whose \code{$plot} is \code{TRUE} or \code{1} are
-plotted; rows with \code{FALSE}, any other entry or a blank are
-skipped (NOTE). A fig.list with no \code{$plot} column has every
-row plotted (NOTE).
-\code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
-(its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
-\code{$fig.list} table). Headers are matched ignoring case and
-"." / "_" / space (\code{time_start} is read as \code{$time.start}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 of each saved file name.}
@@ -123,22 +122,24 @@ taken from the function call, then the fig.list row, then \code{aes.plotopts} (i
 \code{aes.plotopts}. A NOTE lists the settings used and any name the
 function does not use.}
 
-\item{beep.finished}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-is played when the function finishes: \code{beep.success},
-\code{beep.failure} or \code{beep.mixed} (needs the beepr package).}
-
-\item{beep.success}{(optional, default = \code{4}) Sound played when everything was loaded / merged /
-processed with no problems. beepr sound number (1-11) or name, or the
-path to a .wav file. Default \code{4} ("complete").}
-
-\item{beep.failure}{(optional, default = \code{9}) Sound played when the function stops with an error
-(for the plot functions, also when no plot is made). Default \code{9}
-("wilhelm").}
-
-\item{beep.mixed}{(optional, default = \code{6}) Sound played when the function finishes but some files,
-rows or plots had problems: an R warning, a \code{WARNING} line, or a
+\item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
+the function finishes (needs the beepr package). A vector of 1 or 3
+elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+number from 0 to 11. The 3 positions are, in order: success (no
+problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 \code{NOTE} that something was skipped, dropped, not read, not found,
-not made or missing. Default \code{6} ("ready").}
+not made or missing) and failure (stopped with an error; for the plot
+functions also when no plot is made). \code{"TRUE"} plays the default
+sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+\code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+default sounds, a number that sound for all three. E.g.
+\code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+Any other value stops the function with "beep.finished requires a
+vector with either 1 element or 3 elements made up of "T"/"F" and/or
+"TRUE"/"FALSE" and/or numbers between 0 to 11".}
 }
 \value{
 Invisibly, a list with \code{$plots} and \code{$ggplots}, one
@@ -146,7 +147,7 @@ element per plot made, named by \code{$plot.name} (\code{"rowN"} when
 blank). Each \code{$plots} element holds:
 \describe{
 \item{\code{$bars}}{One row per community: \code{$group},
-\code{$community}, \code{$observation_count}, \code{$sites_sampled},
+\code{$community}, \code{$observation.count}, \code{$sites_sampled},
 \code{$sites_detected}, \code{$date.monitoringnight_sampled},
 \code{$date.monitoringnight_detected}, \code{$passes.per.night},
 \code{$color}.}
@@ -167,7 +168,7 @@ number of sites where the species was detected (right axis), with a
 narrow black bar for passes per monitoring night (left axis, log
 scale). Communities can be split into labelled panels (e.g. by
 \code{$project}). The input is the table made by
-\code{\link{batz.generate_plotframe.bat.group}}. One PNG is saved per
+\code{\link{batz.generate.pltfr_bat.group}}. One PNG is saved per
 \code{fig.list} row whose \code{$plot.type} is \code{"bar_activity.community"}.
 }
 \details{
@@ -201,7 +202,7 @@ A row with no data for its species and year, or no communities left after
 
 \strong{Bars.} Rows of the same community within a panel are summed.
 Communities are sorted alphabetically within each panel. The black bar is
-\code{$observation_count} divided by monitoring nights: with
+\code{$observation.count} divided by monitoring nights: with
 \code{passes.per = "sampled"} by \code{$date.monitoringnight_sampled}
 (all site-nights in the community), with \code{"detected"} by
 \code{$date.monitoringnight_detected} (only site-nights with the
@@ -277,7 +278,7 @@ kept first, then the middle one, then the labels between them.
 \examples{
 \dontrun{
 vetted <- read.csv("South_North_combined_vetted_1.csv", check.names = FALSE)
-plfr <- batz.generate_plotframe.bat.group(vetted, groupby.date = "date-12",
+plfr <- batz.generate.pltfr_bat.group(vetted, groupby.date = "date-12",
                                           write.output = FALSE)
 fig.list <- read.csv("fig.list_bar.bat.group.csv", check.names = FALSE)
 plotopts <- read.csv("pltop.bar_activity.community.csv", check.names = FALSE)
@@ -288,6 +289,6 @@ res$plots[[1]]$bars
 
 }
 \seealso{
-\code{\link{batz.generate_plotframe.bat.group}},
+\code{\link{batz.generate.pltfr_bat.group}},
 \code{\link{batz.generate_plotopts}}
 }

@@ -28,6 +28,13 @@
 #'   present. Headers are matched ignoring case and "." / "_" / space
 #'   differences.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param suntimes (optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Data frame of sun times, normally from
+#'   \code{\link{batz.generate_suntimes.arulist}}, as for
+#'   \code{\link{batz.plot.line_weather.daily}}. Needed for
+#'   \code{period = "night"} when a monitoring time refers to sunset or
+#'   sunrise. \code{$time.zone} (or \code{$time_zone}) sets the time zone
+#'   \code{$date.time} is read in. Default \code{NULL}.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table: a
 #'   data frame, or the path of a settings \code{.csv} or of a pooled
 #'   \code{.xlsx} workbook (its tab \verb{pltop.line_weather.average} is
@@ -45,13 +52,6 @@
 #'   \code{axis.text.y.size}, \code{legend.title.size},
 #'   \code{legend.title.face}, \code{legend.text.size}): a blank row keeps the
 #'   function's own value (10 pt; titles bold).
-#' @param suntimes (optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Data frame of sun times, normally from
-#'   \code{\link{batz.generate_suntimes.arulist}}, as for
-#'   \code{\link{batz.plot.line_weather.daily}}. Needed for
-#'   \code{period = "night"} when a monitoring time refers to sunset or
-#'   sunrise. \code{$time.zone} (or \code{$time_zone}) sets the time zone
-#'   \code{$date.time} is read in. Default \code{NULL}.
-#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. When not blank, every
 #'   saved file name starts with it.
 #' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
@@ -135,19 +135,24 @@
 #' @param wind.type (optional, default = \code{c("speed", "gust")}) \code{"speed"} (default) or \code{"gust"}: the wind speed
 #'   or the wind gust column is summarized. The wind axis title says which.
 #' @param xaxe.interval (optional, default = \code{7}) Numeric, default \code{7}. Days between X axis labels.
-#' @param beep.finished (optional, default = \code{FALSE}) Logical, default \code{FALSE}. If \code{TRUE}, a sound
-#'   is played when the function finishes: \code{beep.success},
-#'   \code{beep.failure} or \code{beep.mixed} (needs the beepr package).
-#' @param beep.success (optional, default = \code{4}) Sound played when everything was loaded / merged /
-#'   processed with no problems. beepr sound number (1-11) or name, or the
-#'   path to a .wav file. Default \code{4} ("complete").
-#' @param beep.failure (optional, default = \code{9}) Sound played when the function stops with an error
-#'   (for the plot functions, also when no plot is made). Default \code{9}
-#'   ("wilhelm").
-#' @param beep.mixed (optional, default = \code{6}) Sound played when the function finishes but some files,
-#'   rows or plots had problems: an R warning, a \code{WARNING} line, or a
+#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
+#'   the function finishes (needs the beepr package). A vector of 1 or 3
+#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
+#'   number from 0 to 11. The 3 positions are, in order: success (no
+#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
 #'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing. Default \code{6} ("ready").
+#'   not made or missing) and failure (stopped with an error; for the plot
+#'   functions also when no plot is made). \code{"TRUE"} plays the default
+#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
+#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
+#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
+#'   default sounds, a number that sound for all three. E.g.
+#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
+#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
+#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
+#'   Any other value stops the function with "beep.finished requires a
+#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
+#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
 #'
 #' @details
 #' \strong{Periods.} A reading belongs to a period when its local time is at
@@ -221,8 +226,8 @@
 #'
 #' @export
 batz.plot.line_weather.average <- function(data,
-                                           aes.plotopts = util_session.default("pltop.pooled", NULL),
                                            suntimes = util_session.default("suntimes", NULL),
+                                           aes.plotopts = util_session.default("pltop.pooled", NULL),
                                            project.name = util_session.default("project.name", ""),
                                            save.auto = TRUE,
                                            dir.save = getwd(),
@@ -248,11 +253,8 @@ batz.plot.line_weather.average <- function(data,
                                            wind.range = c(0, 10),
                                            wind.type = c("speed", "gust"),
                                            xaxe.interval = 7,
-                                           beep.finished = FALSE,
-                                           beep.success = 4,
-                                           beep.failure = 9,
-                                           beep.mixed = 6) {
-  util_beep_run(beep.finished, beep.success, beep.failure, beep.mixed, {   # beep.finished sounds (batz.util_beep.R)
+                                           beep.finished = "FALSE") {
+  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.line_weather.average")
   if (util_is.layered(suntimes)) suntimes <- util_df.layer(suntimes, "suntimes", "batz.plot.line_weather.average")
@@ -264,7 +266,7 @@ batz.plot.line_weather.average <- function(data,
   po.vals <- weather.daily.plotopts(aes.plotopts, aes.style, given, FN, fm = formals(batz.plot.line_weather.average),
                                     skip = c("data", "suntimes", "date.start", "date.end", "project.name", "dir.save",
                                              "save.auto", "aes.plotopts", "aes.style",
-                                             "beep.finished", "beep.success", "beep.failure", "beep.mixed"))
+                                             "beep.finished"))
   po.text <- if (is.data.frame(aes.plotopts)) aes.plotopts else tryCatch(batz.db("plotopts.batz.plot.line_weather.average"), error = function(e) NULL)
   for (nm in names(po.vals)) assign(nm, po.vals[[nm]])
   temp.given <- !missing(temp.range) || "temp.range" %in% names(po.vals)

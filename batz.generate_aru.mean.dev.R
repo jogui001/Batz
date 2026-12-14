@@ -34,13 +34,13 @@ r <- batz.generate_aru.mean(fake, project.name = "test", set.name = "All", dir.s
 m <- r$aru.means
 ok(identical(names(m), c("project.name", "set.name", "date.monitoringnight", "spp.id", "species.count", "aru.set",
                          "aru.deployed", "aru.active", "aru.detected", "date.time_min", "date.time_max", "species.mean",
-                         "aru.name", "date", "observations.count", "detectors")),
-   "columns in the order asked for (+ species.mean), then the plot headers aru.name, date, observations.count, detectors")
+                         "aru.name", "date", "observation.count", "detectors")),
+   "columns in the order asked for (+ species.mean), then the plot headers aru.name, date, observation.count, detectors")
 ok(nrow(m) == 5 * 3, "one row per night and species (5 nights x (All Detections + 2 species))")
 ad <- m[m$spp.id == "All Detections", ]; sp <- m[m$spp.id != "All Detections", ]
 ok(all(ad$species.count == tapply(sp$species.count, sp$date.monitoringnight, sum)[format(ad$date.monitoringnight)]),
    "All Detections = all species that night")
-ok(identical(m$aru.name, m$set.name) && identical(m$observations.count, m$species.mean) && identical(m$date, m$date.monitoringnight) &&
+ok(identical(m$aru.name, m$set.name) && identical(m$observation.count, m$species.mean) && identical(m$date, m$date.monitoringnight) &&
    all(m$detectors == lengths(strsplit(m$aru.active, "; ", fixed = TRUE))), "plot headers copy set.name / date / species.mean; detectors = active ARUs")
 ok(grepl("^vet.type: \\$manid.kp used \\(\\$manid.sb blank on every row\\)", r$log$message[2]), "vet.type: all-blank $manid.sb skipped, $manid.kp used")
 m <- m[m$spp.id != "All Detections", ]
@@ -54,8 +54,8 @@ x <- m[m$date.monitoringnight == as.Date("2026-06-02") & m$spp.id == "labo", ]
 ok(x$aru.deployed == "A; B" && x$species.count == 1 && x$date.time_min == "2026-06-02 03:00:00",
    "C not deployed before its first record; date-time taken from the file name")
 ok(any(grepl("ARU B: deployed 5 night\\(s\\), recorded nothing on 1: 2026-06-03", r$log$message)), "log: B failed on 6/3")
-ok(file.exists(r$file) && identical(readxl::excel_sheets(r$file), c("aru.means", "function.setting", "log")),
-   "Excel file with tabs aru.means, function.setting, log")
+ok(file.exists(r$file) && identical(readxl::excel_sheets(r$file), c("data", "function.inputs", "log")),
+   "Excel file with tabs data (aru.means), function.inputs, log")
 
 ## vet.type by order, never mixed: $manid.sb filled on some rows only is still the one used
 fake2 <- fake; fake2$manid.sb[fake2$aru.label == "A"] <- fake2$manid.kp[fake2$aru.label == "A"]
@@ -107,10 +107,15 @@ ok(x$aru.deployed == "B" && x$aru.active == "" && is.na(x$species.count) && is.n
 ok(any(grepl("ARU A was found active between 2026-06-01 and 2026-06-05 but the aru.list only had it active between 2026-06-01 and 2026-06-04",
              r$log$message)), "log: A active outside its aru.list dates")
 ok(any(grepl("ARU\\(s\\) C were not listed on the aru.list but ARU\\(s\\) A; B were", r$log$message)), "log: C not on the aru.list")
+d.al <- file.path(tempdir(), "aru.mean_arulist"); unlink(d.al, recursive = TRUE); dir.create(d.al)
+r.al <- suppressWarnings(batz.generate_aru.mean(fake, aru.list = al, dir.save = d.al))
+ok(identical(readxl::excel_sheets(r.al$file), c("data", "function.inputs", "log", "aru.list")) &&
+     nrow(readxl::read_excel(r.al$file, "aru.list")) == nrow(al), "aru.list given: tabs data, function.inputs, log, aru.list (a copy of aru.list)")
+lg <- as.data.frame(readxl::read_excel(r.al$file, "log"))
+ok(any(lg$source == "function log" & grepl("were not listed on the aru.list", lg$message)), "log tab: the function's own log rows")
 
-## the four beep inputs are last
-ok(identical(tail(names(formals(batz.generate_aru.mean)), 4), c("beep.finished", "beep.success", "beep.failure", "beep.mixed")),
-   "ends with the beep inputs")
+## beep.finished is the last input
+ok(identical(tail(names(formals(batz.generate_aru.mean)), 1), "beep.finished"), "ends with beep.finished")
 
 ## ---- 2. real data (edit the paths) ---------------------------------------------------
 if (FALSE) {

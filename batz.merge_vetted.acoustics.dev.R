@@ -35,8 +35,9 @@ r <- batz.merge_vetted.acoustics(dir.load = dir.t, log.file = TRUE, save.auto = 
 v <- r$vetted.merged
 print(v)
 ok(!"sunregion" %in% names(v), "no $sunregion in the output (even when a file has one)")
-ok(identical(names(v)[1:11], c("filename", "date.monitoringnight", "aru.name", "aru.model", "aru.serial", "lat", "longitude",
-                               "manid", "autoid.kp", "autoid.sb", "date")), "column order")
+ok(identical(names(v)[1:12], c("filename", "date.monitoringnight", "aru.name", "aru.label", "aru.model", "aru.serial", "lat", "longitude",
+                               "manid", "autoid.kp", "autoid.sb", "date")), "column order ($aru.label after $aru.name)")
+ok(identical(v$aru.label, v$aru.name), "no aru.list: $aru.label = $aru.name")
 ok(nrow(v) == 4, "duplicate row removed (A has one exact duplicate), D skipped")
 ok(is.na(v$aru.serial[v$aru.name == "105059-MOB"]), "no Serial column: $aru.serial NA, file kept")
 ok(v$aru.name[v$filename == "656346_20230506_180008_000.wav"] == "Clerk", "wav named by serial: $aru.name from $site")
@@ -89,10 +90,10 @@ f <- list.files(out.dir)
 ok(length(f) == 2 && any(grepl("^Test-Proj_vetted\\.merged_[0-9]{14}\\.xlsx$", f)) &&
      any(grepl("^Test-Proj_vetted\\.merged_summary_[0-9]{14}\\.xlsx$", f)), "save.auto = TRUE: both .xlsx files saved in dir.save")
 fm <- file.path(out.dir, f[grepl("merged_[0-9]", f)])
-ok(identical(readxl::excel_sheets(fm), c("vetted.merged", "function.setting")), "tabs: vetted.merged, function.setting")
-fs <- as.data.frame(readxl::read_excel(fm, "function.setting"))
-ok(identical(fs$setting[1:3], c("function", "date.run", "Batz.version")) && fs$value.used[1] == "batz.merge_vetted.acoustics" &&
-     "dir.load" %in% fs$setting, "function.setting: function, date.run, Batz.version, then every argument")
+ok(identical(readxl::excel_sheets(fm), c("data", "function.inputs", "log")), "tabs: data, function.inputs, log")
+fs <- as.data.frame(readxl::read_excel(fm, "function.inputs"))
+ok(identical(fs$input[1:3], c("function", "date.run", "Batz.version")) && fs$value.used[1] == "batz.merge_vetted.acoustics" &&
+     "dir.load" %in% fs$input, "function.inputs: function, date.run, Batz.version, then every argument")
 ## manid.kp / manid.sb = FALSE: no auto-ID counts for that program
 r4 <- batz.merge_vetted.acoustics(dir.load = s.dir, manid.kp = FALSE, manid.sb = FALSE, save.auto = FALSE)
 ok(identical(names(r4$vetted.merged_summary), c("aru.name", "species", "manid_count")), "manid.kp / manid.sb = FALSE: only $manid_count")
@@ -105,3 +106,37 @@ r6 <- batz.merge_vetted.acoustics(dir.load = s.dir, snake_case = TRUE, save.auto
 ok("autoid_kp_count" %in% names(r6$vetted.merged_summary), "snake_case: $autoid_kp_count")
 
 cat("\nALL TESTS PASSED\n")
+
+## ---- 4. aru.list -> $aru.label (2026-12-14, per Josh) --------------------------------
+## $aru.label from aru.list when $aru.name matches and the night is within $date.start - $date.end; else $aru.name
+l.dir <- file.path(tempdir(), "vetted_arulist"); unlink(l.dir, recursive = TRUE); dir.create(l.dir)
+write.csv(data.frame(Filename = c("ARU1_20260601_210000_000.wav", "ARU1_20260702_010000_000.wav", "ARU1_20260801_210000_000.wav",
+                                  "ARU2_20260601_210000_000.wav", "ARU3_20260601_210000_000.wav"),
+                     MonitoringNight = c("6/1/2026", "7/1/2026", "8/1/2026", "6/1/2026", "6/1/2026"),
+                     `Species Manual ID` = "Epfu", SppAccp = "Epfu", Lat = "44.0 -68.0", check.names = FALSE),
+          file.path(l.dir, "l_vetted.csv"), row.names = FALSE)
+al <- data.frame(ARU.Name = c("aru1", "ARU1", "ARU2"), aru_label = c("North Pond", "South Pond", "Barn"),
+                 date.start = c("5/15/2026", "2026-06-20", ""), date.end = c("6/19/2026", "7/31/2026", ""))
+r4 <- batz.merge_vetted.acoustics(aru.list = al, dir.load = l.dir, save.auto = FALSE, vetting.summary = FALSE)
+v4 <- r4$vetted.merged
+print(v4[, c("aru.name", "date.monitoringnight", "aru.label")])
+lab <- function(f) v4$aru.label[v4$filename == f]
+ok(lab("ARU1_20260601_210000_000.wav") == "North Pond", "ARU1 6/1 in the first window (case and \".\"/\"_\" in headers ignored)")
+ok(lab("ARU1_20260702_010000_000.wav") == "South Pond", "ARU1 night 7/1 (call after midnight) in the second window")
+ok(lab("ARU1_20260801_210000_000.wav") == "ARU1", "ARU1 8/1 outside both windows: $aru.name")
+ok(lab("ARU2_20260601_210000_000.wav") == "Barn", "blank $date.start / $date.end: open")
+ok(lab("ARU3_20260601_210000_000.wav") == "ARU3", "ARU3 not in aru.list: $aru.name")
+## from a CSV path and from a list
+f.al <- file.path(l.dir, "test.arulist.csv"); write.csv(al, f.al, row.names = FALSE)
+r5 <- batz.merge_vetted.acoustics(aru.list = f.al, dir.load = l.dir, load.pattern = "*vetted.csv", save.auto = FALSE, vetting.summary = FALSE)
+ok(identical(r5$vetted.merged$aru.label, v4$aru.label), "aru.list as a CSV path")
+r6 <- batz.merge_vetted.acoustics(aru.list = list(aru.list = al, log = data.frame(x = 1)), dir.load = l.dir, save.auto = FALSE, vetting.summary = FALSE)
+ok(identical(r6$vetted.merged$aru.label, v4$aru.label), "aru.list inside a list")
+## errors
+e <- try(batz.merge_vetted.acoustics(aru.list = data.frame(aru.name = "ARU1"), dir.load = l.dir, save.auto = FALSE), silent = TRUE)
+ok(inherits(e, "try-error") && grepl("aru.list \\$aru.label", e), "no $aru.label in aru.list: stops")
+e <- try(batz.merge_vetted.acoustics(aru.list = transform(al, date.end = "not a date"), dir.load = l.dir, save.auto = FALSE), silent = TRUE)
+ok(inherits(e, "try-error") && grepl("not read as dates", e), "unreadable aru.list date: stops")
+## snake_case
+r7 <- batz.merge_vetted.acoustics(aru.list = al, dir.load = l.dir, save.auto = FALSE, vetting.summary = FALSE, snake_case = TRUE)
+ok("aru_label" %in% names(r7$vetted.merged), "snake_case: $aru_label")

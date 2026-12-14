@@ -28,10 +28,16 @@
 #' and \code{$out(obj, file, write)}, which saves (calls \code{write(file)},
 #' then prints \code{Saved: <file>}), skips, prints or creates the object,
 #' and returns \code{file} when it was saved, otherwise \code{NA};
-#' \code{$xlsx(tabs, file, extra)}, which does the same for an Excel
-#' workbook of the named list \code{tabs} with a \code{function.setting}
-#' tab added (\code{util_function_setting()}); and \code{$setting(extra)},
-#' the function.setting data frame itself.
+#' \code{$xlsx(tabs, file, extra, before, main)}, which does the same for
+#' an Excel workbook of the named list \code{tabs} laid out the Batz way
+#' (\code{$std()}); \code{$std(tabs, extra, main)}, the tabs of a saved
+#' workbook: the main table renamed \code{data} (tab \code{main}: a number
+#' or name, default 1; \code{NA} keeps every name), the other tables, then
+#' \code{function.inputs} (\code{util_function_setting()}), \code{log}
+#' (\code{util_log_table()}: everything printed so far, plus a \code{log}
+#' table given in \code{tabs}) and, for a function with an \code{aru.list}
+#' input that was given, \code{aru.list} (a copy of it); and
+#' \code{$setting(extra)}, the function.inputs data frame itself.
 #' @param save.auto The \code{save.auto} argument.
 #' @param fn Name of the calling function (for messages).
 #' @param envir Environment the generated objects are created in, default
@@ -81,15 +87,24 @@ util_saver <- function(save.auto, fn, envir = globalenv(), plot = FALSE) {
     invisible(NA_character_)
   }
   setting <- function(extra = NULL) util_function_setting(fn, caller, extra)
-  xlsx <- function(tabs, file, extra = NULL, before = NULL) {
+  std <- function(tabs, extra = NULL, main = 1, inputs = NULL) {
+    if (is.data.frame(tabs)) tabs <- list(data = tabs)
+    own.log <- tabs[["log"]]
+    tabs <- tabs[!names(tabs) %in% c("log", "function.setting", "function.inputs", "aru.list")]
+    if (length(tabs) && !(length(main) == 1 && is.na(main))) {
+      k <- if (is.numeric(main)) main else match(main, names(tabs))
+      if (!is.na(k) && k <= length(tabs)) { names(tabs)[k] <- "data"; tabs <- c(tabs[k], tabs[-k]) }
+    }
+    al <- util_saver_arulist(caller, fn)
+    c(tabs, list(function.inputs = if (is.data.frame(inputs)) inputs else setting(extra), log = util_log_table(own.log)), if (!is.null(al)) list(aru.list = al))
+  }
+  xlsx <- function(tabs, file, extra = NULL, before = NULL, main = 1, inputs = NULL) {
     if (is.data.frame(tabs)) stop("util_saver()$xlsx: tabs must be a named list of data frames", call. = FALSE)
-    fs <- list(function.setting = setting(extra))
-    k <- match("log", names(tabs))                            # function.setting before a log tab, else last
-    tabs <- if (is.na(k)) c(tabs, fs) else c(tabs[seq_len(k - 1)], fs, tabs[k:length(tabs)])
+    tabs <- std(tabs, extra, main, inputs)
     out(tabs, file, function(.f) util_save_xlsx(tabs, .f, before = before))
   }
   list(mode = m$mode, save = m$mode %in% c("save", "both"), n = m$n, out = out, made = function() st$made,
-       setting = setting, xlsx = xlsx)
+       setting = setting, xlsx = xlsx, std = std)
 }
 
 
@@ -112,12 +127,12 @@ util_setting_caller <- function(env) {
 }
 
 
-#' The function.setting tab (internal)
+#' The function.inputs tab (internal)
 #'
 #' One row per argument of the Batz function, after the rows
 #' \code{function}, \code{date.run} and \code{Batz.version}:
 #' \describe{
-#'   \item{\code{$setting}}{The argument name.}
+#'   \item{\code{$input}}{The argument name.}
 #'   \item{\code{$value.entered}}{What was typed in the call (the object
 #'     name for an object, e.g. \code{vetted.merged}); blank when the
 #'     argument was not given (its default was used).}
@@ -162,7 +177,7 @@ util_function_setting <- function(fn, caller, extra = NULL) {
   used[secret & nzchar(used)] <- "(not written)"
   dots <- given[["..."]]
   out <- data.frame(
-    setting = c("function", "date.run", "Batz.version", args),
+    input = c("function", "date.run", "Batz.version", args),
     value.entered = c(fn, "", "", unname(entered)),
     value.used = c(fn, format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
                    as.character(tryCatch(utils::packageVersion("Batz"), error = function(e) "")), unname(used)),
@@ -170,12 +185,13 @@ util_function_setting <- function(fn, caller, extra = NULL) {
   if (length(dots)) {
     nm <- names(dots); if (is.null(nm)) nm <- rep("", length(dots))
     nm[!nzchar(nm)] <- "..."
-    out <- rbind(out, data.frame(setting = nm, value.entered = vapply(dots, dep, character(1)), value.used = "",
+    out <- rbind(out, data.frame(input = nm, value.entered = vapply(dots, dep, character(1)), value.used = "",
                                  stringsAsFactors = FALSE))
   }
   if (!is.null(extra)) {
-    if (!is.data.frame(extra)) extra <- data.frame(setting = names(extra), value.entered = "", value.used = unname(as.character(extra)),
+    if (!is.data.frame(extra)) extra <- data.frame(input = names(extra), value.entered = "", value.used = unname(as.character(extra)),
                                                    stringsAsFactors = FALSE)
+    names(extra)[names(extra) == "setting"] <- "input"
     for (h in setdiff(names(out), names(extra))) extra[[h]] <- ""
     out <- rbind(out, extra[names(out)])
   }
@@ -184,18 +200,45 @@ util_function_setting <- function(fn, caller, extra = NULL) {
 }
 
 
-#' Add the function.setting tab to an openxlsx workbook (internal)
+#' Add the standard tabs to an openxlsx workbook (internal)
 #'
-#' For functions that build their own styled workbook. \code{setting} is
-#' \code{util_saver()$setting()}.
+#' For functions that build their own styled workbook: adds the
+#' \code{function.inputs}, \code{log} and (when there is one)
+#' \code{aru.list} tabs of \code{tabs} (\code{util_saver()$std()}), in
+#' that order, as plain tabs (bold header, first row frozen).
 #' @keywords internal
 #' @noRd
-util_save_setting_tab <- function(wb, setting) {
-  openxlsx::addWorksheet(wb, "function.setting")
-  openxlsx::writeData(wb, "function.setting", setting, headerStyle = openxlsx::createStyle(textDecoration = "bold"))
-  openxlsx::freezePane(wb, "function.setting", firstRow = TRUE)
-  openxlsx::setColWidths(wb, "function.setting", 1:3, widths = c(28, 40, 60))
+util_save_setting_tab <- function(wb, tabs) {
+  if (is.data.frame(tabs)) tabs <- list(function.inputs = tabs)
+  hs <- openxlsx::createStyle(textDecoration = "bold")
+  for (tb in intersect(c("function.inputs", "log", "aru.list"), names(tabs))) {
+    x <- tabs[[tb]]
+    openxlsx::addWorksheet(wb, tb)
+    openxlsx::writeData(wb, tb, x, headerStyle = hs)
+    openxlsx::freezePane(wb, tb, firstRow = TRUE)
+    if (ncol(x)) openxlsx::setColWidths(wb, tb, seq_along(x), widths = if (tb == "function.inputs") c(28, 40, 60)[seq_along(x)] else
+      pmin(80, pmax(8, nchar(names(x)) + 2, vapply(x, function(v) if (!length(v)) 0 else max(nchar(as.character(utils::head(v, 2000))), 0, na.rm = TRUE), numeric(1)) + 1)))
+  }
   invisible(wb)
+}
+
+
+#' The aru.list given to the calling Batz function, for its aru.list tab (internal)
+#'
+#' \code{NULL} when the function has no \code{aru.list} input or it was not
+#' given; a data frame as it is; a list: its comparable table; a .csv /
+#' .xlsx path: the file read as text.
+#' @keywords internal
+#' @noRd
+util_saver_arulist <- function(caller, fn) {
+  if (!is.function(caller$fun) || !"aru.list" %in% names(formals(caller$fun))) return(NULL)
+  v <- tryCatch(get("aru.list", envir = caller$env, inherits = FALSE), error = function(e) NULL)
+  if (is.null(v)) return(NULL)
+  if (util_is.layered(v)) utils::capture.output(v <- tryCatch(util_df.layer(v, "aru.list", fn), error = function(e) NULL))
+  if (is.character(v) && length(v) == 1 && file.exists(v))
+    v <- tryCatch(special.read.csv(v, stringsAsFactors = FALSE, check.names = FALSE, colClasses = "character"), error = function(e) NULL)
+  if (!is.data.frame(v)) return(NULL)
+  v
 }
 
 
