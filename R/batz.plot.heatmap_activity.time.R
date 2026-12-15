@@ -193,6 +193,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{tile.color}, \code{tile.linewidth}, \code{tick.color}, \code{tick.linewidth}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.heatmap_activity.time <- function(data,
                                             aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
@@ -422,11 +439,11 @@ batz.plot.heatmap_activity.time <- function(data,
     zero <- plotutil_plot_zero(get.default("plot.zero"))               # FALSE: tiles with 0 are not drawn
     ggplot.obj <- ggplot2::ggplot(if (zero) counts else counts[counts$observation.count != 0, , drop = FALSE],
                                   ggplot2::aes(x = .data[[date.col]], y = bin.index, fill = n.capped)) +
-      ggplot2::geom_tile(color = "white", linewidth = 0.15) +
+      ggplot2::geom_tile(color = plotutil_style(get.default, "tile.color", "white"), linewidth = plotutil_style(get.default, "tile.linewidth", 0.15)) +
       ggplot2::geom_segment(
         data = data.frame(x = x.breaks),
         ggplot2::aes(x = x, xend = x, y = -0.5, yend = -0.5 - minor.tick.len),
-        inherit.aes = FALSE, color = "black", linewidth = 0.3
+        inherit.aes = FALSE, color = plotutil_style(get.default, "tick.color", "black"), linewidth = plotutil_style(get.default, "tick.linewidth", 0.3)
       ) +
       ggplot2::scale_x_date(breaks = x.breaks, labels = x.labels, expand = c(0, 0)) +
       ggplot2::scale_y_continuous(breaks = y.breaks, labels = y.labels, expand = c(0, 0)) +

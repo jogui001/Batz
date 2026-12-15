@@ -332,6 +332,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{tile.color}, \code{tile.linewidth}, \code{midline.linetype}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.heatmap_activity.species <- function(data,
                                                fig.list = batz.util_session.default("fig.list", NULL),
@@ -810,7 +827,9 @@ heatmap2.draw <- function(pu, job, setting, num.opt, bin.mins, bin.vals, bin.col
 
   zero <- plotutil_plot_zero(setting(job, "plot.zero"))              # FALSE: tiles with 0 are not drawn
   p <- ggplot2::ggplot(if (zero) grid else grid[grid$count != 0, , drop = FALSE], ggplot2::aes(x = date, y = y)) +
-    ggplot2::geom_tile(fill.aes, width = 1, height = bin.mins, show.legend = TRUE) +
+    ggplot2::geom_tile(fill.aes, width = 1, height = bin.mins, show.legend = TRUE,
+                       colour = plotutil_style(function(k) setting(job, k), "tile.color", NA),
+                       linewidth = plotutil_style(function(k) setting(job, k), "tile.linewidth", 0.1)) +
     fill.scale + x.scale +
     ggplot2::scale_y_continuous(breaks = y.breaks, labels = y.labels) +
     ggplot2::coord_cartesian(ylim = c(y.start, y.end), expand = FALSE) +
@@ -834,7 +853,8 @@ heatmap2.draw <- function(pu, job, setting, num.opt, bin.mins, bin.vals, bin.col
     fill.guide
   if (720 > y.start && 720 < y.end) {
     p <- p + ggplot2::geom_hline(yintercept = 720, color = setting(job, "midline.color"),
-                                 linewidth = num.opt(job, "midline.linewidth"))
+                                 linewidth = num.opt(job, "midline.linewidth"),
+                                 linetype = plotutil_style(function(k) setting(job, k), "midline.linetype", "solid"))
   }
   if (isTRUE(pu$faceted)) {
     p <- p + ggplot2::facet_wrap(~facet, ncol = max(1, num.opt(job, "facpan.numcol")), drop = FALSE)

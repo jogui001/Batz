@@ -507,6 +507,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{bar.outline.color}, \code{bar.outline.linewidth}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.bar_activity.site <- function(data,
                                         aru.list = NULL,
@@ -1230,6 +1247,8 @@ batz.plot.bar_activity.site <- function(data,
       # a time.
       show.groupval.color <- (isTRUE(p$legend.flag) && dodge.flag) || isTRUE(p$label.flag)   # $plot.set_label: always a legend
 
+      bar.out.col <- plotutil_style(get.default, "bar.outline.color", NA)        # bar outlines (blank: none)
+      bar.out.lw  <- plotutil_style(get.default, "bar.outline.linewidth", 0.5)
       if (show.groupval.color) {
         groupval.levels <- sort(unique(p$pd$group.val))
         groupval.palette <- strsplit(get.default("legend.groupval.colors"), ";", fixed = TRUE)[[1]]
@@ -1269,7 +1288,7 @@ batz.plot.bar_activity.site <- function(data,
         g <- ggplot2::ggplot(pd.fill, ggplot2::aes(x = x.val)) +
           ggplot2::geom_col(data = pd.fill[pd.fill$bar.type == "All detections", , drop = FALSE],
                              ggplot2::aes(y = obs.plot, fill = fill.val, group = group.val, alpha = .alpha),
-                             width = bar.width.val, position = bar.position) +
+                             width = bar.width.val, position = bar.position, colour = bar.out.col, linewidth = bar.out.lw) +
           ggplot2::geom_col(data = pd.fill[pd.fill$bar.type == "40kHzMyo", , drop = FALSE],
                              ggplot2::aes(y = obs.plot, group = group.val, alpha = .alpha, colour = "40kHzMyo"),
                              fill = khz.fill, linewidth = 0, width = bar.width.val, position = bar.position,
@@ -1284,10 +1303,10 @@ batz.plot.bar_activity.site <- function(data,
         g <- ggplot2::ggplot(p$pd, ggplot2::aes(x = x.val)) +
           ggplot2::geom_col(data = p$pd[p$pd$bar.type == "All detections", , drop = FALSE],
                              ggplot2::aes(y = obs.plot, fill = bar.type, group = group.val, alpha = .alpha),
-                             width = bar.width.val, position = bar.position) +
+                             width = bar.width.val, position = bar.position, colour = bar.out.col, linewidth = bar.out.lw) +
           ggplot2::geom_col(data = p$pd[p$pd$bar.type == "40kHzMyo", , drop = FALSE],
                              ggplot2::aes(y = obs.plot, fill = bar.type, group = group.val, alpha = .alpha),
-                             width = bar.width.val, position = bar.position) +
+                             width = bar.width.val, position = bar.position, colour = bar.out.col, linewidth = bar.out.lw) +
           ggplot2::scale_fill_manual(name = plotutil_title(get.default("bar.fill.legend.title")),
             breaks = fill.legend.breaks, limits = fill.legend.limits,
             values = c(`All detections` = get.default("bar.alldetections.fill"),

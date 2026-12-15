@@ -1278,37 +1278,51 @@ plotutil_excel_datetime <- function(fig.list) {
 }
 
 
-#' Text sizes and faces of every text element (internal)
+#' Text settings of every text element (internal)
 #'
 #' Theme for the text settings in plotopts / fig.list / the call, added
 #' after a plot function's own theme. Each setting is applied only when it
-#' is not blank (blank keeps the function's own value):
-#' \code{plot.title.size} / \code{plot.title.face}, \code{axis.title.size} /
-#' \code{axis.title.face}, \code{axis.title.x.size}, \code{axis.title.y.size},
-#' \code{axis.text.size}, \code{axis.text.x.size}, \code{axis.text.y.size},
-#' \code{legend.title.size} / \code{legend.title.face},
-#' \code{legend.text.size}, \code{strip.text.size} / \code{strip.text.face}
-#' (facet panel titles). Sizes in pt; faces plain, bold, italic or
-#' bold.italic. \code{strip.text.box}: height of the facet title box -
+#' is not blank (blank keeps the function's own value).
+#'
+#' Every text element \code{E} - \code{plot.title}, \code{plot.caption},
+#' \code{axis.title.x}, \code{axis.title.y}, \code{axis.title.y.right},
+#' \code{axis.text.x}, \code{axis.text.y}, \code{axis.text.y.right},
+#' \code{legend.title}, \code{legend.text}, \code{strip.text} (facet panel
+#' titles) - reads \code{E.size} (pt), \code{E.face} (plain, bold, italic,
+#' bold.italic), \code{E.color}, \code{E.angle} (degrees), \code{E.hjust}
+#' and \code{E.vjust} (0 = left / bottom, 0.5 = centre, 1 = right / top).
+#' The shared rows \code{axis.title.size} / \code{axis.title.face} (both
+#' axis titles) and \code{axis.text.size} (both axes' labels) apply first;
+#' the element's own row wins. \code{font.family}: one font for all text
+#' (e.g. \code{"sans"}, \code{"serif"}, \code{"mono"} or an installed
+#' font). \code{strip.text.box}: height of the facet title box -
 #' \code{"AUTO"} fits it to \code{strip.text.size} (a quarter of the text
 #' size above and below), a number is the box height in \code{ggsave.units}
-#' (in, cm or mm), blank keeps R's own box.
+#' (in, cm or mm; over 1 inch is taken as AUTO, WARNING), blank keeps R's
+#' own box.
 #' @param get Function(name) returning the setting (or NA / NULL / "").
 #' @keywords internal
 #' @noRd
 plotutil_text_theme <- function(get) {
   val <- function(p) { v <- tryCatch(get(p), error = function(e) NULL)
     if (is.null(v) || !length(v) || is.na(v[1]) || !nzchar(trimws(as.character(v[1]))) || toupper(trimws(v[1])) == "NA") NULL else trimws(as.character(v[1])) }
-  el <- function(size, face = NULL) {
-    s <- val(size); fc <- if (is.null(face)) NULL else val(face)
-    s <- if (is.null(s)) NULL else suppressWarnings(as.numeric(s)); if (!is.null(s) && is.na(s)) s <- NULL
-    fc <- if (is.null(fc)) NULL else plotutil_face(fc, default = NULL)
-    if (is.null(s) && is.null(fc)) return(NULL)
-    ggplot2::element_text(size = s, face = fc)
+  numv <- function(p) { v <- val(p); if (is.null(v)) return(NULL); n <- suppressWarnings(as.numeric(v))
+    if (is.na(n)) { cat(sprintf("NOTE: %s '%s' is not a number - not used.\n", p, v)); NULL } else n }
+  ## one element: its own rows, after the shared rows (shared = e.g. "axis.title" for axis.title.x)
+  el <- function(e, shared = NULL) {
+    a <- list(size = numv(paste0(e, ".size")), face = val(paste0(e, ".face")), colour = val(paste0(e, ".color")),
+              angle = numv(paste0(e, ".angle")), hjust = numv(paste0(e, ".hjust")), vjust = numv(paste0(e, ".vjust")))
+    if (!is.null(shared)) {
+      if (is.null(a$size)) a$size <- numv(paste0(shared, ".size"))
+      if (is.null(a$face) && shared == "axis.title") a$face <- val("axis.title.face")
+    }
+    if (!is.null(a$face)) a$face <- plotutil_face(a$face, default = NULL)
+    a <- a[!vapply(a, is.null, logical(1))]
+    if (!length(a)) NULL else do.call(ggplot2::element_text, a)
   }
   ## facet panel title box: strip.text.box "AUTO" (fits the text), a height in ggsave.units, or blank (R's own)
   strip.el <- function() {
-    e <- el("strip.text.size", "strip.text.face")
+    e <- el("strip.text")
     b <- val("strip.text.box")
     if (is.null(b)) return(e)
     s <- suppressWarnings(as.numeric(val("strip.text.size"))); if (!length(s) || is.na(s)) s <- 8.8   # ggplot2's own strip size
@@ -1316,29 +1330,60 @@ plotutil_text_theme <- function(get) {
       h <- suppressWarnings(as.numeric(b))
       if (is.na(h)) { cat(sprintf("NOTE: strip.text.box '%s' is not AUTO or a number - R's own box used.\n", b)); return(e) }
       u <- val("ggsave.units"); if (is.null(u)) u <- "in"
-      max(0, (plotutil_to_inch(h, u) * 72 - s) / 2)                   # box height in pt, less the text
+      hin <- plotutil_to_inch(h, u)
+      if (hin > 1) {                                                  # a title box over 1 inch hides the panels (e.g. a text size typed here)
+        cat(sprintf("WARNING: strip.text.box = %s %s is the height of the panel title box (over 1 inch, so the panels would not fit) - AUTO used. For the text size use strip.text.size.\n", b, u))
+        s * 0.25
+      } else max(0, (hin * 72 - s) / 2)                               # box height in pt, less the text
     }
     m <- ggplot2::margin(t = pad, b = pad, unit = "pt")
     if (is.null(e)) ggplot2::element_text(margin = m) else { e$margin <- m; e }
   }
-  els <- list(plot.title = el("plot.title.size", "plot.title.face"),
-              axis.title = el("axis.title.size", "axis.title.face"),
-              axis.title.x = el("axis.title.x.size"), axis.title.y = el("axis.title.y.size"),
-              axis.text = el("axis.text.size"), axis.text.x = el("axis.text.x.size"), axis.text.y = el("axis.text.y.size"),
-              legend.title = el("legend.title.size", "legend.title.face"), legend.text = el("legend.text.size"),
+  fam <- val("font.family")
+  els <- list(text = if (!is.null(fam)) ggplot2::element_text(family = fam),
+              plot.title = el("plot.title"), plot.caption = el("plot.caption"),
+              axis.title = el("axis.title"),
+              axis.title.x = el("axis.title.x", "axis.title"), axis.title.y = el("axis.title.y", "axis.title"),
+              axis.title.y.right = el("axis.title.y.right", "axis.title"),
+              axis.text = el("axis.text"),
+              axis.text.x = el("axis.text.x", "axis.text"), axis.text.y = el("axis.text.y", "axis.text"),
+              axis.text.y.right = el("axis.text.y.right", "axis.text"),
+              legend.title = el("legend.title"), legend.text = el("legend.text"),
               strip.text = strip.el())
   els <- els[!vapply(els, is.null, logical(1))]
   if (!length(els)) return(NULL)
   do.call(ggplot2::theme, els)
 }
 
-#' The text-size settings plotutil_text_theme() reads (internal)
+#' The text settings plotutil_text_theme() reads (internal)
 #' @keywords internal
 #' @noRd
-PLOTUTIL_TEXT_SETTINGS <- c("plot.title.size", "plot.title.face", "axis.title.size", "axis.title.face",
-                            "axis.title.x.size", "axis.title.y.size", "axis.text.size", "axis.text.x.size",
-                            "axis.text.y.size", "legend.title.size", "legend.title.face", "legend.text.size",
-                            "strip.text.size", "strip.text.face", "strip.text.box")
+PLOTUTIL_TEXT_ELEMENTS <- c("plot.title", "plot.caption", "axis.title.x", "axis.title.y", "axis.title.y.right",
+                            "axis.text.x", "axis.text.y", "axis.text.y.right", "legend.title", "legend.text", "strip.text")
+PLOTUTIL_TEXT_SETTINGS <- c(as.vector(outer(PLOTUTIL_TEXT_ELEMENTS, c("size", "face", "color", "angle", "hjust", "vjust"), paste, sep = ".")),
+                            "axis.title.size", "axis.title.face", "axis.text.size", "font.family", "strip.text.box")
+
+#' A drawing setting (colour, fill, linetype, linewidth, shape, size, alpha) or its default (internal)
+#'
+#' Reads \code{name} with \code{get} (call > fig.list > plotopts); blank
+#' gives \code{default}. Numbers for names ending in linewidth, size, alpha
+#' or width; a shape is a number (0-25) or a name ("circle", "triangle",
+#' ...); a colour "none" / "NA" is no colour (\code{NA}).
+#' @keywords internal
+#' @noRd
+plotutil_style <- function(get, name, default) {
+  v <- tryCatch(get(name), error = function(e) NULL)
+  if (is.null(v) || !length(v) || is.na(v[1]) || !nzchar(trimws(as.character(v[1])))) return(default)
+  v <- trimws(as.character(v[1]))
+  if (grepl("(linewidth|size|alpha|width)$", name)) {
+    n <- suppressWarnings(as.numeric(v))
+    if (is.na(n)) { cat(sprintf("NOTE: %s '%s' is not a number - %s used.\n", name, v, format(default))); return(default) }
+    return(n)
+  }
+  if (grepl("shape$", name)) { n <- suppressWarnings(as.numeric(v)); return(if (!is.na(n)) n else v) }
+  if (grepl("(color|colour|fill)$", name) && toupper(v) %in% c("NA", "NONE")) return(NA)
+  v
+}
 
 #' A legend / axis title setting: blank, NA or "NA" gives no title (internal)
 #' @keywords internal

@@ -223,6 +223,19 @@ on the second axis when there is one): the first and last labels are
 kept first, then the middle one, then the labels between them.
 }
 
+\section{Text and line settings}{
+
+Every text element has six settings (rows in the plotopts tab, same names
+in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+(plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+(degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+\code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+set both axes; an element's own row wins. \code{font.family}: one font
+for all text (sans, serif, mono or an installed font). Blank keeps the
+plot's own value.
+}
+
 \examples{
 \dontrun{
 batz.plot.bar_vegetation.species("mergedsurvey123.xlsx", project.name = "Bristol NH")

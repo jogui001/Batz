@@ -162,6 +162,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{point.color}, \code{point.shape}, \code{outlier.color}, \code{outlier.shape}, \code{outlier.size}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.box_vegetation.dbh <- function(data,
                                          aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
@@ -363,10 +380,12 @@ batz.plot.box_vegetation.dbh <- function(data,
   g <- g +
     ggplot2::geom_boxplot(position = dodge, width = bw, colour = setting("box.outline.color"),
                           linewidth = num("box.linewidth"),
-                          outlier.shape = if (flag("outliers.show")) 19 else NA)
+                          outlier.shape = if (flag("outliers.show")) plotutil_style(setting, "outlier.shape", 19) else NA,
+                          outlier.colour = plotutil_style(setting, "outlier.color", "black"), outlier.size = plotutil_style(setting, "outlier.size", 1.5))
   if (flag("points.show"))
     g <- g + ggplot2::geom_point(position = ggplot2::position_jitterdodge(jitter.width = 0.1, dodge.width = bw),
-                                 size = num("point.size"), colour = "black", show.legend = FALSE)
+                                 size = num("point.size"), colour = plotutil_style(setting, "point.color", "black"),
+                                 shape = plotutil_style(setting, "point.shape", 19), show.legend = FALSE)
   g <- g +
     ggplot2::scale_x_discrete(drop = FALSE) +
     ggplot2::scale_y_continuous(breaks = brks, limits = c(0, ymax), expand = ggplot2::expansion(mult = c(0.05, 0.05))) +

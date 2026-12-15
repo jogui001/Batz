@@ -389,6 +389,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{dusk.linewidth}, \code{dawn.linewidth}, \code{midnight.linewidth}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.heatmap_aru.time <- function(data,
                                        suntimes = batz.util_session.default("suntimes", NULL),
@@ -804,7 +821,7 @@ batz.plot.heatmap_aru.time <- function(data,
       # Same 2x geom-line-vs-panel-border rendering quirk documented in
       # batz.plot.barfloat_detect.1st.last()'s own @details ("BUGFIX...midnight
       # line looks thicker than the box line"") - halved here identically.
-      midnight.render.lw <- panel.border.lw / 2
+      midnight.render.lw <- plotutil_style(get.default, "midnight.linewidth", panel.border.lw / 2)
 
       fill.max <- suppressWarnings(as.numeric(get.default("fill.max")))
       if (is.na(fill.max) || fill.max <= 0) fill.max <- 15
@@ -868,12 +885,12 @@ batz.plot.heatmap_aru.time <- function(data,
                              height = p$bin.minutes * 60,
                              color = tile.color, linewidth = tile.lw) +
         (if (has.sun) ggplot2::geom_line(data = p$sdb, ggplot2::aes(x = date.parsed, y = dusk.time, color = "Dusk"),
-                             linetype = get.default("dusk.linetype"), inherit.aes = FALSE)) +
+                             linetype = get.default("dusk.linetype"), linewidth = plotutil_style(get.default, "dusk.linewidth", 0.5), inherit.aes = FALSE)) +
         ggplot2::geom_line(data = p$sdb, ggplot2::aes(x = date.parsed, y = midnight.time, color = "Midnight"),
                              linetype = get.default("midnight.linetype"), linewidth = midnight.render.lw,
                              inherit.aes = FALSE) +
         (if (has.sun) ggplot2::geom_line(data = p$sdb, ggplot2::aes(x = date.parsed, y = dawn.time, color = "Dawn"),
-                             linetype = get.default("dawn.linetype"), inherit.aes = FALSE)) +
+                             linetype = get.default("dawn.linetype"), linewidth = plotutil_style(get.default, "dawn.linewidth", 0.5), inherit.aes = FALSE)) +
         ggplot2::scale_color_manual(name = plotutil_title(get.default("reference.line.legend.title")),
                                       breaks = if (has.sun) c("Dawn", "Dusk", "Midnight") else "Midnight",
                                       values = c("Dawn" = get.default("dawn.color"),

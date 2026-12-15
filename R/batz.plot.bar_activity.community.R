@@ -257,6 +257,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.title.y.right}, \code{axis.text.x}, \code{axis.text.y}, \code{axis.text.y.right}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{sampled.bar.outline.color}, \code{sampled.bar.outline.linewidth}, \code{passes.bar.outline.color}, \code{passes.bar.outline.linewidth}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.bar_activity.community <- function(data,
                                              fig.list = batz.util_session.default("fig.list"),
@@ -503,23 +520,26 @@ batz.plot.bar_activity.community <- function(data,
     ## FALSE: bars with 0 are not drawn - one setting per data set (plot.zero_<data>, else plot.zero)
     zero.of <- function(nm) plotutil_zero_set(nm, plot.inputs, job, get.default)
     z.s <- zero.of("sites.sampled"); z.d <- zero.of("sites.detected"); z.p <- zero.of("passes.per.night")
+    sty <- function(k, d) plotutil_style(function(x) get.setting(job, x), k, d)   # drawing settings (blank: the default)
+    pass.out <- sty("passes.bar.outline.color", get.setting(job, "passes.bar.color"))
     g <- ggplot2::ggplot(pd, ggplot2::aes(x = community)) +
       ggplot2::geom_col(data = if (z.s) pd else pd[pd$sites_sampled != 0, , drop = FALSE],
                         ggplot2::aes(y = y.sampled, fill = community), width = bw,
-                        alpha = num.setting(job, "sampled.alpha"), show.legend = FALSE) +
+                        alpha = num.setting(job, "sampled.alpha"), show.legend = FALSE,
+                        colour = sty("sampled.bar.outline.color", NA), linewidth = sty("sampled.bar.outline.linewidth", 0.5)) +
       ggplot2::geom_col(data = if (z.d) pd else pd[pd$sites_detected != 0, , drop = FALSE],
                         ggplot2::aes(y = y.detected, fill = community), width = bw,
                         color = get.setting(job, "bar.outline.color"),
                         linewidth = num.setting(job, "bar.outline.linewidth")) +
       ggplot2::geom_col(data = if (z.p) pd else pd[pd$passes.per.night > 0, , drop = FALSE],
                         ggplot2::aes(y = y.passes, color = passes.lab), width = pw,
-                        fill = get.setting(job, "passes.bar.color")) +
+                        fill = get.setting(job, "passes.bar.color"), linewidth = sty("passes.bar.outline.linewidth", 0.5)) +
       ggplot2::scale_fill_manual(values = fills, breaks = names(fills),
                                  name = plotutil_title(get.setting(job, "community.legend.title")),
                                  guide = ggplot2::guide_legend(nrow = num.setting(job, "legend.nrow"), byrow = TRUE,
                                                                order = 2,
                                                                override.aes = list(alpha = 1))) +
-      ggplot2::scale_color_manual(values = setNames(get.setting(job, "passes.bar.color"), passes.lab),
+      ggplot2::scale_color_manual(values = setNames(pass.out, passes.lab),
                                   name = NULL,
                                   guide = ggplot2::guide_legend(order = 1,
                                     override.aes = list(fill = get.setting(job, "passes.bar.color")))) +

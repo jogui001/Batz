@@ -10,7 +10,6 @@ batz.plot.barline_meancalls.weather(
   fig.list = batz.util_session.default("fig.list", NULL),
   aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
   weather,
-  mobile.nights = NULL,
   project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -20,45 +19,36 @@ batz.plot.barline_meancalls.weather(
 )
 }
 \arguments{
-\item{data}{(required) Data frame of per-ARU, per-night counts, normally the output
-of \code{\link{batz.generate.pltfr_bat.calls}}: \code{$species} (or \code{$spp.id}), \code{$date}
-(the monitoring night; m/d/Y, Y-m-d or m/d/y), \code{$passes.total} (or
-\code{$observation.count}; old \code{$observations.count} /
-\code{$obs} also read, WARNING) and \code{$aru.name} (or
-\code{$group}). A \code{batz.generate.pltfr_bat.calls()} frame (it has
-\code{$aru.label}, \code{$passes.total} and \code{$aru.active_count})
-is read like \code{batz.generate_aru.mean()} output: \code{plot.set}
-picks the \code{$aru.label} (e.g. \code{"All ARUs"}) and each night's
-bar is \code{$passes.total / $aru.active_count}, the mean per active ARU.
-In other data, a row whose \code{$aru.name} lists more than one ARU
-(separated by ";") stops the function. Headers are matched ignoring case and "." / "_" / spaces.
-Or the output of \code{\link{batz.generate_aru.mean}} (it has
-\code{$species.mean} and \code{$aru.set}): each night's bar is its
-mean per active ARU as it is (no \code{n.detectors}, break or mobile
-bars); the fig.list \code{$plot.set} picks the \code{$set.name} (the
-data's only set when none matches), and when \code{$plot.set} is not a
-sun region of \code{aru.list}, its only sun region gives the dates and
-weather (NOTE).
+\item{data}{(required) The output of
+\code{\link{batz.generate.pltfr_bat.calls}} (one-day periods):
+\code{$species}, \code{$date} (the monitoring night; m/d/Y, Y-m-d or
+m/d/y), \code{$aru.label}, \code{$passes.total} and
+\code{$aru.active_count}. The fig.list \code{$plot.set} picks the
+\code{$aru.label} (e.g. \code{"All ARUs"}; the data's only label when
+none matches, NOTE) and each night's bar is
+\code{$passes.total / $aru.active_count}, the mean per active ARU. Other
+data stops the function. Headers are matched ignoring case and "." / "_"
+/ spaces.
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{aru.list}{(required) Data frame of the ARU deployments (an \verb{*arulist.csv}):
 \code{$aru.name}, \code{$aru.label}, \code{$sunregion},
-\code{$date.start}, \code{$date.end}. It says which ARUs are the
-stationary detectors of each sun region and sets the default date
-window (first \code{$date.start} to the night before the last
-\code{$date.end}).
+\code{$date.start}, \code{$date.end}. It gives the sun region of the
+plot (the \code{$plot.set} when it is a \code{$sunregion}, else the
+aru.list's only sun region, NOTE), the ARUs whose weather is used and the
+default date window (first \code{$date.start} to the night before the
+last \code{$date.end}).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}: one plot per sun region in
-\code{aru.list} that has data. Otherwise a data frame (or a \code{.csv}
+\item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}: one plot per
+\code{$aru.label} of \code{data}. Otherwise a data frame (or a \code{.csv}
 / \code{.xlsx} path, or a list holding \code{$fig.list}), one row per
 plot; only rows whose \code{$plot.type} is
 \code{"barline_meancalls.weather"} and whose \code{$plot} is TRUE are
-plotted. \code{$plot.set}: the sun region. \code{$plot.name}: plot
-title (blank: "\if{html}{\out{<sun region>}} mean calls per ARU and weather").
-\code{$date.start}, \code{$date.end}: the window (blank: from
-\code{aru.list}). \code{$break.start}, \code{$break.end}: nights one
-detector was out (the mean is divided by one fewer; not shaded).
+plotted. \code{$plot.set}: the \code{$aru.label} of \code{data}.
+\code{$plot.name}: plot title (blank: "\if{html}{\out{<sun region>}} mean calls per ARU
+and weather"). \code{$date.start}, \code{$date.end}: the window
+(blank: from \code{aru.list}).
 Every other column is read as in
 \code{\link{batz.plot.bar_activity.site}} (e.g. \code{$facet.set},
 \code{$facet.label}, \code{$40khzmyo}, \code{$date.format},
@@ -94,13 +84,6 @@ time, \code{"YYYY-MM-DD HH:MM:SS"}), \code{$temperature.c} (or
 \code{$precipitation.in} as a running daily total).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{mobile.nights}{(optional, default = \code{NULL}) Optional data frame, default \code{NULL}:
-\code{$sunregion} and \code{$date} (m/d/Y, Y-m-d, Excel serial, several
-separated by ";"). Gives the sun region of a mobile detector whose name
-has no number (e.g. \code{"MOB"}, \code{"MOBILE"}): the region whose
-list holds that night.
-A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
-
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 of the file name; blank leaves it out.}
 
@@ -120,8 +103,7 @@ saved in. \code{NULL}: nothing saved.}
 \code{aes.plotopts} column read before \code{$default.value}.}
 
 \item{...}{(optional) Settings typed into the call, named as the \code{aes.plotopts}
-\code{$parameter} rows (e.g. \code{n.detectors = 3},
-\code{temp.range = c(5, 30)}), or as settings of
+\code{$parameter} rows (e.g. \code{temp.range = c(5, 30)}), or as settings of
 \code{\link{batz.plot.bar_activity.site}} (e.g.
 \code{legend.position = "bottom"}, \code{facpan.numcol = 2}), which
 are passed on. A vector is joined with ";". The old names
@@ -150,8 +132,8 @@ vector with either 1 element or 3 elements made up of "T"/"F" and/or
 \value{
 Invisibly, a list: \code{$plots} (named by sun region, the ggplot
 objects), \code{$data} (the plotted bars: \code{$sunregion},
-\code{$spp.id}, \code{$date}, \code{$observation.count} (mean, or the
-mobile's count), \code{$group}, \code{$detectors}), \code{$nights} (one
+\code{$spp.id}, \code{$date}, \code{$observation.count} (the mean),
+\code{$group}, \code{$aru.label}, \code{$detectors} (active ARUs)), \code{$nights} (one
 row per sun region and night: \code{$sunregion}, \code{$date},
 \code{$temperature.max}, \code{$temperature.min}, the rain total of
 each window (\verb{$rain.mm_<start>to<end>}, e.g.
@@ -160,9 +142,9 @@ each window (\verb{$rain.mm_<start>to<end>}, e.g.
 \code{$files}.
 }
 \description{
-For each sun region, draws the mean number of observations per stationary
-ARU per night (red bars) and the region's mobile detector (blue bars) as
-species facets, like \code{\link{batz.plot.bar_activity.site}}, and adds
+For an ARU label of \code{\link{batz.generate.pltfr_bat.calls}} output
+(e.g. \code{"All ARUs"}), draws the mean number of observations per active
+ARU per night as species facets, like \code{\link{batz.plot.bar_activity.site}}, and adds
 the night's maximum and minimum temperature between \code{temp.window}
 (default 20:00 to midnight) on a secondary Y axis and a strip along the
 top of every panel showing when it rained.
@@ -174,14 +156,11 @@ row (a column of the same name), then \code{aes.plotopts}
 \code{pltop.barline_meancalls.weather} value. A setting with no row in
 \code{aes.plotopts}, or blank in both its columns, uses the built-in value
 (NOTE naming the missing rows); an \code{aes.plotopts} with none of
-\code{n.detectors}, \code{temp.window}, \code{rain.windows} (e.g. another function's pltop tab, or a pooled .xlsx read with
+\code{temp.window}, \code{rain.windows} (e.g. another function's pltop tab, or a pooled .xlsx read with
 \code{readxl::read_excel()}, which gives only its first tab) is not used
 (NOTE). A \code{rain.windows} value that cannot be read as
 \code{HH:MM-HH:MM;...} uses the built-in windows (NOTE):
 \describe{
-\item{\code{n.detectors}}{Stationary detectors per sun region, default
-\code{3}; \code{"aru.list"} (old \code{"arulist"} also read) = the number of different
-\code{$aru.label} of the region in \code{aru.list}.}
 \item{\code{temp.window}}{Clock times, default \code{"20:00;24:00"}:
 the night's max and min temperature are taken from readings in this
 window on the night's date.}
@@ -217,11 +196,10 @@ defaults (panel layout, text sizes, X and Y axes, bar colours,
 legend, plot size and save settings), so the plot has the same
 size, panel order and look. Only \code{yaxe.title} has its own
 default: "Mean number of observations per ARU". The bar colours
-are \code{legend.groupval.colors} (default \code{"grey"}): the first for the
-mean bars, with or without mobile bars, the second for the mobile
-detector's bars (blank: \code{"#1f78b4"}) (old \code{bar.mean.fill} /
-\code{bar.mobile.fill} rows are read as \code{legend.groupval.colors} when
-that row is blank or missing, WARNING). The PNG is saved at
+are \code{legend.groupval.colors} (default \code{"grey"}; its first
+colour is used) (an old \code{bar.mean.fill} row is read as
+\code{legend.groupval.colors} when that row is blank or missing,
+WARNING). The PNG is saved at
 \code{$plot.dimensions} (fig.list) when given, else
 \code{plot.width} + \code{ggsave.width.pad} by \code{plot.height} +
 \code{ggsave.height.pad}, as batz.plot.bar_activity.site saves.
@@ -229,17 +207,9 @@ Panel names too long for the panels go on two lines, and the rain
 note is wrapped to the plot width.}
 }
 
-\strong{Mean per ARU.} For each night in the window and each species, the
-counts of the region's stationary ARUs (\code{data} rows whose ARU is in
-\code{aru.list} for that sun region; no row = 0) are added and divided by
-\code{n.detectors}, or \code{n.detectors - 1} on the nights from
-\code{$break.start} to \code{$break.end}.
-
-\strong{Mobile.} A detector whose name contains "MOB" (any case, e.g.
-"105059-MOB", "MOBILE105059", "MOB") is a mobile detector. Its sun region
-is the number in its name, else the region from \code{mobile.nights}; a
-mobile with no region is left out (NOTE). Its counts are drawn as they
-are, as \verb{<sun region>-MOB}.
+\strong{Mean per ARU.} For each night in the window and each species,
+the bar is \code{$passes.total / $aru.active_count} of the
+\code{$aru.label} picked by \code{$plot.set}; a night with no row is 0.
 
 \strong{Weather.} \code{weather} rows whose \code{$aru.name} lists an
 ARU of the sun region (from \code{aru.list}) are used; when \code{weather}
@@ -259,19 +229,34 @@ on the second axis when there is one): the first and last labels are
 kept first, then the middle one, then the labels between them.
 }
 
+\section{Text and line settings}{
+
+Every text element has six settings (rows in the plotopts tab, same names
+in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+(plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+(degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+centre, 1 = right / top). Elements: \code{plot.title}, \code{plot.caption}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.title.y.right}, \code{axis.text.x}, \code{axis.text.y}, \code{axis.text.y.right}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+\code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+set both axes; an element's own row wins. \code{font.family}: one font
+for all text (sans, serif, mono or an installed font). Blank keeps the
+plot's own value.
+
+Lines, points, bars and tiles (blank = the value shown in the plotopts
+tab): \code{bar.outline.color}, \code{bar.outline.linewidth}, \code{temp.max.linewidth}, \code{temp.min.linewidth}, \code{temp.max.point.color}, \code{temp.min.point.color}, \code{temp.max.point.shape}, \code{temp.min.point.shape}, \code{temp.max.point.size}, \code{temp.min.point.size}, \code{rain.outline.color}, \code{rain.outline.linewidth}.
+Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+name (circle, square, triangle ...); linetype solid, dashed, dotted,
+dotdash, longdash or twodash.
+}
+
 \examples{
 \dontrun{
-bats <- read.csv("plfr.NA.bat.csv")
+plfr.1daysb <- batz.generate.pltfr_bat.calls(vetted.acoustics, save.auto = FALSE)
 weather <- read.csv("weather.csv")
-aru.list <- read.csv("NA-Bat_20261118173904.arulist.csv")
-batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = aru.list, project.name = "NA-Bat")
-
-# outages and mobile nights from a fig.list
-fl <- data.frame(plot = TRUE, plot.type = "barline_meancalls.weather", plot.set = "1079",
-                 date.start = "7/17/2026", date.end = "8/17/2026",
-                 break.start = "7/19/2026", break.end = "7/30/2026")
-batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = aru.list, fig.list = fl,
-                                    mobile.nights = data.frame(sunregion = "107802", date = "7/20/2026"))
+aru.list <- read.csv("Norcross_20261125155329.aru.list.csv")
+fl <- data.frame(plot = TRUE, plot.type = "barline_meancalls.weather", plot.set = "All ARUs",
+                 date.start = "5/28/2026", date.end = "7/15/2026")
+batz.plot.barline_meancalls.weather(data = plfr.1daysb, aru.list = aru.list, fig.list = fl,
+                                    weather = weather, project.name = "Norcross")
 }
 }
 \seealso{

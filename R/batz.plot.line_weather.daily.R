@@ -278,6 +278,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.title.y.right}, \code{axis.text.x}, \code{axis.text.y}, \code{axis.text.y.right}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{cut.line.color}, \code{cut.line.linewidth}, \code{precip.fill}, \code{precip.outline.color}, \code{precip.zero.color}, \code{precip.zero.linewidth}, \code{wind.line.color}, \code{wind.linewidth}, \code{wind.linetype}, \code{wind.point.size}, \code{wind.point.shape}, \code{temp.line.color}, \code{temp.linewidth}, \code{temp.linetype}, \code{night.line.color}, \code{night.linetype}, \code{night.linewidth}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.line_weather.daily <- function(data,
                                          suntimes = batz.util_session.default("suntimes", NULL),
@@ -326,6 +343,7 @@ batz.plot.line_weather.daily <- function(data,
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, FN)   # data frame, settings .csv path or pooled .xlsx path
   po.vals <- weather.daily.plotopts(aes.plotopts, aes.style, given, FN)
   po.text <- if (is.data.frame(aes.plotopts)) aes.plotopts else tryCatch(batz.db("plotopts.batz.plot.line_weather.daily"), error = function(e) NULL)
+  sty <- function(k, d) plotutil_style(function(x) plotutil_po_value(po.text, aes.style, x), k, d)   # drawing settings (blank: the default)
   for (nm in names(po.vals)) assign(nm, po.vals[[nm]])
   temp.given <- !missing(temp.range) || "temp.range" %in% names(po.vals)
   wind.given <- !missing(wind.range) || "wind.range" %in% names(po.vals)
@@ -691,22 +709,26 @@ batz.plot.line_weather.daily <- function(data,
       v <- vl[vl$night.label %in% nn, , drop = FALSE]; v$night.label <- factor(v$night.label, levels = nn)
       g <- ggplot2::ggplot(d, ggplot2::aes(x = hours))
       if (!is.null(cut.lines)) for (i in seq_len(nrow(cut.lines)))
-        g <- g + ggplot2::geom_hline(yintercept = cut.lines$y[i], colour = "black", linewidth = 0.6, linetype = cut.lines$lt[i])
+        g <- g + ggplot2::geom_hline(yintercept = cut.lines$y[i], colour = sty("cut.line.color", "black"), linewidth = sty("cut.line.linewidth", 0.6), linetype = cut.lines$lt[i])
       if (has["Precipitation"] && nrow(pd))
         g <- g + ggplot2::geom_rect(data = pd, ggplot2::aes(xmin = hours - bar.w / 2, xmax = hours + bar.w / 2,
                                                             ymin = to.y(clampv(0, axis.of("Precipitation")), axis.of("Precipitation")),
-                                                            ymax = precip.plot), fill = "blue", colour = NA, inherit.aes = FALSE)
+                                                            ymax = precip.plot), fill = sty("precip.fill", "blue"), colour = sty("precip.outline.color", NA), inherit.aes = FALSE)
       if (nrow(pz))
         g <- g + ggplot2::geom_segment(data = pz, ggplot2::aes(x = hours - bar.w / 2, xend = hours + bar.w / 2, y = precip.zero, yend = precip.zero),
-                                       colour = "blue", linewidth = 0.6, inherit.aes = FALSE)
+                                       colour = sty("precip.zero.color", sty("precip.fill", "blue")), linewidth = sty("precip.zero.linewidth", 0.6), inherit.aes = FALSE)
       if (has["Wind"]) {
         dw <- d[!is.na(d$wind.plot), , drop = FALSE]
         one <- dw$wgrp %in% names(which(table(dw$wgrp) == 1))   # a lone reading between gaps is drawn as a dot
-        if (any(!one)) g <- g + ggplot2::geom_line(data = dw[!one, , drop = FALSE], ggplot2::aes(y = wind.plot, group = wgrp), colour = "brown", linewidth = 0.5)
-        if (any(one)) g <- g + ggplot2::geom_point(data = dw[one, , drop = FALSE], ggplot2::aes(y = wind.plot), colour = "brown", size = 0.6)
+        if (any(!one)) g <- g + ggplot2::geom_line(data = dw[!one, , drop = FALSE], ggplot2::aes(y = wind.plot, group = wgrp), colour = sty("wind.line.color", "brown"),
+                                                       linewidth = sty("wind.linewidth", 0.5), linetype = sty("wind.linetype", "solid"))
+        if (any(one)) g <- g + ggplot2::geom_point(data = dw[one, , drop = FALSE], ggplot2::aes(y = wind.plot), colour = sty("wind.line.color", "brown"),
+                                                       size = sty("wind.point.size", 0.6), shape = sty("wind.point.shape", 19))
       }
-      if (has["Temperature"]) g <- g + ggplot2::geom_line(ggplot2::aes(y = temp.plot, group = grp), colour = "red", linewidth = 0.6, na.rm = TRUE)
-      g <- g + ggplot2::geom_vline(data = v, ggplot2::aes(xintercept = x), linetype = "dashed", linewidth = 0.6) +
+      if (has["Temperature"]) g <- g + ggplot2::geom_line(ggplot2::aes(y = temp.plot, group = grp), colour = sty("temp.line.color", "red"),
+                                                              linewidth = sty("temp.linewidth", 0.6), linetype = sty("temp.linetype", "solid"), na.rm = TRUE)
+      g <- g + ggplot2::geom_vline(data = v, ggplot2::aes(xintercept = x), colour = sty("night.line.color", "black"),
+                                 linetype = sty("night.linetype", "dashed"), linewidth = sty("night.linewidth", 0.6)) +
         ggplot2::facet_wrap(~night.label, ncol = facet.ncol, drop = TRUE) +
         ggplot2::scale_x_continuous(breaks = xb, labels = xl) +
         ggplot2::scale_y_continuous(name = title.of(sy), breaks = brks(ry), sec.axis = sec) +
@@ -776,7 +798,7 @@ weather.daily.plotopts <- function(aes.plotopts, aes.style, given, FN, fm = form
     p <- trimws(as.character(po$parameter[i]))
     if (blank(p)) next
     hit <- usable[plotutil_param_key(usable) == plotutil_param_key(p)]
-    if (!length(hit)) { if (!p %in% c(PLOTUTIL_TEXT_SETTINGS, "strip.text.box")) unknown <- c(unknown, p); next }   # text rows: read by plotutil_text_theme
+    if (!length(hit)) { if (!p %in% c(PLOTUTIL_TEXT_SETTINGS, PLOTUTIL_WEATHER_DAILY_STYLE)) unknown <- c(unknown, p); next }   # text rows: read by plotutil_text_theme
     p <- hit[1]
     if (p %in% given) next                                    # the call wins
     v <- if (!is.na(style.col)) po[[style.col]][i] else NA
@@ -799,3 +821,11 @@ weather.daily.plotopts <- function(aes.plotopts, aes.style, given, FN, fm = form
   if (length(out)) cat(sprintf("NOTE: %s - settings from aes.plotopts: %s\n", FN, paste(names(out), collapse = ", ")))
   out
 }
+
+#' Drawing settings read by batz.plot.line_weather.daily() from plotopts (internal)
+#' @keywords internal
+#' @noRd
+PLOTUTIL_WEATHER_DAILY_STYLE <- c("cut.line.color", "cut.line.linewidth", "precip.fill", "precip.outline.color",
+                                  "precip.zero.color", "precip.zero.linewidth", "wind.line.color", "wind.linewidth",
+                                  "wind.linetype", "wind.point.size", "wind.point.shape", "temp.line.color", "temp.linewidth",
+                                  "temp.linetype", "night.line.color", "night.linetype", "night.linewidth")

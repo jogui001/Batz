@@ -224,6 +224,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.title.y.right}, \code{axis.text.x}, \code{axis.text.y}, \code{axis.text.y.right}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{cut.line.color}, \code{cut.line.linewidth}, \code{precip.fill}, \code{precip.outline.color}, \code{temp.line.color}, \code{wind.line.color}, \code{line.linewidth}, \code{point.size}, \code{point.shape}, \code{max.linetype}, \code{mean.linetype}, \code{min.linetype}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.line_weather.average <- function(data,
                                            suntimes = batz.util_session.default("suntimes", NULL),
@@ -268,6 +285,12 @@ batz.plot.line_weather.average <- function(data,
                                              "save.auto", "aes.plotopts", "aes.style",
                                              "beep.finished"))
   po.text <- if (is.data.frame(aes.plotopts)) aes.plotopts else tryCatch(batz.db("plotopts.batz.plot.line_weather.average"), error = function(e) NULL)
+  sty <- function(k, d) plotutil_style(function(x) plotutil_po_value(po.text, aes.style, x), k, d)   # drawing settings (blank: the default)
+  wx.sty <- list(cut.color = sty("cut.line.color", "black"), cut.lw = sty("cut.line.linewidth", 0.6),
+                 precip.fill = sty("precip.fill", "blue"), precip.out = sty("precip.outline.color", NA),
+                 temp.col = sty("temp.line.color", "red"), wind.col = sty("wind.line.color", "brown"),
+                 lw = sty("line.linewidth", 0.6), pt.size = sty("point.size", 0.8), pt.shape = sty("point.shape", 19),
+                 lt = c(Maximum = sty("max.linetype", "solid"), Mean = sty("mean.linetype", "dashed"), Minimum = sty("min.linetype", "dotted")))
   for (nm in names(po.vals)) assign(nm, po.vals[[nm]])
   temp.given <- !missing(temp.range) || "temp.range" %in% names(po.vals)
   wind.given <- !missing(wind.range) || "wind.range" %in% names(po.vals)
@@ -573,20 +596,20 @@ batz.plot.line_weather.average <- function(data,
     if (panel.layout == "combined") {
     g <- ggplot2::ggplot()
     if (!is.null(cut.lines)) for (i in seq_len(nrow(cut.lines)))
-      g <- g + ggplot2::geom_hline(yintercept = cut.lines$y[i], colour = "black", linewidth = 0.6, linetype = cut.lines$lt[i])
+      g <- g + ggplot2::geom_hline(yintercept = cut.lines$y[i], colour = wx.sty$cut.color, linewidth = wx.sty$cut.lw, linetype = cut.lines$lt[i])
     if (has["Precipitation"] && nrow(pb)) {
       pb$y0 <- to.y(clampv(0, axis.of("Precipitation")), axis.of("Precipitation"))
       pb$y1 <- to.y(clampv(pmin(pb$precipitation.total, pr[2]), axis.of("Precipitation")), axis.of("Precipitation"))
       pb$fill <- "Precipitation total"
-      g <- g + ggplot2::geom_rect(data = pb, ggplot2::aes(xmin = date - 0.35, xmax = date + 0.35, ymin = y0, ymax = y1, fill = fill), colour = NA) +
-        ggplot2::scale_fill_manual(name = NULL, values = c("Precipitation total" = "blue"))
+      g <- g + ggplot2::geom_rect(data = pb, ggplot2::aes(xmin = date - 0.35, xmax = date + 0.35, ymin = y0, ymax = y1, fill = fill), colour = wx.sty$precip.out) +
+        ggplot2::scale_fill_manual(name = NULL, values = c("Precipitation total" = wx.sty$precip.fill))
     }
     if (!is.null(ln)) {
       g <- g + ggplot2::geom_line(data = ln, ggplot2::aes(x = date, y = y, colour = variable, linetype = statistic, group = grp),
-                                  linewidth = 0.6, na.rm = TRUE) +
-        ggplot2::geom_point(data = ln, ggplot2::aes(x = date, y = y, colour = variable, group = grp), size = 0.8, na.rm = TRUE) +
-        ggplot2::scale_colour_manual(name = NULL, values = c(Temperature = "red", Wind = "brown"), drop = TRUE) +
-        ggplot2::scale_linetype_manual(name = NULL, values = c(Maximum = "solid", Mean = "dashed", Minimum = "dotted"))
+                                  linewidth = wx.sty$lw, na.rm = TRUE) +
+        ggplot2::geom_point(data = ln, ggplot2::aes(x = date, y = y, colour = variable, group = grp), size = wx.sty$pt.size, shape = wx.sty$pt.shape, na.rm = TRUE) +
+        ggplot2::scale_colour_manual(name = NULL, values = c(Temperature = wx.sty$temp.col, Wind = wx.sty$wind.col), drop = TRUE) +
+        ggplot2::scale_linetype_manual(name = NULL, values = wx.sty$lt)
     }
     g <- g + ggplot2::scale_x_date(breaks = xb, labels = format(xb, "%b %d")) +
       ggplot2::scale_y_continuous(name = title.of(sy), breaks = brks(ry), sec.axis = sec) +
@@ -602,7 +625,7 @@ batz.plot.line_weather.average <- function(data,
     } else {
       g <- weather.average.separate(pt, intersect(sapply(panel.order, type.of), c(sy, sy2)), unit.lab, tr, wr, temperature, wind.ms,
                                     if (blank(precip.range)) NULL else pr,
-                                    ds, de, xb, if (period == "night") "Monitoring night" else "Date", sprintf("%s - %s", lab, period.lab))
+                                    ds, de, xb, if (period == "night") "Monitoring night" else "Date", sprintf("%s - %s", lab, period.lab), wx.sty)
       height <- if (is.na(plot.height)) 2 * length(intersect(sapply(panel.order, type.of), c(sy, sy2))) + 1 else plot.height
     }
     g <- g + plotutil_text_theme(function(k) plotutil_po_value(po.text, aes.style, k))
@@ -632,7 +655,7 @@ batz.plot.line_weather.average <- function(data,
 #' just above the largest total. Max / mean / min as solid / dashed / dotted
 #' lines; precipitation as blue bars; the cut-off line in its own panel.
 #' @noRd
-weather.average.separate <- function(pt, vars, unit.lab, tr, wr, temperature, wind.ms, pr, ds, de, xb, xlab, title) {
+weather.average.separate <- function(pt, vars, unit.lab, tr, wr, temperature, wind.ms, pr, ds, de, xb, xlab, title, wx.sty) {
   vars <- unique(vars)
   if (!length(vars)) stop("batz.plot.line_weather.average: no data type to draw - check stack.y / stack.y2 / panel.order.", call. = FALSE)
   lev <- unname(unit.lab[vars])
@@ -662,18 +685,18 @@ weather.average.separate <- function(pt, vars, unit.lab, tr, wr, temperature, wi
   fac <- function(d) { if (!is.null(d) && nrow(d)) d$panel <- factor(d$panel, levels = lev); d }
   ln <- fac(ln); lim <- fac(lim); cut <- fac(cut); pb <- fac(pb)
   g <- ggplot2::ggplot() + ggplot2::geom_blank(data = lim, ggplot2::aes(x = date, y = y))
-  if (!is.null(cut) && nrow(cut)) g <- g + ggplot2::geom_hline(data = cut, ggplot2::aes(yintercept = y), colour = "black", linewidth = 0.5)
+  if (!is.null(cut) && nrow(cut)) g <- g + ggplot2::geom_hline(data = cut, ggplot2::aes(yintercept = y), colour = wx.sty$cut.color, linewidth = wx.sty$cut.lw)
   if (!is.null(pb) && nrow(pb))
     g <- g + ggplot2::geom_rect(data = pb, ggplot2::aes(xmin = date - 0.35, xmax = date + 0.35, ymin = 0, ymax = precipitation.total),
-                                fill = "blue", colour = NA)
+                                fill = wx.sty$precip.fill, colour = wx.sty$precip.out)
   if (!is.null(ln) && nrow(ln)) {
     ln$grp <- paste(ln$variable, ln$statistic)
     ln$statistic <- factor(ln$statistic, levels = unname(stat.lab))
     g <- g + ggplot2::geom_line(data = ln, ggplot2::aes(x = date, y = y, colour = variable, linetype = statistic, group = grp),
-                                linewidth = 0.6, na.rm = TRUE) +
-      ggplot2::geom_point(data = ln, ggplot2::aes(x = date, y = y, colour = variable, group = grp), size = 0.8, na.rm = TRUE) +
-      ggplot2::scale_colour_manual(values = c(Temperature = "red", Wind = "brown"), guide = "none") +
-      ggplot2::scale_linetype_manual(name = NULL, values = c(Maximum = "solid", Mean = "dashed", Minimum = "dotted"))
+                                linewidth = wx.sty$lw, na.rm = TRUE) +
+      ggplot2::geom_point(data = ln, ggplot2::aes(x = date, y = y, colour = variable, group = grp), size = wx.sty$pt.size, shape = wx.sty$pt.shape, na.rm = TRUE) +
+      ggplot2::scale_colour_manual(values = c(Temperature = wx.sty$temp.col, Wind = wx.sty$wind.col), guide = "none") +
+      ggplot2::scale_linetype_manual(name = NULL, values = wx.sty$lt)
   }
   g + ggplot2::facet_wrap(~panel, ncol = 1, scales = "free_y", drop = FALSE) +
     ggplot2::scale_x_date(breaks = xb, labels = format(xb, "%b %d")) +

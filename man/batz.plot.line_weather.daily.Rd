@@ -342,6 +342,25 @@ on the second axis when there is one): the first and last labels are
 kept first, then the middle one, then the labels between them.
 }
 
+\section{Text and line settings}{
+
+Every text element has six settings (rows in the plotopts tab, same names
+in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+(plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+(degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.title.y.right}, \code{axis.text.x}, \code{axis.text.y}, \code{axis.text.y.right}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+\code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+set both axes; an element's own row wins. \code{font.family}: one font
+for all text (sans, serif, mono or an installed font). Blank keeps the
+plot's own value.
+
+Lines, points, bars and tiles (blank = the value shown in the plotopts
+tab): \code{cut.line.color}, \code{cut.line.linewidth}, \code{precip.fill}, \code{precip.outline.color}, \code{precip.zero.color}, \code{precip.zero.linewidth}, \code{wind.line.color}, \code{wind.linewidth}, \code{wind.linetype}, \code{wind.point.size}, \code{wind.point.shape}, \code{temp.line.color}, \code{temp.linewidth}, \code{temp.linetype}, \code{night.line.color}, \code{night.linetype}, \code{night.linewidth}.
+Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+name (circle, square, triangle ...); linetype solid, dashed, dotted,
+dotdash, longdash or twodash.
+}
+
 \examples{
 \dontrun{
 weather <- read.csv("weather.csv")

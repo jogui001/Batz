@@ -385,6 +385,23 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Text and line settings:
+#' Every text element has six settings (rows in the plotopts tab, same names
+#' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
+#' (plain, bold, italic, bold.italic), \code{.color}, \code{.angle}
+#' (degrees), \code{.hjust} and \code{.vjust} (0 = left / bottom, 0.5 =
+#' centre, 1 = right / top). Elements: \code{plot.title}, \code{axis.title.x}, \code{axis.title.y}, \code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text}, \code{strip.text} (\code{strip.text} = facet panel titles).
+#' \code{axis.title.size}, \code{axis.title.face} and \code{axis.text.size}
+#' set both axes; an element's own row wins. \code{font.family}: one font
+#' for all text (sans, serif, mono or an installed font). Blank keeps the
+#' plot's own value.
+#'
+#' Lines, points, bars and tiles (blank = the value shown in the plotopts
+#' tab): \code{dusk.linewidth}, \code{dawn.linewidth}, \code{midnight.linewidth}, \code{midnight.dots.shape}, \code{crossbar.outline.color}.
+#' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
+#' name (circle, square, triangle ...); linetype solid, dashed, dotted,
+#' dotdash, longdash or twodash.
+#'
 #' @export
 batz.plot.barfloat_detect.1st.last <- function(data,
                                                suntimes = batz.util_session.default("suntimes"),
@@ -1022,7 +1039,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
       # $panel.border.linewidth) was verified to bring the two to within
       # measurement noise (2.227px vs 2.225px in the diagnostic render) of
       # the same rendered width.
-      midnight.render.lw <- panel.border.lw / 2
+      midnight.render.lw <- plotutil_style(get.default, "midnight.linewidth", panel.border.lw / 2)
 
       # $midnight (Reference lines category, default "short") controls how
       # the Midnight reference line is drawn, per Josh:
@@ -1091,7 +1108,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
         # so any existing config isn't broken) even though the rendered
         # glyph is now a dash, not a dot.
         midnight.layer <- ggplot2::geom_point(data = p$sdb, ggplot2::aes(x = date.parsed, y = midnight.time, color = "Midnight"),
-                                                shape = 45, size = as.numeric(get.default("midnight.dots.size")),
+                                                shape = plotutil_style(get.default, "midnight.dots.shape", 45), size = as.numeric(get.default("midnight.dots.size")),
                                                 inherit.aes = FALSE)
       }
 
@@ -1163,10 +1180,10 @@ batz.plot.barfloat_detect.1st.last <- function(data,
       }
       g <- ggplot2::ggplot(p$pd, ggplot2::aes(x = date.parsed)) +
         ggplot2::geom_line(data = p$sdb, ggplot2::aes(x = date.parsed, y = dusk.time, color = "Dusk"),
-                             linetype = get.default("dusk.linetype"), inherit.aes = FALSE) +
+                             linetype = get.default("dusk.linetype"), linewidth = plotutil_style(get.default, "dusk.linewidth", 0.5), inherit.aes = FALSE) +
         midnight.layer +
         ggplot2::geom_line(data = p$sdb, ggplot2::aes(x = date.parsed, y = dawn.time, color = "Dawn"),
-                             linetype = get.default("dawn.linetype"), inherit.aes = FALSE) +
+                             linetype = get.default("dawn.linetype"), linewidth = plotutil_style(get.default, "dawn.linewidth", 0.5), inherit.aes = FALSE) +
         # width is pinned explicitly (rather than left to geom_crossbar's
         # default, which auto-computes it from resolution() - the smallest
         # gap between any two distinct dates actually present in the data)
@@ -1181,6 +1198,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
         # the padding below is always enough.
         ggplot2::geom_crossbar(ggplot2::aes(ymin = time.min, ymax = time.max, y = time.min, fill = crossbar.type),
                                  linewidth = as.numeric(get.default("crossbar.linewidth")),
+                                 colour = plotutil_style(get.default, "crossbar.outline.color", "black"),
                                  width = 0.9) +
         ggplot2::scale_color_manual(name = plotutil_title(get.default("reference.line.legend.title")),
                                       values = c("Dawn" = get.default("dawn.color"),
