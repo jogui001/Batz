@@ -6,10 +6,10 @@
 \usage{
 batz.generate.pltfr_sm4(
   data,
-  suntimes = util_session.default("suntimes", NULL),
+  suntimes = batz.util_session.default("suntimes", NULL),
   aru.scheduals_new = NULL,
   site.metadata = NULL,
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
   aru.schedule = "USFWS.compliance",

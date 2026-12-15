@@ -6,8 +6,8 @@
 \usage{
 batz.plot.heatmap_activity.time(
   data,
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
-  project.name = util_session.default("project.name", "new.project"),
+  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
   aes.style = "override.value",

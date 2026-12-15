@@ -5,7 +5,7 @@
 \title{Merge and format raw temperature-logger exports}
 \usage{
 batz.merge_temp.logger(
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = FALSE,
   load.pattern = c("*templog.csv", "*templog.meta.csv"),

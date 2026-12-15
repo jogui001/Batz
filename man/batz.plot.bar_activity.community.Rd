@@ -6,9 +6,9 @@
 \usage{
 batz.plot.bar_activity.community(
   data,
-  fig.list = util_session.default("fig.list"),
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
-  project.name = util_session.default("project.name", "new.project"),
+  fig.list = batz.util_session.default("fig.list"),
+  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
   aes.style = "override.value",

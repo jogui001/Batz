@@ -79,8 +79,8 @@ stopifnot(identical(as.character(mc$data), "d"), identical(as.character(mc$aru.l
 
 ## TEST 5: session defaults - project.name, api.key (api.weather), suntimes, fig.list, aes.plotopts (pltop.pooled)
 ##   given in the call > object of that name in the R session > the function's own default
-f <- function(project.name = env$util_session.default("project.name", "new.project"),
-              fig.list = env$util_session.default("fig.list")) list(project.name, fig.list)
+f <- function(project.name = env$batz.util_session.default("project.name", "new.project"),
+              fig.list = env$batz.util_session.default("fig.list")) list(project.name, fig.list)
 if (exists("project.name", envir = globalenv())) rm(project.name, envir = globalenv())
 if (exists("fig.list", envir = globalenv())) rm(fig.list, envir = globalenv())
 stopifnot(identical(f(fig.list = 1)[[1]], "new.project"))                       # no session object: own default
@@ -91,7 +91,7 @@ stopifnot(identical(f(), list("acme", "fl.session")))                          #
 stopifnot(identical(f(project.name = "given")[[1]], "given"))                   # the call wins
 rm(project.name, fig.list, envir = globalenv())
 fm <- formals(get("batz.generate_weatherstation.list", envir = env))
-stopifnot(identical(deparse(fm$api.key), 'util_session.default("api.weather", Sys.getenv("WU_API_KEY"))'))
+stopifnot(identical(deparse(fm$api.key), 'batz.util_session.default("api.weather", Sys.getenv("WU_API_KEY"))'))
 
 print(results[, c("fn", "order.ok", "help.ok")], row.names = FALSE)
 cat("batz.util_argument.order.dev.R: all tests passed\n")

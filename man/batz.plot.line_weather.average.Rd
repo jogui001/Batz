@@ -6,9 +6,9 @@
 \usage{
 batz.plot.line_weather.average(
   data,
-  suntimes = util_session.default("suntimes", NULL),
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
-  project.name = util_session.default("project.name", ""),
+  suntimes = batz.util_session.default("suntimes", NULL),
+  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
   aes.style = "override.value",

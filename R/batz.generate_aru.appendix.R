@@ -499,9 +499,9 @@
 #'
 #' @export
 batz.generate_aru.appendix <- function(data,
-                                       aes.plotopts = util_session.default("pltop.pooled", NULL),
+                                       aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
                                        equipment.inventory = NULL,
-                                       project.name = util_session.default("project.name", ""),
+                                       project.name = batz.util_session.default("project.name", ""),
                                        save.auto = TRUE,
                                        dir.save = getwd(),
                                        aes.style = "override.value",

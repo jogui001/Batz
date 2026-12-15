@@ -157,7 +157,7 @@
 #' @export
 batz.generate_aru.mean <- function(data,
                                    aru.list = NULL,
-                                   project.name = util_session.default("project.name", ""),
+                                   project.name = batz.util_session.default("project.name", ""),
                                    save.auto = TRUE,
                                    dir.save = getwd(),
                                    aru.id = c("aru.label", "aru.name", "aru.serial"),

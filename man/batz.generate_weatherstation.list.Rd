@@ -6,7 +6,7 @@
 \usage{
 batz.generate_weatherstation.list(
   data,
-  api.key = util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
+  api.key = batz.util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
   distance.max = 50,
   query.max = 60,
   sample.interval_min = 60,
@@ -22,7 +22,8 @@ are matched ignoring case and "." / "_" / spaces. \code{$aru.name},
 \code{$latitude} and \code{$longitude} are accepted in their place
 (e.g. an ARU list from \code{\link{batz.merge_sitevisit.acoustics}});
 when both are present, \code{$site}, \code{$site.latitude} and
-\code{$site.longitude} are used. A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+\code{$site.longitude} are used.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{api.key}{(optional, default = \code{api.weather} if that object is in your R session, else \code{Sys.getenv("WU_API_KEY")}) Character, default \code{Sys.getenv("WU_API_KEY")}. A
 weather.com / Weather Underground API key. Keep it out of scripts that go

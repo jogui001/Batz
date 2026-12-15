@@ -5,7 +5,7 @@
 \title{Excel template of every fig.list heading, with descriptions}
 \usage{
 batz.generate_figlist(
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
   functions = "",

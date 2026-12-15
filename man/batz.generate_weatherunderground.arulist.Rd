@@ -6,13 +6,13 @@
 \usage{
 batz.generate_weatherunderground.arulist(
   data = NULL,
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = FALSE,
   load.pattern = c("*arulist.csv", "*arulist.xlsx"),
   save.auto = TRUE,
   dir.save = getwd(),
-  api.key = util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
+  api.key = batz.util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
   data.check = TRUE,
   date.end = NULL,
   date.start = NULL,

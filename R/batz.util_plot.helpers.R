@@ -65,8 +65,9 @@ plotutil_facet_labels <- function(levels, fmt, job.label, fn.name, alt = "") {
 #' @details Rows that are identical in every column except
 #'   \code{$observation.count} (or old \code{$obs}), \code{$mins2.noon.min},
 #'   \code{$mins2.noon.max}, \code{$pool.start}, \code{$pool.end} and the ARU
-#'   columns (\code{$aru.name}, \code{$aru.serial}, \code{$aru.count},
-#'   \code{$aru.sampled}, \code{$aru.detected}) are combined: counts are
+#'   columns (\code{$aru.name}, \code{$aru.serial},
+#'   \code{$aru.deployed_count}, \code{$aru.active_count},
+#'   \code{$aru.monitoringnights_count}, \code{$aru.detected_count}) are combined: counts are
 #'   summed, ARU names / serials joined, ARU numbers the largest,
 #'   \code{$mins2.noon.min} takes the minimum,
 #'   \code{$mins2.noon.max} the maximum, \code{$pool.start} the earliest and
@@ -80,7 +81,8 @@ plotutil_facet_labels <- function(levels, fmt, job.label, fn.name, alt = "") {
 plotutil_collapse_pools <- function(data, fn.name) {
   if (!all(c("pool.start", "pool.end") %in% names(data)) || nrow(data) == 0) return(data)
   value.cols <- intersect(c("observation.count", "obs", "mins2.noon.min", "mins2.noon.max", "pool.start", "pool.end",
-                            "aru.name", "aru.serial", "aru.count", "aru.sampled", "aru.detected", "passes.total"),
+                            "aru.name", "aru.serial", "aru.deployed_count", "aru.active_count", "aru.monitoringnights_count",
+                            "aru.detected_count", "passes.total"),
                           names(data))
   key.cols <- setdiff(names(data), value.cols)
   key <- do.call(paste, c(lapply(data[key.cols], function(x) ifelse(is.na(x), "<NA>", as.character(x))),
@@ -107,7 +109,7 @@ plotutil_collapse_pools <- function(data, fn.name) {
     out[[h]] <- as.vector(tapply(as.character(data[[h]]), g, function(v) {
       v <- sort(unique(trimws(unlist(strsplit(v[!is.na(v)], ";", fixed = TRUE))))); v <- v[nzchar(v)]
       if (length(v)) paste(v, collapse = "; ") else NA_character_ }))
-  for (h in intersect(c("aru.count", "aru.sampled", "aru.detected"), names(data)))
+  for (h in intersect(c("aru.deployed_count", "aru.active_count", "aru.monitoringnights_count", "aru.detected_count"), names(data)))
     out[[h]] <- as.vector(tapply(num(data[[h]]), g, function(v) if (all(is.na(v))) NA else max(v, na.rm = TRUE)))
   if ("passes.total" %in% names(data)) out$passes.total <- as.vector(tapply(num(data$passes.total), g, sum, na.rm = TRUE))
   if ("pool.start" %in% names(data)) out$pool.start <- as.vector(tapply(as.character(data$pool.start), g, min))

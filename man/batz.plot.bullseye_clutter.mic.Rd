@@ -6,9 +6,9 @@
 \usage{
 batz.plot.bullseye_clutter.mic(
   data,
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
   mic,
-  project.name = util_session.default("project.name", "new.project"),
+  project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
   aes.style = "override.value",

@@ -6,7 +6,7 @@
 \usage{
 batz.generate_vetting.summary(
   data,
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
   aru.name = c("aru.name", "aru.label"),

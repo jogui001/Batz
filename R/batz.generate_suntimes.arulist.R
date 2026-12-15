@@ -235,7 +235,7 @@
 #'
 #' @export
 batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
-                                           project.name = util_session.default("project.name", ""),
+                                           project.name = batz.util_session.default("project.name", ""),
                                            dir.load = getwd(),
                                            dir.sub = FALSE,
                                            load.pattern = c("*arulist.csv", "*arulist.xlsx"),

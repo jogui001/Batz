@@ -6,10 +6,11 @@
 \usage{
 batz.generate.pltfr_bat.calls(
   data,
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = FALSE,
-  load.pattern = c("*.arulist.csv", "*.arulist.xlsx"),
+  load.pattern = c("*.arulist.csv", "*.arulist.xlsx", "*.aru.list.csv",
+    "*.aru.list.xlsx"),
   save.auto = TRUE,
   dir.save = getwd(),
   alldetections = TRUE,
@@ -46,8 +47,8 @@ than once is read once.}
 \item{dir.sub}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Also search subfolders of
 \code{dir.load}.}
 
-\item{load.pattern}{(optional, default = \code{c("*.arulist.csv", "*.arulist.xlsx")}) Character vector, default \code{c("*.arulist.csv",
-  "*.arulist.xlsx")}. Wildcard (glob) pattern(s) of the ARU list file(s),
+\item{load.pattern}{(optional, default = \code{c("*.arulist.csv", "*.arulist.xlsx", "*.aru.list.csv", "*.aru.list.xlsx")}) Character vector,
+default \code{c("*.arulist.csv", "*.arulist.xlsx", "*.aru.list.csv", "*.aru.list.xlsx")}. Wildcard (glob) pattern(s) of the ARU list file(s),
 matched ignoring case; every matching file is used (an Excel file is
 read from its \code{data} tab, else its first tab that is not
 \code{function.inputs} or \code{log}). When no file matches, there is no
@@ -176,13 +177,22 @@ day: start of the period, \code{"HH:MM"} (recorder clock time).}
 period, sorted and separated by \code{"; "}.}
 \item{\code{$aru.serial}}{Every ARU serial with data for this label
 and period, separated by \code{"; "}.}
-\item{\code{$aru.sampled}}{Number of ARUs (unique \code{$aru.name})
-with data for this label and period.}
-\item{\code{$aru.count}}{Number of ARU-nights recording in the period:
-each monitoring night an ARU has any record counts as 1, so a week
-pooled for two ARUs active every night gives 14.}
-\item{\code{$aru.detected}}{Number of ARUs that detected this species
-in the period.}
+\item{\code{$aru.deployed_count}}{Number of ARUs deployed for this
+label in the period: the ARUs of every aru.list row with this label
+whose \code{$date.start} - \code{$date.end} covers a night of the
+period (an ARU that also has aru.list rows of its own counts only on
+the nights those rows cover), plus any ARU with records that is not
+listed. With no aru.list: the ARUs with records.}
+\item{\code{$aru.active_count}}{Number of those ARUs with any record
+(any species, noise or NoID) in the period:
+\code{$aru.deployed_count} minus the ARUs with no records.}
+\item{\code{$aru.monitoringnights_count}}{Number of ARU-nights
+recording in the period: the active ARUs of each night added up
+(\code{groupby.interval = "7 days"} with 2 ARUs active 7 nights and 1
+ARU active 4 nights gives 18). For periods of a day or less it equals
+\code{$aru.active_count}.}
+\item{\code{$aru.detected_count}}{Number of ARUs that detected this
+species in the period (each ARU counted once).}
 \item{\code{$passes.total}}{Total number of passes.}
 \item{\code{$mins2.noon.min}, \code{$mins2.noon.max}}{Earliest and
 latest call of the species, in minutes from noon of its monitoring
@@ -255,6 +265,12 @@ heading with no aru.list found): the function stops with "aru.list
 does not have the heading called by groupby.heading, check file and
 function settings."
 }
+An aru.list \code{$aru.name} cell may list several ARUs separated by ";"
+(e.g. \code{"NWS03;NWS01;NWS02"} with \code{$aru.label = "All ARUs"}): the
+row applies to each of them. A record that falls in more than one row
+(e.g. NWS03's own row \code{"Gulf Dam"} and the \code{"All ARUs"} row)
+is counted under each row's label (NOTE), so \code{"All ARUs"} sums the
+ARUs for each species and night.
 A value listing several names separated by ";" puts the record in each
 of them; \code{groupby.variables} keeps only the names asked for. For
 example, with \code{groupby.heading = "habitat"} and
@@ -282,9 +298,10 @@ days counted from \code{groupby.datestart} (with a month or
 period before the restart is cut short); \code{"month"} and
 \code{"year"} are calendar months and years.
 \item Count the ARUs of each label and period from every record
-(all species, noise and NoID included): \code{$aru.sampled},
-\code{$aru.count}, \code{$aru.name}, \code{$aru.serial}. For periods
-shorter than a day these are for the whole night the period sits in.
+(all species, noise and NoID included): \code{$aru.deployed_count},
+\code{$aru.active_count}, \code{$aru.monitoringnights_count},
+\code{$aru.name}, \code{$aru.serial}. For periods shorter than a day
+these are for the whole night the period sits in.
 \item Build one row per species, label and period with at least one
 pass. If \code{alldetections = TRUE}, drop \code{"noise"} /
 \code{"NoID"} records (per \code{trim.noise} / \code{trim.noid}) from a

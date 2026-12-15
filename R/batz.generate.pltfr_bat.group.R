@@ -158,7 +158,7 @@
 #' @export
 batz.generate.pltfr_bat.group <- function(data,
                                               family.ref = NULL,
-                                              project.name = util_session.default("project.name", ""),
+                                              project.name = batz.util_session.default("project.name", ""),
                                               save.auto = TRUE,
                                               dir.save = getwd(),
                                               duplicates.remove = TRUE,

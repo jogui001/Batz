@@ -6,9 +6,9 @@
 \usage{
 batz.generate_aru.appendix(
   data,
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
   equipment.inventory = NULL,
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
   aes.style = "override.value",
@@ -74,7 +74,8 @@ built-in inventory, the \code{DB_equipment.inventory} tab of
 Batz_reference_db carried by the package (NOTE). \code{FALSE}: no
 inventory (no make/model filling or serial check against it). Must have
 a serial-number column; make, model, equipment type and working status
-are optional (see Details). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+are optional (see Details).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. Keeps only records whose
 \code{$project.name} matches (case and punctuation ignored). Blank uses

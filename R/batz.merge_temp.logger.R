@@ -192,7 +192,7 @@
 #' }
 #'
 #' @export
-batz.merge_temp.logger <- function(project.name = util_session.default("project.name", ""),
+batz.merge_temp.logger <- function(project.name = batz.util_session.default("project.name", ""),
                                    dir.load = getwd(),
                                    dir.sub = FALSE,
                                    load.pattern = c("*templog.csv", "*templog.meta.csv"),

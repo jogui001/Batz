@@ -5,7 +5,7 @@
 \title{Generate project settings ("plotopts") files for Batz plot functions}
 \usage{
 batz.generate_plotopts(
-  project.name = util_session.default("project.name", "new project"),
+  project.name = batz.util_session.default("project.name", "new project"),
   save.auto = TRUE,
   dir.save = getwd(),
   file.format = c("csv", "xlsx"),

@@ -6,7 +6,7 @@
 \usage{
 batz.generate_unique.sunregion(
   data,
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
   beep.finished = "FALSE"

@@ -109,7 +109,7 @@
 #' f$descriptions
 #' }
 #' @export
-batz.generate_figlist <- function(project.name = util_session.default("project.name", ""),
+batz.generate_figlist <- function(project.name = batz.util_session.default("project.name", ""),
                                   save.auto = TRUE,
                                   dir.save = getwd(),
                                   functions = "",

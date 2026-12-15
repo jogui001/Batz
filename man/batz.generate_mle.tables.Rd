@@ -6,7 +6,7 @@
 \usage{
 batz.generate_mle.tables(
   aru.list = NULL,
-  project.name = util_session.default("project.name", ""),
+  project.name = batz.util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = TRUE,
   load.pattern = c("*Site_byNight*.csv"),

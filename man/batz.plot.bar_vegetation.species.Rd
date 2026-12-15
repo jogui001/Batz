@@ -6,8 +6,8 @@
 \usage{
 batz.plot.bar_vegetation.species(
   data,
-  aes.plotopts = util_session.default("pltop.pooled", NULL),
-  project.name = util_session.default("project.name", ""),
+  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
   aes.style = "override.value",

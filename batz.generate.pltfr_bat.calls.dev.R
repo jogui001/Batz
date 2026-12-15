@@ -5,8 +5,10 @@
 # batz.generate.pltfr_bat, renamed and rebuilt 2026-12-14): ARU labels from the
 # aru.list (groupby.heading / groupby.variables, "a; b" values, unmatched
 # records in the log tab), groupby.interval (minutes, days, weeks, month,
-# year) and groupby.datestart, the output columns ($aru.sampled, $aru.count as
-# ARU-nights, $aru.detected, $passes.total, 24-hour $mins2.noon.min / .max),
+# year) and groupby.datestart, the output columns ($aru.deployed_count,
+# $aru.active_count, $aru.monitoringnights_count, $aru.detected_count,
+# $passes.total, 24-hour $mins2.noon.min / .max), multi-ARU aru.list rows
+# ("All ARUs"),
 # the saved workbook (data, function.inputs, log, aru.list) and the plot
 # functions reading the new frame. Made-up data; the aru.list is the Bristol NH
 # layout (aru.name ... habitat).
@@ -37,8 +39,8 @@ v <- rbind(mk("Clerk", "6/27/2026", "EPFU", "2130"), mk("Clerk", "6/27/2026", "E
 ## ---- TEST 1: defaults - aru.list has no $aru.label: $aru.label = $aru.name ---------------
 r <- FN(v, dir.load = d.al, save.auto = FALSE)
 print(r)
-ok(identical(names(r), c("date", "species", "aru.label", "aru.name", "aru.serial", "aru.sampled", "aru.count", "aru.detected",
-                         "passes.total", "mins2.noon.min", "mins2.noon.max")), "columns in Josh's order (no $period.start for 1-day periods)")
+ok(identical(names(r), c("date", "species", "aru.label", "aru.name", "aru.serial", "aru.deployed_count", "aru.active_count",
+                         "aru.monitoringnights_count", "aru.detected_count", "passes.total", "mins2.noon.min", "mins2.noon.max")), "columns in Josh's order (no $period.start for 1-day periods)")
 ok(all(r$aru.label == r$aru.name), "no $aru.label in the aru.list: $aru.label = $aru.name")
 x <- r[r$aru.label == "Clerk" & r$date == "6/27/2026" & r$species == "EPFU", ]
 ok(x$passes.total == 2 && x$mins2.noon.min == 570 && x$mins2.noon.max == 900, "Clerk 6/27 EPFU: 2 passes, 21:30 = 570, 03:00 = 900 min from noon")
@@ -51,11 +53,11 @@ r2 <- FN(v, dir.load = d.al, groupby.heading = "habitat", groupby.variables = c(
 print(r2)
 w <- r2[r2$aru.label == "water" & r2$date == "6/27/2026" & r2$species == "All Detections", ]
 m <- r2[r2$aru.label == "mine" & r2$date == "6/27/2026" & r2$species == "All Detections", ]
-ok(w$aru.name == "Cemetery; Clerk; SugarHill" && w$aru.sampled == 3, "water: the three ARUs with water in $habitat (Cemetery is 'mine; water')")
-ok(m$aru.name == "Ayers; Cemetery" && m$aru.sampled == 2, "mine: the two ARUs with mine in $habitat")
+ok(w$aru.name == "Cemetery; Clerk; SugarHill" && w$aru.active_count == 3, "water: the three ARUs with water in $habitat (Cemetery is 'mine; water')")
+ok(m$aru.name == "Ayers; Cemetery" && m$aru.active_count == 2, "mine: the two ARUs with mine in $habitat")
 ok(w$aru.serial == "S-Cemetery; S-Clerk; S-SugarHill", "$aru.serial listed for the label")
 e <- r2[r2$aru.label == "water" & r2$date == "6/27/2026" & r2$species == "EPFU", ]
-ok(e$passes.total == 3 && e$aru.detected == 2 && e$mins2.noon.min == 570 && e$mins2.noon.max == 900,
+ok(e$passes.total == 3 && e$aru.detected_count == 2 && e$mins2.noon.min == 570 && e$mins2.noon.max == 900,
    "water EPFU 6/27: 3 passes, detected at 2 of 3 ARUs, first/last call over both ARUs")
 ok(!any(r2$aru.label %in% c("Unknown", "Ayers")), "records not in groupby.variables left out (Unknown, Ayers 7/5 outside its dates)")
 
@@ -95,15 +97,15 @@ ok(setequal(unique(r5$aru.label), c("Clerk Pond", "SugarHill", "Cemetery", "Ayer
 r5b <- FN(v, dir.load = file.path(dir.t, "none"), save.auto = FALSE)
 ok(all(r5b$aru.label == r5b$aru.name), "no aru.list, no $aru.label in data: $aru.label = $aru.name")
 
-## ---- TEST 6: groupby.interval - week ($aru.count = ARU-nights), month, year, hour ------------
+## ---- TEST 6: groupby.interval - week ($aru.monitoringnights_count = ARU-nights), month, year, hour ------------
 v6 <- rbind(do.call(rbind, lapply(sprintf("6/%d/2026", 26:30), function(n) rbind(mk("Clerk", n, "EPFU", "2200"), mk("SugarHill", n, "Noise", "2300")))),
             mk("Clerk", "7/1/2026", "EPFU", "2200"), mk("Clerk", "7/2/2026", "LABO", "2200"), mk("SugarHill", "7/1/2026", "Noise", "2300"))
 r6 <- FN(v6, dir.load = d.al, groupby.heading = "habitat", groupby.interval = "1 week", save.auto = FALSE)
 print(r6)
 a6 <- r6[r6$species == "All Detections", ]
-ok(nrow(a6) == 1 && a6$date == "2026-06-26" && a6$aru.count == 13 && a6$aru.sampled == 2,
-   "1 week: one period from the first night; $aru.count = 13 ARU-nights (Clerk 7 + SugarHill 6), $aru.sampled = 2")
-ok(r6$aru.detected[r6$species == "EPFU"] == 1 && r6$passes.total[r6$species == "EPFU"] == 6, "1 week EPFU: 6 passes at 1 ARU")
+ok(nrow(a6) == 1 && a6$date == "2026-06-26" && a6$aru.monitoringnights_count == 13 && a6$aru.active_count == 2,
+   "1 week: one period from the first night; $aru.monitoringnights_count = 13 ARU-nights (Clerk 7 + SugarHill 6), $aru.active_count = 2")
+ok(r6$aru.detected_count[r6$species == "EPFU"] == 1 && r6$passes.total[r6$species == "EPFU"] == 6, "1 week EPFU: 6 passes at 1 ARU")
 r6m <- FN(v6, dir.load = d.al, groupby.interval = "month", save.auto = FALSE)
 ok(setequal(unique(r6m$date), c("2026-06-01", "2026-07-01")) &&
      r6m$passes.total[r6m$aru.label == "Clerk" & r6m$species == "EPFU" & r6m$date == "2026-06-01"] == 5, "month: monthly totals from the 1st of each month")
@@ -116,7 +118,7 @@ ok("period.start" %in% names(r6h) && identical(names(r6h)[1:3], c("date", "perio
 h <- r6h[r6h$aru.label == "Clerk" & r6h$date == "6/27/2026" & r6h$species == "EPFU", ]
 ok(nrow(h) == 2 && setequal(h$period.start, c("21:00", "03:00")) && all(h$mins2.noon.min == 570) && all(h$mins2.noon.max == 900),
    "1 hour: one row per hour; first/last call over the whole night (24 hours)")
-ok(all(h$aru.count == 1), "1 hour: $aru.count counts the ARU-night")
+ok(all(h$aru.monitoringnights_count == 1 & h$aru.active_count == 1), "1 hour: counts are for the whole night")
 e6 <- tryCatch(FN(v, dir.load = d.al, groupby.interval = "fortnight", save.auto = FALSE), error = function(e) conditionMessage(e))
 ok(grepl("groupby.interval", e6), "unreadable groupby.interval stops, naming groupby.interval")
 e6b <- tryCatch(FN(v, dir.load = d.al, pool.interval = "1 day", save.auto = FALSE), error = function(e) conditionMessage(e))
@@ -139,5 +141,34 @@ ok(all(c("spp.id", "group", "observation.count", "pool.start", "groupby.date") %
 cp <- capture.output(col <- Batz:::plotutil_collapse_pools(pin, "test"))
 cc <- col[col$group == "Clerk" & col$date == "6/27/2026" & col$spp.id == "EPFU", ]
 ok(nrow(cc) == 1 && cc$observation.count == 2 && cc$mins2.noon.min == 570, "hourly rows combined to one row per night for the bar plots")
+
+## ---- TEST 9: aru.list row for several ARUs ("All ARUs"), deployed / active / monitoring nights ----
+## Norcross layout: NWS03 moves between sites; one row lists all three ARUs as "All ARUs"
+d.al9 <- file.path(dir.t, "al9"); dir.create(d.al9)
+al9 <- data.frame(aru.name = c("NWS01", "NWS02", "NWS03", "NWS03", "NWS03;NWS01;NWS02"),
+                  aru.label = c("Times Square", "Vinica Vale", "Gulf Dam", "Childs Road", "All ARUs"),
+                  date.start = c("5/28/2026", "5/28/2026", "6/3/2026", "6/17/2026", "5/28/2026"),
+                  date.end = c("7/12/2026", "7/12/2026", "6/16/2026", "6/28/2026", "7/12/2026"))
+write.csv(al9, file.path(d.al9, "Norcross_20261125155329.aru.list.csv"), row.names = FALSE)   # .aru.list file name: default load.pattern
+nights <- c(sprintf("6/%d/2026", 1:9))
+v9 <- do.call(rbind, lapply(nights, function(n) rbind(mk("NWS01", n, "EPFU", "2100"), mk("NWS02", n, "EPFU", "2200"), mk("NWS02", n, "LABO", "2300"),
+                                                    if (as.Date(n, "%m/%d/%Y") >= as.Date("2026-06-03") && n != "6/5/2026") mk("NWS03", n, "EPFU", "2130"))))
+v9 <- rbind(v9, mk("NWS01", "6/13/2026", "EPFU", "2100"))      # a day over 12, so m/d/Y is not ambiguous
+r9 <- FN(v9, dir.load = d.al9, save.auto = FALSE)
+a9 <- r9[r9$aru.label == "All ARUs", ]
+s9 <- aggregate(passes.total ~ date + species, r9[r9$aru.label != "All ARUs", ], sum)
+m9 <- merge(a9, s9, by = c("date", "species"), suffixes = c("", ".sum"))
+ok(nrow(m9) == nrow(a9) && all(m9$passes.total == m9$passes.total.sum), "All ARUs: passes = the three ARUs added up, per species and night")
+g <- function(n, col) a9[a9$date == n & a9$species == "All Detections", col]
+ok(g("6/2/2026", "aru.deployed_count") == 2 && g("6/2/2026", "aru.active_count") == 2, "6/2: NWS03 not deployed yet (its own rows start 6/3): 2 deployed, 2 active")
+ok(g("6/4/2026", "aru.deployed_count") == 3 && g("6/4/2026", "aru.active_count") == 3, "6/4: all three deployed and active")
+ok(g("6/5/2026", "aru.deployed_count") == 3 && g("6/5/2026", "aru.active_count") == 2 && g("6/5/2026", "aru.name") == "NWS01; NWS02",
+   "6/5: NWS03 deployed but no records: active = deployed - 1")
+ok(a9$aru.detected_count[a9$date == "6/4/2026" & a9$species == "EPFU"] == 3 && a9$aru.detected_count[a9$date == "6/4/2026" & a9$species == "LABO"] == 1,
+   "$aru.detected_count: ARUs with the species")
+w9 <- FN(v9, dir.load = d.al9, groupby.interval = "7 days", save.auto = FALSE)
+x9 <- w9[w9$aru.label == "All ARUs" & w9$species == "All Detections", ]
+ok(x9$aru.monitoringnights_count[x9$date == "2026-06-01"] == 18 && x9$aru.deployed_count[x9$date == "2026-06-01"] == 3 &&
+     x9$aru.active_count[x9$date == "2026-06-01"] == 3, "7 days: 2 ARUs x 7 nights + NWS03 4 nights (6/3-6/7, no 6/5) = 18 ARU-nights")
 
 cat("\nALL TESTS PASSED\n")

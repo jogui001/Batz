@@ -33,8 +33,8 @@
 #'   than once is read once.
 #' @param dir.sub (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Also search subfolders of
 #'   \code{dir.load}.
-#' @param load.pattern (optional, default = \code{c("*.arulist.csv", "*.arulist.xlsx")}) Character vector, default \code{c("*.arulist.csv",
-#'   "*.arulist.xlsx")}. Wildcard (glob) pattern(s) of the ARU list file(s),
+#' @param load.pattern (optional, default = \code{c("*.arulist.csv", "*.arulist.xlsx", "*.aru.list.csv", "*.aru.list.xlsx")}) Character vector,
+#'   default \code{c("*.arulist.csv", "*.arulist.xlsx", "*.aru.list.csv", "*.aru.list.xlsx")}. Wildcard (glob) pattern(s) of the ARU list file(s),
 #'   matched ignoring case; every matching file is used (an Excel file is
 #'   read from its \code{data} tab, else its first tab that is not
 #'   \code{function.inputs} or \code{log}). When no file matches, there is no
@@ -186,6 +186,12 @@
 #'     does not have the heading called by groupby.heading, check file and
 #'     function settings."
 #' }
+#' An aru.list \code{$aru.name} cell may list several ARUs separated by ";"
+#' (e.g. \code{"NWS03;NWS01;NWS02"} with \code{$aru.label = "All ARUs"}): the
+#' row applies to each of them. A record that falls in more than one row
+#' (e.g. NWS03's own row \code{"Gulf Dam"} and the \code{"All ARUs"} row)
+#' is counted under each row's label (NOTE), so \code{"All ARUs"} sums the
+#' ARUs for each species and night.
 #' A value listing several names separated by ";" puts the record in each
 #' of them; \code{groupby.variables} keeps only the names asked for. For
 #' example, with \code{groupby.heading = "habitat"} and
@@ -213,9 +219,10 @@
 #'     period before the restart is cut short); \code{"month"} and
 #'     \code{"year"} are calendar months and years.
 #'   \item Count the ARUs of each label and period from every record
-#'     (all species, noise and NoID included): \code{$aru.sampled},
-#'     \code{$aru.count}, \code{$aru.name}, \code{$aru.serial}. For periods
-#'     shorter than a day these are for the whole night the period sits in.
+#'     (all species, noise and NoID included): \code{$aru.deployed_count},
+#'     \code{$aru.active_count}, \code{$aru.monitoringnights_count},
+#'     \code{$aru.name}, \code{$aru.serial}. For periods shorter than a day
+#'     these are for the whole night the period sits in.
 #'   \item Build one row per species, label and period with at least one
 #'     pass. If \code{alldetections = TRUE}, drop \code{"noise"} /
 #'     \code{"NoID"} records (per \code{trim.noise} / \code{trim.noid}) from a
@@ -238,13 +245,22 @@
 #'       period, sorted and separated by \code{"; "}.}
 #'     \item{\code{$aru.serial}}{Every ARU serial with data for this label
 #'       and period, separated by \code{"; "}.}
-#'     \item{\code{$aru.sampled}}{Number of ARUs (unique \code{$aru.name})
-#'       with data for this label and period.}
-#'     \item{\code{$aru.count}}{Number of ARU-nights recording in the period:
-#'       each monitoring night an ARU has any record counts as 1, so a week
-#'       pooled for two ARUs active every night gives 14.}
-#'     \item{\code{$aru.detected}}{Number of ARUs that detected this species
-#'       in the period.}
+#'     \item{\code{$aru.deployed_count}}{Number of ARUs deployed for this
+#'       label in the period: the ARUs of every aru.list row with this label
+#'       whose \code{$date.start} - \code{$date.end} covers a night of the
+#'       period (an ARU that also has aru.list rows of its own counts only on
+#'       the nights those rows cover), plus any ARU with records that is not
+#'       listed. With no aru.list: the ARUs with records.}
+#'     \item{\code{$aru.active_count}}{Number of those ARUs with any record
+#'       (any species, noise or NoID) in the period:
+#'       \code{$aru.deployed_count} minus the ARUs with no records.}
+#'     \item{\code{$aru.monitoringnights_count}}{Number of ARU-nights
+#'       recording in the period: the active ARUs of each night added up
+#'       (\code{groupby.interval = "7 days"} with 2 ARUs active 7 nights and 1
+#'       ARU active 4 nights gives 18). For periods of a day or less it equals
+#'       \code{$aru.active_count}.}
+#'     \item{\code{$aru.detected_count}}{Number of ARUs that detected this
+#'       species in the period (each ARU counted once).}
 #'     \item{\code{$passes.total}}{Total number of passes.}
 #'     \item{\code{$mins2.noon.min}, \code{$mins2.noon.max}}{Earliest and
 #'       latest call of the species, in minutes from noon of its monitoring
@@ -279,10 +295,10 @@
 #'
 #' @export
 batz.generate.pltfr_bat.calls <- function(data,
-                                          project.name = util_session.default("project.name", ""),
+                                          project.name = batz.util_session.default("project.name", ""),
                                           dir.load = getwd(),
                                           dir.sub = FALSE,
-                                          load.pattern = c("*.arulist.csv", "*.arulist.xlsx"),
+                                          load.pattern = c("*.arulist.csv", "*.arulist.xlsx", "*.aru.list.csv", "*.aru.list.xlsx"),
                                           save.auto = TRUE,
                                           dir.save = getwd(),
                                           alldetections = TRUE,
@@ -391,19 +407,26 @@ batz.generate.pltfr_bat.calls <- function(data,
   rec$period.start <- NA_character_
   if (nzchar(cal)) {
     p0 <- if (cal == "month") as.Date(format(rec$night, "%Y-%m-01")) else as.Date(format(rec$night, "%Y-01-01"))
+    nx <- as.POSIXlt(p0); if (cal == "month") nx$mon <- nx$mon + 1L else nx$year <- nx$year + 1L
+    rec$p0 <- p0; rec$p1 <- as.Date(nx) - 1
     rec$pool <- as.character(p0); rec$date <- as.character(p0); rec$effort <- rec$pool
   } else if (pool.mins == 1440) {
+    rec$p0 <- rec$night; rec$p1 <- rec$night
     rec$pool <- rec$date.str; rec$date <- rec$date.str; rec$effort <- rec$pool
   } else if (sub.day) {
     bin <- floor(as.numeric(difftime(rec$call, day.anchor, units = "mins")) / pool.mins)
     rec$period.start <- format(day.anchor + bin * pool.mins * 60, "%H:%M", tz = "UTC")
     rec$pool <- paste(rec$date.str, bin); rec$date <- rec$date.str
     rec$effort <- rec$date.str                                            # ARUs counted over the whole night
+    rec$p0 <- rec$night; rec$p1 <- rec$night
   } else {
     n.days <- pool.mins / 1440
     origin <- plotframe.pool.origin(groupby.datestart, rec$night)
     k <- floor(as.numeric(rec$night - origin$origin) / n.days)
     p0 <- origin$origin + k * n.days
+    p1 <- p0 + n.days - 1
+    if (!is.null(origin$cycle.end)) p1 <- pmin(p1, origin$cycle.end - 1)     # last period of a year cut short
+    rec$p0 <- p0; rec$p1 <- p1
     rec$pool <- as.character(p0); rec$date <- as.character(p0); rec$effort <- rec$pool
   }
 
@@ -413,8 +436,36 @@ batz.generate.pltfr_bat.calls <- function(data,
   eff <- data.frame(ek = unique(ek), stringsAsFactors = FALSE)
   eff$aru.name    <- as.character(tapply(rec$aru, ek, coll)[eff$ek])
   eff$aru.serial  <- as.character(tapply(rec$serial, ek, coll)[eff$ek])
-  eff$aru.sampled <- as.integer(tapply(tolower(rec$aru), ek, function(v) length(unique(v)))[eff$ek])
-  eff$aru.count   <- as.numeric(tapply(paste(tolower(rec$aru), rec$night), ek, function(v) length(unique(v)))[eff$ek])
+  ## active: ARUs with any record; deployed: ARUs whose aru.list row(s) for the label cover any night of the
+  ## period, plus any active ARU not listed; monitoring nights: each night an ARU has any record counts 1
+  eff$aru.active_count <- as.integer(tapply(tolower(rec$aru), ek, function(v) length(unique(v)))[eff$ek])
+  eff$aru.monitoringnights_count <- as.numeric(tapply(paste(tolower(rec$aru), rec$night), ek, function(v) length(unique(v)))[eff$ek])
+  dep <- lab$deploy
+  if (!is.null(dep) && nrow(dep)) {
+    dparts <- strsplit(dep$value, ";", fixed = TRUE)
+    dk <- rep(seq_len(nrow(dep)), lengths(dparts))
+    dep <- data.frame(aru = dep$aru[dk], label = tolower(trimws(unlist(dparts, use.names = FALSE))), lo = dep$lo[dk], hi = dep$hi[dk],
+                      single = dep$single[dk], stringsAsFactors = FALSE)
+  }
+  ef1 <- !duplicated(ek)
+  e.lab <- tolower(rec$label[ef1]); e.p0 <- as.numeric(rec$p0[ef1]); e.p1 <- as.numeric(rec$p1[ef1])
+  names(e.lab) <- names(e.p0) <- names(e.p1) <- ek[ef1]
+  act <- tapply(tolower(rec$aru), ek, unique)
+  ## an ARU that also has rows of its own (e.g. NWS03 in "NWS03;NWS01;NWS02") counts only on the nights those rows cover
+  own <- if (!is.null(dep) && nrow(dep)) unique(dep[dep$single, c("aru", "lo", "hi")]) else NULL
+  deployed.on <- function(a, p0, p1) {
+    o <- own[own$aru == a, , drop = FALSE]
+    !nrow(o) || any(o$lo <= p1 & o$hi >= p0)
+  }
+  eff$aru.deployed_count <- vapply(eff$ek, function(e) {
+    d <- if (!is.null(dep) && nrow(dep)) unique(dep$aru[dep$label == e.lab[[e]] & dep$lo <= e.p1[[e]] & dep$hi >= e.p0[[e]]]) else character(0)
+    lo <- max(e.p0[[e]], -Inf); hi <- e.p1[[e]]
+    d <- d[vapply(d, function(a) {
+      r <- dep[dep$label == e.lab[[e]] & dep$aru == a, , drop = FALSE]
+      any(vapply(seq_len(nrow(r)), function(i) deployed.on(a, max(r$lo[i], lo), min(r$hi[i], hi)), TRUE))
+    }, TRUE)]
+    length(union(d, act[[e]]))
+  }, 0L)
 
   ## ---- one row per species, label and period --------------------------------
   build <- function(r, spp.override = NULL) {
@@ -425,7 +476,7 @@ batz.generate.pltfr_bat.calls <- function(data,
     out <- data.frame(date = r$date[first], period.start = r$period.start[first], species = sp[first], aru.label = r$label[first],
                       ek = paste(r$label, r$effort, sep = "\r")[first], stringsAsFactors = FALSE)
     kk <- k[first]
-    out$aru.detected <- as.integer(tapply(tolower(r$aru), k, function(v) length(unique(v)))[kk])
+    out$aru.detected_count <- as.integer(tapply(tolower(r$aru), k, function(v) length(unique(v)))[kk])
     out$passes.total <- as.numeric(table(k)[kk])
     ## first / last call: whole nights (24 hours), then over the nights in the period
     nk <- paste(sp, r$label, r$night, sep = "\r")
@@ -445,8 +496,9 @@ batz.generate.pltfr_bat.calls <- function(data,
   }
   m <- match(res$ek, eff$ek)
   out <- data.frame(date = res$date, period.start = res$period.start, species = res$species, aru.label = res$aru.label,
-                    aru.name = eff$aru.name[m], aru.serial = eff$aru.serial[m], aru.sampled = eff$aru.sampled[m],
-                    aru.count = eff$aru.count[m], aru.detected = res$aru.detected, passes.total = res$passes.total,
+                    aru.name = eff$aru.name[m], aru.serial = eff$aru.serial[m], aru.deployed_count = eff$aru.deployed_count[m],
+                    aru.active_count = eff$aru.active_count[m], aru.monitoringnights_count = eff$aru.monitoringnights_count[m],
+                    aru.detected_count = res$aru.detected_count, passes.total = res$passes.total,
                     mins2.noon.min = res$mins2.noon.min, mins2.noon.max = res$mins2.noon.max, stringsAsFactors = FALSE)
   sd <- sitevisit.to.date(out$date)
   out <- out[order(tolower(out$aru.label), sd, out$date, out$period.start, out$species), , drop = FALSE]
@@ -587,24 +639,32 @@ calls.label <- function(data, night, al, heading, FN) {
   if (is.null(al) || is.na(hcol)) stop("aru.list does not have the heading called by groupby.heading , check file and function settings.",
                                        if (is.null(al)) " (no aru.list file found in dir.load)" else sprintf(" (groupby.heading = \"%s\")", heading),
                                        call. = FALSE)
-  val <- al$raw[[hcol]]
-  ak <- tolower(al$aru); vk <- tolower(an)
-  lo <- ifelse(is.na(al$d0), -Inf, as.numeric(al$d0)); hi <- ifelse(is.na(al$d1), Inf, as.numeric(al$d1))
-  nt <- as.numeric(night)
-  lab <- an; why <- rep("", length(an)); n.multi <- 0L
-  for (k in unique(vk)) {
-    recs <- which(vk == k); rows <- which(ak == k)
+  ## one row per ARU of each aru.list row ("NWS03;NWS01;NWS02" -> three ARUs with that row's value and dates)
+  val <- trimws(al$raw[[hcol]])
+  nm <- strsplit(as.character(al$aru), ";", fixed = TRUE)
+  k <- rep(seq_along(nm), lengths(nm))
+  dep <- data.frame(aru = tolower(trimws(unlist(nm, use.names = FALSE))), value = val[k],
+                    lo = ifelse(is.na(al$d0), -Inf, as.numeric(al$d0))[k], hi = ifelse(is.na(al$d1), Inf, as.numeric(al$d1))[k],
+                    stringsAsFactors = FALSE)
+  dep$single <- (lengths(nm) == 1)[k]                                  # an aru.list row for this ARU alone
+  dep <- dep[nzchar(dep$aru), , drop = FALSE]
+  vk <- tolower(an); nt <- as.numeric(night)
+  lab <- an; why <- rep("", length(an)); n.multi <- 0L; multi.ex <- character(0)
+  for (kk in unique(vk)) {
+    recs <- which(vk == kk); rows <- which(dep$aru == kk)
     if (!length(rows)) { why[recs] <- "no matching aru.name in aru.list by date/time"; next }
     for (i in recs) {
       if (is.na(nt[i])) { why[i] <- "no readable night"; next }
-      h <- rows[lo[rows] <= nt[i] & nt[i] <= hi[rows]]
+      h <- rows[dep$lo[rows] <= nt[i] & nt[i] <= dep$hi[rows]]
       if (!length(h)) { why[i] <- "no matching aru.name in aru.list by date/time"; next }
-      if (length(h) > 1) n.multi <- n.multi + 1L
-      if (blank(val[h[1]])) { why[i] <- sprintf("blank $%s in aru.list", hcol); next }
-      lab[i] <- trimws(val[h[1]])
+      v <- unique(dep$value[h][!blank(dep$value[h])])
+      if (!length(v)) { why[i] <- sprintf("blank $%s in aru.list", hcol); next }
+      if (length(v) > 1) { n.multi <- n.multi + 1L; if (length(multi.ex) < 3) multi.ex <- unique(c(multi.ex, sprintf("%s: %s", an[i], paste(v, collapse = " + ")))) }
+      lab[i] <- paste(v, collapse = ";")
     }
   }
-  if (n.multi) cat(sprintf("NOTE: %s - %d record(s) fall in more than one aru.list row of their $aru.name: the first row is used.\n", FN, n.multi))
+  if (n.multi) cat(sprintf("NOTE: %s - %d record(s) fall in more than one aru.list row and are counted under each row's $%s (e.g. %s).\n",
+                           FN, n.multi, hcol, paste(multi.ex, collapse = "; ")))
   log <- NULL
   if (any(nzchar(why))) {
     i <- which(nzchar(why)); g <- paste(an[i], why[i], sep = "\r")
@@ -618,7 +678,7 @@ calls.label <- function(data, night, al, heading, FN) {
     cat(sprintf("NOTE: %s - %d record(s) with no $%s in the aru.list take their $aru.name as $aru.label (listed in the log tab): %s.\n", FN,
                 length(i), hcol, paste(sprintf("%s (%s, %d)", log$aru.name, log$problem, log$number.records), collapse = "; ")))
   }
-  list(label = lab, heading = hcol, log = log)
+  list(label = lab, heading = hcol, log = log, deploy = dep)
 }
 
 

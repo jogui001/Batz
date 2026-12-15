@@ -384,7 +384,7 @@
 #'
 #' @export
 batz.merge_sitevisit.acoustics <- function(form.list = NA,
-                                           project.name = util_session.default("project.name", ""),
+                                           project.name = batz.util_session.default("project.name", ""),
                                            dir.load = getwd(),
                                            dir.sub = TRUE,
                                            load.pattern = c("*aruHabitat*.xlsx",

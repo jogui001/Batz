@@ -144,7 +144,7 @@
 batz.datawrangler_format.vetted <- function(data,
                                             aru.recode = NULL,
                                             community.recode = NULL,
-                                            project.name = util_session.default("project.name", ""),
+                                            project.name = batz.util_session.default("project.name", ""),
                                             save.auto = TRUE,
                                             dir.save = getwd(),
                                             community.add = TRUE,

@@ -132,7 +132,7 @@
 #' @seealso \code{\link{batz.util_refdb.sync}}, \code{\link{batz.generate_figlist}}
 #'
 #' @export
-batz.generate_plotopts <- function(project.name = util_session.default("project.name", "new project"),
+batz.generate_plotopts <- function(project.name = batz.util_session.default("project.name", "new project"),
                                    save.auto = TRUE,
                                    dir.save = getwd(),
                                    file.format = c("csv", "xlsx"),

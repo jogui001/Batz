@@ -124,7 +124,7 @@
 #'
 #' @export
 batz.generate_weatherstation.list <- function(data,
-                                              api.key = util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
+                                              api.key = batz.util_session.default("api.weather", Sys.getenv("WU_API_KEY")),
                                               distance.max = 50,
                                               query.max = 60,
                                               sample.interval_min = 60,
