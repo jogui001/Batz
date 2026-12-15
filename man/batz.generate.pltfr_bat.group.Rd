@@ -53,7 +53,7 @@ reported with \code{message()}.}
 
 \item{groupby.date}{(optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}.
 Name of the monitoring-night date column (same as in
-\code{\link{batz.generate.pltfr_bat}}).}
+\code{\link{batz.generate.pltfr_bat.calls}}).}
 
 \item{snake_case}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} replaces every
 \code{"."} in the output column names with \code{"_"} and changes nothing
@@ -188,5 +188,5 @@ plfr.bat.group <- batz.generate.pltfr_bat.group(
 
 }
 \seealso{
-\code{\link{batz.generate.pltfr_bat}}
+\code{\link{batz.generate.pltfr_bat.calls}}
 }

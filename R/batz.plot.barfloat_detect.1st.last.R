@@ -9,10 +9,12 @@
 #' \code{"barfloat_detect.1st.last"} (or one per facet when \code{$facet.plot = FALSE}).
 #'
 #' @param data (required) Data frame of per-species, per-night detection windows,
-#'   normally the output of \code{\link{batz.generate.pltfr_bat}}.
-#'   Required columns: \code{$spp.id}, \code{$date}, \code{$group},
-#'   \code{$observation.count}, \code{$mins2.noon.min},
-#'   \code{$mins2.noon.max}, \code{$vetting.type}. \code{$mins2.noon.min}
+#'   normally the output of \code{\link{batz.generate.pltfr_bat.calls}}.
+#'   Its columns used: \code{$species}, \code{$date}, \code{$aru.label},
+#'   \code{$passes.total}, \code{$mins2.noon.min}, \code{$mins2.noon.max}.
+#'   Other data frames need \code{$spp.id}, \code{$date}, \code{$group},
+#'   \code{$observation.count}, \code{$mins2.noon.min} and
+#'   \code{$mins2.noon.max}; \code{batz.generate.pltfr_bat.calls()} output is read as it is: \code{$species} is used as \code{$spp.id}, \code{$aru.label} as \code{$group} and \code{$passes.total} as \code{$observation.count} when those are not there. \code{$mins2.noon.min}
 #'   and \code{$mins2.noon.max} are minutes from that night's noon to the
 #'   first and last detection. Old headers \code{$observations.count} and \code{$obs} are still accepted (used
 #'   as \code{$observation.count}, with a WARNING).
@@ -360,7 +362,7 @@
 #'     fig.list, plotopts); blank uses $plot.zero.}
 #' }
 #'
-#' @seealso \code{\link{batz.generate.pltfr_bat}},
+#' @seealso \code{\link{batz.generate.pltfr_bat.calls}},
 #'   \code{\link{batz.generate_suntimes.arulist}},
 #'   \code{\link{batz.generate_plotopts}},
 #'   \code{\link{batz.plot.bar_activity.site}}
@@ -446,7 +448,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   ## loaded headers. See @details "Header standardization" above.
   ##
   ## BUGFIX (2026-09-21, per Josh): "aru.groupby" corrected to "group" -
-  ## batz.generate.pltfr_bat() stopped producing $aru.groupby (renamed
+  ## batz.generate.pltfr_bat.calls() stopped producing $aru.groupby (renamed
   ## to $group) back on 2026-08-28; this constant (and the one place below
   ## that reads pd$aru.groupby) were never updated to match at the time.
   ## See @details, "BUGFIX (2026-09-21...)".
@@ -480,7 +482,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   ## (Josh's own spelling, kept exactly as given) - see @details, "Column
   ## identifiers renamed, 2026-09-27...".
   DATA.REQUIRED <- c("spp.id", "date", "group", "observation.count",
-                           "mins2.noon.min", "mins2.noon.max", "vetting.type")
+                           "mins2.noon.min", "mins2.noon.max")
   SUNTIMES.REQUIRED <- c("aru.name", "date", "date.monitoringnight", "sunregion", "time.zone",
                              "sunregion.type", "schedule1", "schedule2", "sunset",
                              "sunset.unix", "sunrise", "sunrise.unix", "sunrise.monitoringnight",
@@ -550,7 +552,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   ## already expects. See @details "BUGFIX (2026-09-21...)" above.
   ## old count headers ($obs, $observations.count) -> $observation.count
   ## (WARNING), in this function's own local copy - util_count.header()
-  data <- util_count.header(data, "batz.plot.barfloat_detect.1st.last")
+  data <- util_pltfr.calls_in(data, "batz.plot.barfloat_detect.1st.last")
   ## fig.list format 2026-10-09: old headers ($facet, $Alldect, no
   ## $facet.plot) still accepted - see plotutil_figlist_legacy()
   fig.list <- plotutil_figlist_legacy(fig.list, "batz.plot.barfloat_detect.1st.last")
@@ -611,7 +613,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
   fig.list    <- fig.list.canon$df
   aes.plotopts <- aes.plotopts.canon$df
 
-  ## 2026-10-02, per Josh: data from batz.generate.pltfr_bat() with a
+  ## 2026-10-02, per Josh: data from batz.generate.pltfr_bat.calls() with a
   ## pool.interval under one day has several rows per species/group/date -
   ## combined here to one row per date (see plotutil_collapse_pools()).
   data <- plotutil_collapse_pools(data, "batz.plot.barfloat_detect.1st.last")

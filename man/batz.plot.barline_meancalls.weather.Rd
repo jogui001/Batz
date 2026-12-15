@@ -21,11 +21,13 @@ batz.plot.barline_meancalls.weather(
 }
 \arguments{
 \item{data}{(required) Data frame of per-ARU, per-night counts, normally the output
-of \code{\link{batz.generate.pltfr_bat}} (one ARU per group):
-\code{$spp.id}, \code{$date} (the monitoring night; m/d/Y, Y-m-d or
-m/d/y), \code{$observation.count} (old \code{$observations.count} /
+of \code{\link{batz.generate.pltfr_bat.calls}} with one ARU per
+\code{$aru.label}: \code{$species} (or \code{$spp.id}), \code{$date}
+(the monitoring night; m/d/Y, Y-m-d or m/d/y), \code{$passes.total} (or
+\code{$observation.count}; old \code{$observations.count} /
 \code{$obs} also read, WARNING) and \code{$aru.name} (or
-\code{$group}). Headers are matched ignoring case and "." / "_" / spaces.
+\code{$group}). A row whose \code{$aru.name} lists more than one ARU
+(separated by ";") stops the function. Headers are matched ignoring case and "." / "_" / spaces.
 Or the output of \code{\link{batz.generate_aru.mean}} (it has
 \code{$species.mean} and \code{$aru.set}): each night's bar is its
 mean per active ARU as it is (no \code{n.detectors}, break or mobile

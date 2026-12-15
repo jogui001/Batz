@@ -21,10 +21,12 @@ batz.plot.barfloat_detect.1st.last(
 }
 \arguments{
 \item{data}{(required) Data frame of per-species, per-night detection windows,
-normally the output of \code{\link{batz.generate.pltfr_bat}}.
-Required columns: \code{$spp.id}, \code{$date}, \code{$group},
-\code{$observation.count}, \code{$mins2.noon.min},
-\code{$mins2.noon.max}, \code{$vetting.type}. \code{$mins2.noon.min}
+normally the output of \code{\link{batz.generate.pltfr_bat.calls}}.
+Its columns used: \code{$species}, \code{$date}, \code{$aru.label},
+\code{$passes.total}, \code{$mins2.noon.min}, \code{$mins2.noon.max}.
+Other data frames need \code{$spp.id}, \code{$date}, \code{$group},
+\code{$observation.count}, \code{$mins2.noon.min} and
+\code{$mins2.noon.max}; \code{batz.generate.pltfr_bat.calls()} output is read as it is: \code{$species} is used as \code{$spp.id}, \code{$aru.label} as \code{$group} and \code{$passes.total} as \code{$observation.count} when those are not there. \code{$mins2.noon.min}
 and \code{$mins2.noon.max} are minutes from that night's noon to the
 first and last detection. Old headers \code{$observations.count} and \code{$obs} are still accepted (used
 as \code{$observation.count}, with a WARNING).
@@ -415,7 +417,7 @@ result$ggplots[[1]]
 
 }
 \seealso{
-\code{\link{batz.generate.pltfr_bat}},
+\code{\link{batz.generate.pltfr_bat.calls}},
 \code{\link{batz.generate_suntimes.arulist}},
 \code{\link{batz.generate_plotopts}},
 \code{\link{batz.plot.bar_activity.site}}

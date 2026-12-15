@@ -1,7 +1,7 @@
 ## Shared internal helpers for the batz plot functions.
 ## Added 2026-10-02, per Josh: species panel labels from fig.list
-## $facet.label, and plotting data made by batz.generate.pltfr_bat()
-## with pool.interval other than "1day".
+## $facet.label, and plotting data made by batz.generate.pltfr_bat.calls()
+## with groupby.interval other than "1day".
 
 #' Species facet-panel labels from fig.list $facet.label_format (internal)
 #'
@@ -56,15 +56,19 @@ plotutil_facet_labels <- function(levels, fmt, job.label, fn.name, alt = "") {
 
 #' Collapse pooled plot-frame rows to one row per date (internal)
 #'
-#' \code{batz.generate.pltfr_bat()} with a \code{pool.interval} shorter than
-#' one day gives several rows per species/group/date (one per time bin). Plots
+#' \code{batz.generate.pltfr_bat.calls()} with a \code{groupby.interval}
+#' shorter than one day gives several rows per species/group/date (one per
+#' time bin). Plots
 #' that draw one bar or crossbar per date need one row per date.
 #' @param data Plot-frame data frame.
 #' @param fn.name Calling function, used in the NOTE.
 #' @details Rows that are identical in every column except
 #'   \code{$observation.count} (or old \code{$obs}), \code{$mins2.noon.min},
-#'   \code{$mins2.noon.max}, \code{$pool.start} and \code{$pool.end} are
-#'   combined: counts are summed, \code{$mins2.noon.min} takes the minimum,
+#'   \code{$mins2.noon.max}, \code{$pool.start}, \code{$pool.end} and the ARU
+#'   columns (\code{$aru.name}, \code{$aru.serial}, \code{$aru.count},
+#'   \code{$aru.sampled}, \code{$aru.detected}) are combined: counts are
+#'   summed, ARU names / serials joined, ARU numbers the largest,
+#'   \code{$mins2.noon.min} takes the minimum,
 #'   \code{$mins2.noon.max} the maximum, \code{$pool.start} the earliest and
 #'   \code{$pool.end} the latest value. Prints a NOTE with the row counts.
 #'   Data without \code{$pool.start}/\code{$pool.end}, with no rows, or with
@@ -75,7 +79,8 @@ plotutil_facet_labels <- function(levels, fmt, job.label, fn.name, alt = "") {
 #' @noRd
 plotutil_collapse_pools <- function(data, fn.name) {
   if (!all(c("pool.start", "pool.end") %in% names(data)) || nrow(data) == 0) return(data)
-  value.cols <- intersect(c("observation.count", "obs", "mins2.noon.min", "mins2.noon.max", "pool.start", "pool.end"),
+  value.cols <- intersect(c("observation.count", "obs", "mins2.noon.min", "mins2.noon.max", "pool.start", "pool.end",
+                            "aru.name", "aru.serial", "aru.count", "aru.sampled", "aru.detected", "passes.total"),
                           names(data))
   key.cols <- setdiff(names(data), value.cols)
   key <- do.call(paste, c(lapply(data[key.cols], function(x) ifelse(is.na(x), "<NA>", as.character(x))),
@@ -97,10 +102,18 @@ plotutil_collapse_pools <- function(data, fn.name) {
   }
   ## pool.start / pool.end are text ("YYYY-MM-DD" or "YYYY-MM-DD HH:MM:SS"),
   ## which sort correctly as text
+  ## ARUs: names / serials joined, counts the largest of the pools (they are per night already)
+  for (h in intersect(c("aru.name", "aru.serial"), names(data)))
+    out[[h]] <- as.vector(tapply(as.character(data[[h]]), g, function(v) {
+      v <- sort(unique(trimws(unlist(strsplit(v[!is.na(v)], ";", fixed = TRUE))))); v <- v[nzchar(v)]
+      if (length(v)) paste(v, collapse = "; ") else NA_character_ }))
+  for (h in intersect(c("aru.count", "aru.sampled", "aru.detected"), names(data)))
+    out[[h]] <- as.vector(tapply(num(data[[h]]), g, function(v) if (all(is.na(v))) NA else max(v, na.rm = TRUE)))
+  if ("passes.total" %in% names(data)) out$passes.total <- as.vector(tapply(num(data$passes.total), g, sum, na.rm = TRUE))
   if ("pool.start" %in% names(data)) out$pool.start <- as.vector(tapply(as.character(data$pool.start), g, min))
   if ("pool.end" %in% names(data))   out$pool.end   <- as.vector(tapply(as.character(data$pool.end), g, max))
-  cat(sprintf("NOTE: %s - data has %s pools shorter than one day; combined %d row(s) into %d (one per species/group/date) for plotting.\n",
-              fn.name, if ("pool.interval" %in% names(data)) paste0("'", data$pool.interval[1], "'") else "",
+  cat(sprintf("NOTE: %s - data has %spools shorter than one day; combined %d row(s) into %d (one per species/group/date) for plotting.\n",
+              fn.name, if ("pool.interval" %in% names(data)) paste0("'", data$pool.interval[1], "' ") else "",
               nrow(data), nrow(out)))
   rownames(out) <- NULL
   out
@@ -1624,4 +1637,37 @@ util_count.header <- function(data, FN = "") {
     }
   }
   data
+}
+
+
+#' Read a batz.generate.pltfr_bat.calls() frame in the plot functions (internal)
+#'
+#' The plot functions work on \code{$spp.id}, \code{$group},
+#' \code{$observation.count} and (pools under a day) \code{$pool.start}.
+#' In the function's local copy only, a
+#' \code{batz.generate.pltfr_bat.calls()} frame gets: \code{$spp.id} =
+#' \code{$species}, \code{$group} = \code{$aru.label},
+#' \code{$observation.count} = \code{$passes.total}, \code{$pool.start} /
+#' \code{$pool.end} = \code{$period.start} (the \code{$period.start} column is
+#' then dropped) and \code{$groupby.date = "date.monitoringnight"}. A
+#' column that is already there is not replaced. Then
+#' \code{util_count.header()} (old \code{$observations.count} /
+#' \code{$obs}, WARNING).
+#' @keywords internal
+#' @noRd
+util_pltfr.calls_in <- function(data, FN = "") {
+  if (!is.data.frame(data) || !ncol(data)) return(data)
+  k <- function() gsub("[^a-z0-9]", "", tolower(names(data)))
+  has <- function(x) any(k() == x)
+  col <- function(x) names(data)[k() == x][1]
+  if (has("passestotal") && !any(k() %in% c("observationcount", "observationscount", "obs")))
+    data$observation.count <- data[[col("passestotal")]]
+  if (has("species") && !has("sppid")) data$spp.id <- data[[col("species")]]
+  if (has("arulabel") && !has("group")) data$group <- data[[col("arulabel")]]
+  if (has("periodstart") && !has("poolstart")) {
+    data$pool.start <- as.character(data[[col("periodstart")]]); data$pool.end <- data$pool.start
+    data[[col("periodstart")]] <- NULL
+  }
+  if (has("passestotal") && has("date") && !has("groupbydate")) data$groupby.date <- "date.monitoringnight"
+  util_count.header(data, FN)
 }

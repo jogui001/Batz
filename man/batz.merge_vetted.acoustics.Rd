@@ -312,7 +312,7 @@ printed (or a "no files found" message). The log is kept in R only.
 \section{Workflow}{
 
 \code{batz.merge_vetted.acoustics()} -> \code{batz.generate.pltfr_*()}
-(e.g. \code{\link{batz.generate.pltfr_bat}},
+(e.g. \code{\link{batz.generate.pltfr_bat.calls}},
 \code{\link{batz.generate.pltfr_bat.group}}).
 }
 

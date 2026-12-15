@@ -36,7 +36,8 @@
 #' \code{function.inputs} (\code{util_function_setting()}), \code{log}
 #' (\code{util_log_table()}: everything printed so far, plus a \code{log}
 #' table given in \code{tabs}) and, for a function with an \code{aru.list}
-#' input that was given, \code{aru.list} (a copy of it); and
+#' input that was given, or an \code{aru.list} table given in \code{tabs},
+#' \code{aru.list} (a copy of it); and
 #' \code{$setting(extra)}, the function.inputs data frame itself.
 #' @param save.auto The \code{save.auto} argument.
 #' @param fn Name of the calling function (for messages).
@@ -90,12 +91,13 @@ util_saver <- function(save.auto, fn, envir = globalenv(), plot = FALSE) {
   std <- function(tabs, extra = NULL, main = 1, inputs = NULL) {
     if (is.data.frame(tabs)) tabs <- list(data = tabs)
     own.log <- tabs[["log"]]
+    al.tab <- tabs[["aru.list"]]                                  # an aru.list the function read itself (e.g. from files)
     tabs <- tabs[!names(tabs) %in% c("log", "function.setting", "function.inputs", "aru.list")]
     if (length(tabs) && !(length(main) == 1 && is.na(main))) {
       k <- if (is.numeric(main)) main else match(main, names(tabs))
       if (!is.na(k) && k <= length(tabs)) { names(tabs)[k] <- "data"; tabs <- c(tabs[k], tabs[-k]) }
     }
-    al <- util_saver_arulist(caller, fn)
+    al <- if (is.data.frame(al.tab)) al.tab else util_saver_arulist(caller, fn)
     c(tabs, list(function.inputs = if (is.data.frame(inputs)) inputs else setting(extra), log = util_log_table(own.log)), if (!is.null(al)) list(aru.list = al))
   }
   xlsx <- function(tabs, file, extra = NULL, before = NULL, main = 1, inputs = NULL) {

@@ -94,7 +94,7 @@
 #' species has a row on every night, with \code{0} when no ARU detected it,
 #' and each night also has an \code{"All Detections"} row (every record
 #' with a species, except \code{NoID} and \code{noise}, as in
-#' \code{\link{batz.generate.pltfr_bat}}).
+#' \code{\link{batz.generate.pltfr_bat.calls}}).
 #'
 #' \strong{Columns} (in this order): \code{$project.name},
 #' \code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
@@ -109,8 +109,7 @@
 #' HH:MM:SS}, taken from the date and time in \code{$filename}, else
 #' \code{$call.datetime}), and \code{$species.mean}
 #' (\code{$species.count / length(unique($aru.active))}: passes per active
-#' ARU), then the headers the plot functions read (as in
-#' \code{\link{batz.generate.pltfr_bat}}): \code{$aru.name} (=
+#' ARU), then the headers the plot functions read: \code{$aru.name} (=
 #' \code{$set.name}), \code{$date} (= \code{$date.monitoringnight}),
 #' \code{$observation.count} (= \code{$species.mean}) and
 #' \code{$detectors} (the number of active ARUs). The table can be given
@@ -403,7 +402,7 @@ batz.generate_aru.mean <- function(data,
                species.count = integer(0), aru.set = character(0), aru.deployed = character(0), aru.active = character(0),
                aru.detected = character(0), date.time_min = character(0), date.time_max = character(0), species.mean = numeric(0))
   rownames(aru.means) <- NULL
-  ## the headers the plot functions read (as batz.generate.pltfr_bat): $aru.name (the set), $date,
+  ## the headers the plot functions read (as batz.generate.pltfr_bat.calls): $aru.name (the set), $date,
   ## $observation.count (the mean per active ARU) and $detectors (the active ARUs)
   aru.means$aru.name <- aru.means$set.name
   aru.means$date <- aru.means$date.monitoringnight

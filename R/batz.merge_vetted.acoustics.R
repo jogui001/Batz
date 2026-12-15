@@ -264,7 +264,7 @@
 #'
 #' @section Workflow:
 #' \code{batz.merge_vetted.acoustics()} -> \code{batz.generate.pltfr_*()}
-#' (e.g. \code{\link{batz.generate.pltfr_bat}},
+#' (e.g. \code{\link{batz.generate.pltfr_bat.calls}},
 #' \code{\link{batz.generate.pltfr_bat.group}}).
 #'
 #' @examples
@@ -608,7 +608,7 @@ batz.merge_vetted.acoustics <- function(aru.list = NULL,
 
   ## snake_case output option (per Josh's request to audit and extend this
   ## package-wide, 2026-09-22) - applied last, only to this function's own
-  ## invented output column names, mirroring batz.generate.pltfr_bat()'s
+  ## invented output column names, mirroring batz.generate.pltfr_bat.calls()'s
   ## established pattern. See @param snake_case.
   if (snake_case) {
     names(vetted.merged) <- snake.headers(names(vetted.merged))

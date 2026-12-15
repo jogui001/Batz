@@ -23,7 +23,8 @@ batz.plot.heatmap_activity.time(
 }
 \arguments{
 \item{data}{(required) Data frame with a monitoring-night date column and a
-time-of-night column (see \code{date.col}, \code{time.col}). A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+time-of-night column (see \code{date.col}, \code{time.col}).
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
 (e.g. \code{pltop.heatmap_activity.time.csv}), with \code{$category},
@@ -231,5 +232,5 @@ heatmap.result$ggplot
 }
 \seealso{
 \code{\link{batz.plot.heatmap_activity.species}} for faceted heatmaps
-from \code{\link{batz.generate.pltfr_bat}}.
+from \code{\link{batz.generate.pltfr_bat.calls}}.
 }

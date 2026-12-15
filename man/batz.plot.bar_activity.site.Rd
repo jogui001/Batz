@@ -25,10 +25,12 @@ batz.plot.bar_activity.site(
 }
 \arguments{
 \item{data}{(required) Data frame of per-species, per-night counts, normally the
-output of \code{\link{batz.generate.pltfr_bat}}. Required columns:
-\code{$spp.id}, \code{$date}, \code{$observation.count}, plus the
-grouping column named by the row's \code{$plot.group} (default
-\code{$group}). Old headers \code{$observations.count} and \code{$obs} are still accepted (used as
+output of \code{\link{batz.generate.pltfr_bat.calls}}: \code{$species},
+\code{$date}, \code{$passes.total}, plus the grouping column named by
+the row's \code{$plot.group} (default \code{$aru.label}). Other data
+frames need \code{$spp.id}, \code{$date}, \code{$observation.count} and
+the \code{$plot.group} column (default \code{$group}); \code{batz.generate.pltfr_bat.calls()} output is read as it is: \code{$species} is used as \code{$spp.id}, \code{$aru.label} as \code{$group} and \code{$passes.total} as \code{$observation.count}
+when those are not there. Old headers \code{$observations.count} and \code{$obs} are still accepted (used as
 \code{$observation.count}, with a WARNING). Raw \code{$spp.id} values
 \code{40kMyo} or \code{40kHzMyo} (any case or punctuation) are treated
 as 40kHzMyo.
@@ -348,7 +350,8 @@ the X axis, from \code{$date.start} to \code{$date.end}. An unusable
 value gives 2 labels (NOTE). With date windows, every plotted day is
 labelled when there are no more days than \code{$xaxe.interval}.}
 \item{Optional: \code{$plot.group}}{Column of \code{data} to filter and
-group by. Blank or absent = \code{$group}. A name that is not a column
+group by. Blank or absent = \code{$group} (the \code{$aru.label} of a
+\code{batz.generate.pltfr_bat.calls()} frame). A name that is not a column
 of \code{data} skips the row (NOTE).}
 \item{Optional: \code{$yaxe.trans}}{Y-axis transform: \code{"none"},
 \code{"log"} (log(x + 1)) or \code{"log10"} (log10(x + 1)). Other
@@ -545,7 +548,7 @@ result$ggplots[[1]]
 
 }
 \seealso{
-\code{\link{batz.generate.pltfr_bat}},
+\code{\link{batz.generate.pltfr_bat.calls}},
 \code{\link{batz.generate_plotopts}},
 \code{\link{batz.plot.barfloat_detect.1st.last}}
 }

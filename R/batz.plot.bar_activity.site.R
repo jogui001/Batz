@@ -9,10 +9,12 @@
 #' when \code{$facet.plot = FALSE}).
 #'
 #' @param data (required) Data frame of per-species, per-night counts, normally the
-#'   output of \code{\link{batz.generate.pltfr_bat}}. Required columns:
-#'   \code{$spp.id}, \code{$date}, \code{$observation.count}, plus the
-#'   grouping column named by the row's \code{$plot.group} (default
-#'   \code{$group}). Old headers \code{$observations.count} and \code{$obs} are still accepted (used as
+#'   output of \code{\link{batz.generate.pltfr_bat.calls}}: \code{$species},
+#'   \code{$date}, \code{$passes.total}, plus the grouping column named by
+#'   the row's \code{$plot.group} (default \code{$aru.label}). Other data
+#'   frames need \code{$spp.id}, \code{$date}, \code{$observation.count} and
+#'   the \code{$plot.group} column (default \code{$group}); \code{batz.generate.pltfr_bat.calls()} output is read as it is: \code{$species} is used as \code{$spp.id}, \code{$aru.label} as \code{$group} and \code{$passes.total} as \code{$observation.count}
+#'   when those are not there. Old headers \code{$observations.count} and \code{$obs} are still accepted (used as
 #'   \code{$observation.count}, with a WARNING). Raw \code{$spp.id} values
 #'   \code{40kMyo} or \code{40kHzMyo} (any case or punctuation) are treated
 #'   as 40kHzMyo.
@@ -307,7 +309,8 @@
 #'     value gives 2 labels (NOTE). With date windows, every plotted day is
 #'     labelled when there are no more days than \code{$xaxe.interval}.}
 #'   \item{Optional: \code{$plot.group}}{Column of \code{data} to filter and
-#'     group by. Blank or absent = \code{$group}. A name that is not a column
+#'     group by. Blank or absent = \code{$group} (the \code{$aru.label} of a
+#'     \code{batz.generate.pltfr_bat.calls()} frame). A name that is not a column
 #'     of \code{data} skips the row (NOTE).}
 #'   \item{Optional: \code{$yaxe.trans}}{Y-axis transform: \code{"none"},
 #'     \code{"log"} (log(x + 1)) or \code{"log10"} (log10(x + 1)). Other
@@ -482,7 +485,7 @@
 #'     fig.list, plotopts); blank uses $plot.zero.}
 #' }
 #'
-#' @seealso \code{\link{batz.generate.pltfr_bat}},
+#' @seealso \code{\link{batz.generate.pltfr_bat.calls}},
 #'   \code{\link{batz.generate_plotopts}},
 #'   \code{\link{batz.plot.barfloat_detect.1st.last}}
 #'
@@ -531,6 +534,7 @@ batz.plot.bar_activity.site <- function(data,
   ## ---- raw detections (one row per call file, e.g. a vetting sheet) -------
   ## (2026-11-13: batz.plotactivity_daily.count() merged into this function)
   if (!is.data.frame(data)) stop(FN, ": `data` must be a data frame.", call. = FALSE)
+  data <- util_pltfr.calls_in(data, FN)                         # batz.generate.pltfr_bat.calls() frame: $species / $aru.label / $passes.total
   data <- plotutil_observations_raw(data, spp.id, groupby.date, trim.noid, FN)
 
   ## ---- no fig.list: one plot of every night, "All detections" ------------
@@ -698,7 +702,7 @@ batz.plot.bar_activity.site <- function(data,
 
   ## old count headers ($obs, $observations.count) -> $observation.count
   ## (WARNING), in this function's own local copy - util_count.header()
-  data <- util_count.header(data, "batz.plot.bar_activity.site")
+  data <- util_pltfr.calls_in(data, "batz.plot.bar_activity.site")
   ## fig.list format 2026-10-09: old headers ($facet, $Alldect, no
   ## $facet.plot) still accepted - see plotutil_figlist_legacy()
   fig.list <- plotutil_figlist_legacy(fig.list, "batz.plot.bar_activity.site")
@@ -737,7 +741,7 @@ batz.plot.bar_activity.site <- function(data,
   fig.list    <- fig.list.canon$df
   aes.plotopts <- aes.plotopts.canon$df
 
-  ## 2026-10-02, per Josh: data from batz.generate.pltfr_bat() with a
+  ## 2026-10-02, per Josh: data from batz.generate.pltfr_bat.calls() with a
   ## pool.interval under one day has several rows per species/group/date -
   ## combined here to one row per date (see plotutil_collapse_pools()).
   data <- plotutil_collapse_pools(data, "batz.plot.bar_activity.site")
@@ -925,7 +929,7 @@ batz.plot.bar_activity.site <- function(data,
     # follow-up - see Details). Follow-up, 2026-09-23, per Josh: no longer a
     # REQUIRED fig.list header - a blank value, or the column not existing
     # in fig.list at all, now defaults to "group" (matching
-    # batz.generate.pltfr_bat()'s own output column and
+    # batz.generate.pltfr_bat.calls()'s own output column and
     # batz.plot.barfloat_detect.1st.last()'s fixed grouping column) instead of
     # skipping the row - see Details for the full history/judgment call. A
     # row can still supply its own $plot.group value to override this. ---

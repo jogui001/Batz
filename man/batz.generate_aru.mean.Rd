@@ -130,7 +130,7 @@ not a species, but those records still show the ARU was active). Every
 species has a row on every night, with \code{0} when no ARU detected it,
 and each night also has an \code{"All Detections"} row (every record
 with a species, except \code{NoID} and \code{noise}, as in
-\code{\link{batz.generate.pltfr_bat}}).
+\code{\link{batz.generate.pltfr_bat.calls}}).
 
 \strong{Columns} (in this order): \code{$project.name},
 \code{$set.name}, \code{$date.monitoringnight}, \code{$spp.id} (the
@@ -145,8 +145,7 @@ detection of the species in the set that night, \code{YYYY-MM-DD
 HH:MM:SS}, taken from the date and time in \code{$filename}, else
 \code{$call.datetime}), and \code{$species.mean}
 (\code{$species.count / length(unique($aru.active))}: passes per active
-ARU), then the headers the plot functions read (as in
-\code{\link{batz.generate.pltfr_bat}}): \code{$aru.name} (=
+ARU), then the headers the plot functions read: \code{$aru.name} (=
 \code{$set.name}), \code{$date} (= \code{$date.monitoringnight}),
 \code{$observation.count} (= \code{$species.mean}) and
 \code{$detectors} (the number of active ARUs). The table can be given

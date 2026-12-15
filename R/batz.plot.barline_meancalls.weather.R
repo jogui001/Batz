@@ -8,11 +8,13 @@
 #' top of every panel showing when it rained.
 #'
 #' @param data (required) Data frame of per-ARU, per-night counts, normally the output
-#'   of \code{\link{batz.generate.pltfr_bat}} (one ARU per group):
-#'   \code{$spp.id}, \code{$date} (the monitoring night; m/d/Y, Y-m-d or
-#'   m/d/y), \code{$observation.count} (old \code{$observations.count} /
+#'   of \code{\link{batz.generate.pltfr_bat.calls}} with one ARU per
+#'   \code{$aru.label}: \code{$species} (or \code{$spp.id}), \code{$date}
+#'   (the monitoring night; m/d/Y, Y-m-d or m/d/y), \code{$passes.total} (or
+#'   \code{$observation.count}; old \code{$observations.count} /
 #'   \code{$obs} also read, WARNING) and \code{$aru.name} (or
-#'   \code{$group}). Headers are matched ignoring case and "." / "_" / spaces.
+#'   \code{$group}). A row whose \code{$aru.name} lists more than one ARU
+#'   (separated by ";") stops the function. Headers are matched ignoring case and "." / "_" / spaces.
 #'   Or the output of \code{\link{batz.generate_aru.mean}} (it has
 #'   \code{$species.mean} and \code{$aru.set}): each night's bar is its
 #'   mean per active ARU as it is (no \code{n.detectors}, break or mobile
@@ -333,8 +335,8 @@ batz.plot.barline_meancalls.weather <- function(data,
   if (!("species.mean" %in% tolower(names(data)))) data <- util_count.header(data, FN)   # old $observations.count / $obs (WARNING)
   if (!is.data.frame(weather) || !nrow(weather)) stop(FN, ": weather must be a data frame with rows.", call. = FALSE)
   if (!is.data.frame(aru.list) || !nrow(aru.list)) stop(FN, ": aru.list must be a data frame with rows.", call. = FALSE)
-  cd <- list(spp = pick(data, c("spp.id", "sppid")), date = pick(data, c("date", "date.monitoringnight")),
-             obs = pick(data, c("observation.count", "species.mean")), aru = pick(data, c("aru.name", "aru", "group", "set.name")))
+  cd <- list(spp = pick(data, c("spp.id", "sppid", "species")), date = pick(data, c("date", "date.monitoringnight")),
+             obs = pick(data, c("observation.count", "species.mean", "passes.total")), aru = pick(data, c("aru.name", "aru", "group", "set.name")))
   cw <- list(site = pick(weather, c("aru.name", "site")), st = pick(weather, "station.code"), dt = pick(weather, "date.time"), tc = pick(weather, "temperature.c"),
              tf = pick(weather, "temperature.f"), pmi = pick(weather, "precipitation.mm_interval"),
              pii = pick(weather, "precipitation.in_interval"), pm = pick(weather, "precipitation.mm"), pin = pick(weather, "precipitation.in"))
@@ -349,6 +351,10 @@ batz.plot.barline_meancalls.weather <- function(data,
   if (length(miss)) stop(FN, ": missing headers: ", paste(miss, collapse = ", "), call. = FALSE)
   b <- data.frame(spp = as.character(data[[cd$spp]]), date = rdate(data[[cd$date]]), obs = num(data[[cd$obs]]),
                   aru = trimws(as.character(data[[cd$aru]])), stringsAsFactors = FALSE)
+  multi <- grepl(";", b$aru, fixed = TRUE)
+  if (any(multi)) stop(FN, ": data rows list more than one ARU in $", cd$aru, " (e.g. '", b$aru[multi][1], "') - each bar needs one ARU per row: ",
+                       "run batz.generate.pltfr_bat.calls() with one ARU per $aru.label (groupby.heading = \"aru.label\", no shared labels), ",
+                       "or use batz.generate_aru.mean() output.", call. = FALSE)
   if (any(is.na(b$date))) { cat(sprintf("NOTE: %s - %d data row(s) with an unreadable $date dropped.\n", FN, sum(is.na(b$date)))); b <- b[!is.na(b$date), ] }
   b$obs[is.na(b$obs)] <- 0
   ## batz.generate_aru.mean output: already the mean per active ARU, one set per $set.name

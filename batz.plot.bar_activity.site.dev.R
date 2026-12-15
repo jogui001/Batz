@@ -41,7 +41,7 @@
 #   (2) $plot.group is no longer a REQUIRED fig.list header - removed from
 #       FIG.LIST.REQUIRED; a blank value, or the column missing from
 #       fig.list entirely, now defaults to the fixed column name "group"
-#       (matching batz.generate.pltfr_bat()'s own output column and
+#       (matching batz.generate.pltfr_bat.calls()'s own output column and
 #       batz.plot.barfloat_detect.1st.last()'s fixed grouping column) instead of
 #       skipping the row. A row can still supply its own $plot.group to
 #       override this default - aru.metadata.db.synth's existing
@@ -170,7 +170,7 @@ plot.data.synth <- do.call(rbind, lapply(test.dates, function(d) {
 
 # Follow-up, 2026-09-23: a second synthetic `data` stand-in that carries a
 # $group column instead of $aru.groupby - matching
-# batz.generate.pltfr_bat()'s own output column name, and exactly what
+# batz.generate.pltfr_bat.calls()'s own output column name, and exactly what
 # $plot.group now defaults to when blank/absent (see TEST 10/12 below). Same
 # values/shape as plot.data.synth, just the grouping column itself renamed.
 plot.data.group.synth <- plot.data.synth
@@ -470,7 +470,7 @@ batz.plot.bar_activity.site <- function(data, fig.list, suntimes,
     # --- $plot.group: which column of `data` to filter/group by. Follow-up,
     # 2026-09-23, per Josh: no longer a REQUIRED fig.list header - a blank
     # value, or the column not existing in fig.list at all, now defaults to
-    # "group" (matching batz.generate.pltfr_bat()'s own output column
+    # "group" (matching batz.generate.pltfr_bat.calls()'s own output column
     # and batz.plot.barfloat_detect.1st.last()'s fixed grouping column) instead
     # of skipping the row. A row can still supply its own $plot.group value
     # to override this. ---
@@ -977,7 +977,7 @@ fl.mv$plot.set_label <- "TRUE"; fl.mv$plot.set_color <- '"grey"; "blue"; "green"
 p.mv <- batz.plot.bar_activity.site(d.mv, fig.list = fl.mv, aru.list = al.mv, dir.save = NULL)$plots[[1]]
 stopifnot(identical(p.mv$label.colors, c(`Gulf Dam` = "grey", `Childs Road` = "blue", `Pond 2 Spillway` = "green")),
           all(p.mv$pd$aru.label[p.mv$pd$date.parsed == as.Date("2026-06-20")] == "Childs Road"))
-## no aru.list: the data's own $aru.label (e.g. from batz.generate.pltfr_bat) is used
+## no aru.list: the data's own $aru.label (e.g. from batz.generate.pltfr_bat.calls) is used
 d.mv2 <- d.mv; d.mv2$aru.label <- ifelse(as.Date(d.mv2$date) < as.Date("2026-06-17"), "Gulf Dam", "Childs Road")
 p.mv2 <- batz.plot.bar_activity.site(d.mv2, fig.list = fl.mv, dir.save = NULL)$plots[[1]]
 stopifnot(identical(names(p.mv2$label.colors), c("Gulf Dam", "Childs Road")))

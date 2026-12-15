@@ -35,7 +35,7 @@
 #'   reported with \code{message()}.
 #' @param groupby.date (optional, default = \code{"date.monitoringnight"}) Character, default \code{"date.monitoringnight"}.
 #'   Name of the monitoring-night date column (same as in
-#'   \code{\link{batz.generate.pltfr_bat}}).
+#'   \code{\link{batz.generate.pltfr_bat.calls}}).
 #' @param snake_case (optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} replaces every
 #'   \code{"."} in the output column names with \code{"_"} and changes nothing
 #'   else (\code{snake.headers()}), e.g. \code{$date_monitoringnight_sampled}.
@@ -143,7 +143,7 @@
 #' \code{m/d/Y}, \code{Y-m-d}, \code{m/d/y} or \code{Y/m/d} (the first format
 #' that reads every night).
 #'
-#' @seealso \code{\link{batz.generate.pltfr_bat}}
+#' @seealso \code{\link{batz.generate.pltfr_bat.calls}}
 #'
 #' @examples
 #' \dontrun{

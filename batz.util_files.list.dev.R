@@ -9,7 +9,7 @@
 # - a file found more than once (a folder inside another, or given twice) is read once (NOTE);
 # - messages list the folders separated by "; ".
 # Functions: batz.datawrangler_load.files, batz.generate_arumeta.eventlog,
-# batz.generate.pltfr_bat, batz.generate_suntimes.arulist,
+# batz.generate.pltfr_bat.calls, batz.generate_suntimes.arulist,
 # batz.generate_weatherunderground.arulist, batz.merge_aru.meta,
 # batz.merge_sitevisit.acoustics, batz.merge_sm.logfiles, batz.merge_sm4.logfiles,
 # batz.merge_sm5.logfiles, batz.merge_temp.logger, batz.merge_vetted.acoustics,
@@ -43,9 +43,9 @@ stopifnot(identical(sort(st$arulist$aru.name), c("A1", "A2", "B1", "B2")))      
 e <- try(batz.merge_sitevisit.acoustics(dir.load = c(wd.in, file.path(tempdir(), "no_such_folder"))), silent = TRUE)
 stopifnot(grepl("not found", e))
 
-## ---- TEST 4: batz.generate.pltfr_bat - arulists from several folders ------------
-## exact duplicate rows kept once; an $aru.name listed more than once for the same dates
-## keeps the row from the newest file (date stamp in the name, else when saved)
+## ---- TEST 4: batz.generate.pltfr_bat.calls - aru.lists from several folders ------------
+## exact duplicate rows kept once; an $aru.name listed in more than one file for the same dates
+## keeps the rows of the newest file (date stamp in the name, else when saved)
 pf1 <- file.path(tempdir(), "pf1"); pf2 <- file.path(tempdir(), "pf2")
 dir.create(pf1, showWarnings = FALSE); dir.create(pf2, showWarnings = FALSE)
 write.csv(data.frame(aru.name = c("A1", "A3"), sunregion = c("R1", "R3"), date.start = "6/1/2026", date.end = c("7/31/2026", "8/31/2026")),
@@ -57,11 +57,11 @@ d <- data.frame(aru.name = c("A1", "A2", "A2", "A3"), date.monitoringnight = c("
                 manid.sb = "EPFU", manid = "EPFU", autoid.kp = "EPFU", autoid.sb = "EPFU", lat = 43, longitude = -70, filename = "f.wav",
                 date = c("20260615", "20260615", "20260715", "20260701"), time = "220000",
                 call.datetime = c("2026-06-15 22:00:00", "2026-06-15 22:00:00", "2026-07-15 22:00:00", "2026-07-01 22:00:00"), aru.serial = "x")
-pf <- suppressWarnings(batz.generate.pltfr_bat(d, dir.load = c(pf1, pf2)))
-## NOTE: 1 duplicate arulist row(s) removed.
-## NOTE: ... A1 (R1, in p_20261101120000.arulist.csv; kept R9 from p_20261115120000.arulist.csv)
-x <- if (is.data.frame(pf)) pf else pf[[1]]
-u <- unique(x[c("aru.name", "sunregion", "date")]); print(u)
-stopifnot(identical(u$sunregion, c("R9", "R2", "R22", "R3")))     # A2: the row whose dates hold the night
+pf <- suppressWarnings(batz.generate.pltfr_bat.calls(d, dir.load = c(pf1, pf2), groupby.heading = "sunregion", save.auto = FALSE))
+## NOTE: 1 duplicate aru.list row(s) removed.
+## NOTE: ... listed in more than one aru.list file for the same dates - the most recent file is used; not used: A1 (p_20261101120000.arulist.csv)
+## A1 on 6/15 then has no aru.list row for that night: $aru.label = A1 (log tab)
+u <- unique(pf[c("aru.name", "aru.label", "date")]); u <- u[order(u$aru.name, u$date), ]; print(u)
+stopifnot(identical(u$aru.label, c("A1", "R2", "R22", "R3")))     # A2: the row whose dates hold the night
 
 cat("\nALL TESTS PASSED\n")

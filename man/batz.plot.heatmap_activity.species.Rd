@@ -30,6 +30,10 @@ batz.plot.heatmap_activity.species(
 \code{time.col} column and \code{$observation.count} (old
 \code{$observations.count} / \code{$obs} also read, WARNING).
 \code{$group} and \code{$spp.id} are used to split and select plots.
+Normally \code{batz.generate.pltfr_bat.calls()} output with
+\code{groupby.interval} under a day (\code{$species},
+\code{$aru.label}, \code{$passes.total}, \code{$period.start}; see
+Details).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{fig.list}{(optional, default = \code{fig.list} if that object is in your R session, else \code{NULL}) Optional data frame, one row per plot (see Details).
@@ -191,8 +195,8 @@ also be set in plotopts or typed into the call (plot.zero = TRUE).}
 \description{
 Draws ggplot2 heatmaps of observation counts (\code{$observation.count})
 with date on the X axis and time of day on the Y axis, and saves each as
-a PNG. Built for the output of \code{\link{batz.generate.pltfr_bat}}
-(e.g. with \code{pool.interval = "15 min"}), but works on any data frame
+a PNG. Built for the output of \code{\link{batz.generate.pltfr_bat.calls}}
+(e.g. with \code{groupby.interval = "15 min"}), but works on any data frame
 with a date column, a time column and a count column.
 }
 \details{
@@ -238,9 +242,10 @@ Records outside the range are not shown (NOTE with their count).
 
 \strong{Date column.} If \code{data} has a column named \code{date.col}
 (case and \code{"."}/\code{"_"} ignored) it is used. Otherwise, for a
-\code{batz.generate.pltfr_bat()} frame, \code{$date} is used, with
+frame with \code{$date} and \code{$groupby.date}, \code{$date} is used,
 \code{$groupby.date} telling whether it holds monitoring nights or
-calendar dates. Records before noon are moved to the next calendar day
+calendar dates (a \code{batz.generate.pltfr_bat.calls()} frame: monitoring
+nights). Records before noon are moved to the next calendar day
 (or previous monitoring night) when the layout differs from the date
 type. Dates may be \code{Date}, date-time, or text such as
 \code{2026-08-14}, \code{8/14/2026} or \code{20260814}.
@@ -254,6 +259,10 @@ a NOTE. Old count headers \code{$observations.count} and \code{$obs} are
 still accepted (used as \code{$observation.count}, with a WARNING). If \code{data} was pooled at a coarser interval than
 \code{bin.intervals} (\code{$pool.interval}), a NOTE says each pool's
 count goes in the bin of its start time.
+A \code{batz.generate.pltfr_bat.calls()} frame is read as it is:
+\code{$species} is used as \code{$spp.id}, \code{$aru.label} as
+\code{$group}, \code{$passes.total} as \code{$observation.count} and
+\code{$period.start} as \code{$pool.start} (the default \code{time.col}).
 
 \strong{Colour scale (\code{bin.scale}).}
 \itemize{
@@ -353,10 +362,10 @@ kept first, then the middle one, then the labels between them.
 
 \examples{
 \dontrun{
-plfr <- batz.generate.pltfr_bat(vetted.merged, pool.interval = "15 min")
+plfr <- batz.generate.pltfr_bat.calls(vetted.merged, groupby.interval = "15 min", save.auto = FALSE)
 
-# no fig.list: one plot per group x species
-batz.plot.heatmap_activity.species(plfr[plfr$spp.id == "lano", ],
+# no fig.list: one plot per ARU label x species
+batz.plot.heatmap_activity.species(plfr[plfr$species == "lano", ],
   project.name = "Riverpoint", dir.save = "C:/path/to/figures")
 
 # continuous scale with a named palette

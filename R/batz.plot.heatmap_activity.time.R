@@ -172,7 +172,7 @@
 #'   A PNG is written to \code{dir.save} when \code{ggplot2} is available.
 #'
 #' @seealso \code{\link{batz.plot.heatmap_activity.species}} for faceted heatmaps
-#'   from \code{\link{batz.generate.pltfr_bat}}.
+#'   from \code{\link{batz.generate.pltfr_bat.calls}}.
 #'
 #' @examples
 #' \dontrun{
