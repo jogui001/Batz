@@ -232,6 +232,7 @@
 #'     a count that doesn't match.}
 #'   \item{\code{$plot.set}}{One ARU/group value. \code{data} is filtered on
 #'     \code{$group} and \code{suntimes} on \code{$aru.name} (ignoring case).
+#'     With batz.generate.pltfr_bat.calls output, an \code{$aru.name} that is not an \code{$aru.label} (e.g. \code{"NWS03"}) plots the rows recorded by that ARU alone (NOTE).
 #'     Blank = no filter.}
 #'   \item{\code{$date.format}}{X-axis date label format (strftime style,
 #'     e.g. \code{"\%b-\%d/n\%Y"}). A literal "/n" becomes a line break.}
@@ -341,8 +342,8 @@
 #' \strong{Saved size.}
 #' \describe{
 #'   \item{\code{$plot.dimensions}}{Optional fig.list column: width x height
-#'     of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6 x 4,
-#'     "2/3 page" = 6 x 6, "1 page" = 6 x 7.5, "1/3 ppt" = 6 x 3,
+#'     of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6.5 x 4,
+#'     "2/3 page" = 6.5 x 6, "1 page" = 6.5 x 7.5, "1/3 ppt" = 6 x 3,
 #'     "1/2 ppt" = 12 x 3, "2/3 ppt" = 8 x 6, "1 ppt" = 12 x 6 (case and
 #'     spaces ignored), or any "W x H" in \code{ggsave.units} (e.g. "7 x 4"
 #'     inches, or "18 x 10" with \code{ggsave.units} cm), or with its own unit
@@ -802,6 +803,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
 
     plot.set.val <- trimws(job$plot.set)
     if (nzchar(plot.set.val)) {
+      pd <- plotutil_set_by_aruname(pd, plot.set.val, "group", job.label, "batz.plot.barfloat_detect.1st.last")   # $aru.name as plot.set
       pd <- pd[tolower(trimws(pd$group)) == tolower(plot.set.val), , drop = FALSE]
     }
     if (myso.flag) {

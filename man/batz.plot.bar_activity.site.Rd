@@ -319,8 +319,13 @@ a count that doesn't match.}
 column to include, separated by ";" (e.g.
 \code{"CLERK; SUGARHILL; AYERS"}; spaces around each value are
 ignored), matched ignoring case. Without a ";", values separated by
-spaces are read (double quotes are treated as spaces). Blank = all
-values.}
+spaces are read (double quotes are treated as spaces), unless the
+whole text is a value of the data (e.g. \code{"All ARUs"},
+\code{"Times Square"}), which is read as one value. With
+\code{\link{batz.generate.pltfr_bat.calls}} output ($plot.group
+"group" = $aru.label), a value that is not an $aru.label but is an
+$aru.name (e.g. \code{"NWS01"}) selects the rows recorded by that
+ARU alone (NOTE). Blank = all values.}
 \item{\code{$pool}}{TRUE sums \code{$observation.count} over all
 selected \code{$plot.set} values into one bar per date and facet.
 FALSE keeps one bar per value, side by side.}
@@ -504,8 +509,8 @@ at \code{ggsave.dpi}. A \code{Saved:} line is printed per file.
 \strong{Saved size.}
 \describe{
 \item{\code{$plot.dimensions}}{Optional fig.list column: width x height
-of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6 x 4,
-"2/3 page" = 6 x 6, "1 page" = 6 x 7.5, "1/3 ppt" = 6 x 3,
+of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6.5 x 4,
+"2/3 page" = 6.5 x 6, "1 page" = 6.5 x 7.5, "1/3 ppt" = 6 x 3,
 "1/2 ppt" = 12 x 3, "2/3 ppt" = 8 x 6, "1 ppt" = 12 x 6 (case and
 spaces ignored), or any "W x H" in \code{ggsave.units} (e.g. "7 x 4"
 inches, or "18 x 10" with \code{ggsave.units} cm), or with its own unit

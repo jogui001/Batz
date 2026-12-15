@@ -720,7 +720,7 @@ plotutil_facet_relabel <- function(labels, alt, job.label, fn.name, aka = NULL) 
 #' @keywords internal
 #' @noRd
 plotutil_plot_dimensions <- function(job, inputs, job.label, fn.name, units = "in") {
-  SIZES <- list("1/3 page" = c(6, 3.5), "1/2 page" = c(6, 4), "2/3 page" = c(6, 6), "1 page" = c(6, 7.5),
+  SIZES <- list("1/3 page" = c(6, 3.5), "1/2 page" = c(6.5, 4), "2/3 page" = c(6.5, 6), "1 page" = c(6.5, 7.5),
                 "1/3 ppt" = c(6, 3), "1/2 ppt" = c(12, 3), "2/3 ppt" = c(8, 6), "1 ppt" = c(12, 6))
   v <- NULL
   for (nm in c("plot.dimensions", "plot.dimentions")) {
@@ -1828,4 +1828,33 @@ util_pltfr.calls_in <- function(data, FN = "") {
 plotutil_space_settings <- function(get) {
   v <- function(k) { x <- get(k); if (is.null(x) || !length(x)) NA_character_ else as.character(x[1]) }
   list(left = v("space.yaxe.left"), right = v("space.yaxe.right"), bottom = v("space.legend"))
+}
+
+#' $plot.set values that are an $aru.name, not a value of the grouping column (internal)
+#'
+#' batz.generate.pltfr_bat.calls output is grouped by $aru.label. A fig.list
+#' $plot.set value that is not in \code{group.col} but is an $aru.name
+#' selects the rows recorded by that ARU alone (rows whose $aru.name is that
+#' one ARU): their \code{group.col} is set to the $aru.name (local copy),
+#' so the function's own $plot.set filter keeps them. NOTE lists the labels.
+#' @param data Data frame with \code{group.col} and (optionally) $aru.name.
+#' @param sets Character vector of $plot.set values.
+#' @return \code{data}, changed only for the matched rows.
+#' @keywords internal
+#' @noRd
+plotutil_set_by_aruname <- function(data, sets, group.col = "group", job.label = "", FN = "") {
+  sets <- trimws(as.character(sets)); sets <- sets[!is.na(sets) & nzchar(sets)]
+  if (!length(sets) || !is.data.frame(data) || !group.col %in% names(data)) return(data)
+  an <- names(data)[gsub("[^a-z0-9]", "", tolower(names(data))) == "aruname"][1]
+  if (is.na(an)) return(data)
+  g <- tolower(trimws(as.character(data[[group.col]])))
+  a <- tolower(trimws(as.character(data[[an]])))
+  for (s in sets[!tolower(sets) %in% g]) {
+    hit <- a == tolower(s)
+    if (!any(hit)) next
+    cat(sprintf("NOTE: %s - '%s': $plot.set '%s' is not a $%s of data but an $aru.name - the rows recorded by that ARU alone are used ($%s: %s).\n",
+                FN, job.label, s, group.col, group.col, paste(unique(as.character(data[[group.col]][hit])), collapse = ", ")))
+    data[[group.col]][hit] <- s
+  }
+  data
 }

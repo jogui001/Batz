@@ -177,8 +177,8 @@ without \code{.png}). \code{NULL} if nothing was plotted.}
 \strong{Saved size.}
 \describe{
 \item{\code{$plot.dimensions}}{Optional fig.list column: width x height
-of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6 x 4,
-"2/3 page" = 6 x 6, "1 page" = 6 x 7.5, "1/3 ppt" = 6 x 3,
+of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6.5 x 4,
+"2/3 page" = 6.5 x 6, "1 page" = 6.5 x 7.5, "1/3 ppt" = 6 x 3,
 "1/2 ppt" = 12 x 3, "2/3 ppt" = 8 x 6, "1 ppt" = 12 x 6 (case and
 spaces ignored), or any "W x H" in \code{ggsave.units} (e.g. "7 x 4"
 inches, or "18 x 10" with \code{ggsave.units} cm), or with its own unit
@@ -330,7 +330,8 @@ case, spaces, dots and underscores) or labels in panel order. Panels not
 given a label keep theirs; a NOTE names pairs that match no panel and
 a count that doesn't match.}
 \item{\code{$plot.set}}{\code{$group} value(s) to plot, separated by
-\code{;} or \code{,} (several are summed, with a NOTE); blank = all.}
+\code{;} or \code{,} (several are summed, with a NOTE); blank = all.
+With batz.generate.pltfr_bat.calls output, an \code{$aru.name} that is not an \code{$aru.label} (e.g. \code{"NWS03"}) plots the rows recorded by that ARU alone (NOTE).}
 \item{\code{$date.start}, \code{$date.end}}{Date range; blank = range
 of the data.}
 \item{Optional: \code{$date.interval}}{X-axis label dates, separated by

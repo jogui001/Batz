@@ -121,3 +121,35 @@ for (t in tabs) {
   if (any(dv(po, hit) != dv(site, hit))) bad <- c(bad, t)
 }
 check(!length(bad), paste("text defaults match bar_activity.site", paste(bad, collapse = ", ")))
+
+## TEST 12: bar_activity.site with batz.generate.pltfr_bat.calls output - $plot.set as an $aru.name, and a label with a space
+n.pass <- 0; n.fail <- 0
+dd <- expand.grid(date = format(as.Date("2026-06-01") + 0:4), species = c("EPFU", "LABO"), stringsAsFactors = FALSE)
+pf <- rbind(transform(dd, aru.label = "Times Square", aru.name = "NWS01", passes.total = 5),
+            transform(dd, aru.label = "All ARUs", aru.name = "NWS01; NWS02", passes.total = 9))
+pf$aru.active_count <- 1
+fl <- data.frame(plot = "TRUE", plot.type = "bar_activity.site", plot.name = c("NWS01", "All"), plot.set = c("NWS01", "All ARUs"),
+                 plot.group = "group", facet.header = "sppid", facet.plot = "TRUE", facet.set = "AllDet;NE",
+                 facet.label_format = "common_name", all.detections = "TRUE", myso = "FALSE", `40khzmyo` = "FALSE",
+                 pool = "FALSE", date.format = "%b/n%d", date.start = "2026-06-01", date.end = "2026-06-05",
+                 xaxe.interval = "2", check.names = FALSE, stringsAsFactors = FALSE)
+td <- file.path(tempdir(), "site_set"); unlink(td, TRUE); dir.create(td)
+out <- capture.output(rs <- batz.plot.bar_activity.site(data = pf, fig.list = fl, dir.save = td, save.auto = TRUE))
+check(any(grepl("'NWS01' is not a \\$group of data but an \\$aru.name", out)), "plot.set NWS01 matched by $aru.name (NOTE)")
+check(!any(grepl("All, ARUs", out)) && !any(grepl("'All ARUs'.*matched 0 rows", out)), "plot.set 'All ARUs' kept as one value")
+check(length(list.files(td, pattern = "png$")) == 2, "two plots saved")
+cat(sprintf("\nTEST 12: %d passed, %d failed\n", n.pass, n.fail))
+if (n.fail == 0) cat("ALL TESTS PASSED\n")
+
+## TEST 13: plotutil_set_by_aruname (barline, barfloat, heatmap_activity.species) and the page widths
+n.pass <- 0; n.fail <- 0
+dd <- data.frame(group = c("Times Square", "Gulf Dam", "Childs Road", "All ARUs"), aru.name = c("NWS01", "NWS03", "NWS03", "NWS01; NWS03"))
+out <- capture.output(d3 <- Batz:::plotutil_set_by_aruname(dd, "NWS03", "group", "row", "fn"))
+check(identical(d3$group, c("Times Square", "NWS03", "NWS03", "All ARUs")) && any(grepl("Gulf Dam, Childs Road", out)), "aru.name plot.set: that ARU's rows only, NOTE lists the labels")
+check(identical(Batz:::plotutil_set_by_aruname(dd, "Times Square", "group")$group, dd$group), "aru.label plot.set: unchanged")
+dims <- sapply(c("1/2 page", "2/3 page", "1 page"), function(v) Batz:::plotutil_plot_dimensions(list(plot.dimensions = v), NULL, "x", "fn")[1])
+check(all(dims == 6.5), "1/2, 2/3 and 1 page are 6.5 in wide")
+po <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
+check(po$default.value[po$parameter == "strip.text.size"] == "8", "strip.text.size default 8")
+cat(sprintf("\nTEST 13: %d passed, %d failed\n", n.pass, n.fail))
+if (n.fail == 0) cat("ALL TESTS PASSED\n")

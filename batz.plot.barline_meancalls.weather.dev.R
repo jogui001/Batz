@@ -120,7 +120,7 @@ if (requireNamespace("png", quietly = TRUE)) {
 pv <- levels(factor(r$plots[[1]]$data$facet.panel.value))
 fl.p <- fl[1, ]; fl.p$plot.dimensions <- "1 page"
 r7 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = arulist, fig.list = fl.p, project.name = "acme", dir.save = dir.out)
-if (requireNamespace("png", quietly = TRUE)) { d <- dim(png::readPNG(r7$files[1])); ok(d[2] == 1800 && d[1] >= 2250, "$plot.dimensions = \"1 page\": 6 x 7.5 in (taller only when the legend needs more rows, as in bar_activity.site)") }
+if (requireNamespace("png", quietly = TRUE)) { d <- dim(png::readPNG(r7$files[1])); ok(d[2] == 1950 && d[1] >= 2250, "$plot.dimensions = \"1 page\": 6.5 x 7.5 in (taller only when the legend needs more rows, as in bar_activity.site)") }
 out8 <- capture.output(r8 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = arulist, fig.list = fl, dir.save = NULL,
                                                                  bar.mean.fill = "red"))
 ok(any(grepl("bar.mean.fill replaced by legend.groupval.colors", out8)), "old bar.mean.fill: WARNING, read as legend.groupval.colors")

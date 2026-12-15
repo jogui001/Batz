@@ -137,7 +137,7 @@ ok(th$axis.text$size == 10 && th$legend.text$size == 10, "axis and legend labels
 ok(all(sapply(c("axis.title", "legend.title", "plot.title"), function(e) th[[e]]$size == 10 && th[[e]]$face == "bold")),
    "axis, legend and plot titles 10 pt bold")
 th6 <- r6$ggplots[[1]]$theme
-ok(th6$strip.text$size == 10, "facet strip text 10 pt")
+ok(th6$strip.text$size == 8, "facet strip text 8 pt")
 
 ## ---- 9. plot.zero (2026-11-13): intervals with 0 minutes not drawn unless plot.zero = TRUE ----
 n0 <- sum(pf$mins.oper == 0)
@@ -265,7 +265,7 @@ ok(identical(yb(re), c("20:00", "22:00", "00:00", "02:00", "04:00", "06:00", "08
 ok(re$plots[[1]]$date.start == as.Date("2026-06-26") && re$plots[[1]]$date.end == as.Date("2026-06-29"), "Excel day numbers read as dates")
 ok(th$strip.text$size == 7 && th$legend.text$size == 6 && th$axis.text.y$size == 5, "text sizes: fig.list before plotopts; axis.text.y.size")
 ok(is.null(re$ggplots[[1]]$scales$get_scales("colour")$name), "reference.line.legend.title \"NA\" / blank: no legend title")
-ok(identical(px(last.png("excel")), c(600L, 400L)), "fig.list plot.dimensions \"1/2 page\" (6 x 4 in) over plotopts plot.width / plot.height")
+ok(identical(px(last.png("excel")), c(650L, 400L)), "fig.list plot.dimensions \"1/2 page\" (6.5 x 4 in) over plotopts plot.width / plot.height")
 
 ## ---- 17. strip.text.box; "W x H" in ggsave.units ----
 gb <- function(r) { g <- ggplot2::ggplotGrob(r$ggplots[[1]]); i <- grep("^strip-t", g$layout$name)[1]

@@ -31,7 +31,8 @@
 #'   / \code{.xlsx} path, or a list holding \code{$fig.list}), one row per
 #'   plot; only rows whose \code{$plot.type} is
 #'   \code{"barline_meancalls.weather"} and whose \code{$plot} is TRUE are
-#'   plotted. \code{$plot.set}: the \code{$aru.label} of \code{data}.
+#'   plotted. \code{$plot.set}: the \code{$aru.label} of \code{data}, or
+#'   an \code{$aru.name} that is not an \code{$aru.label} (e.g. \code{"NWS03"}) plots the rows recorded by that ARU alone (NOTE); the plot and its file are named by \code{$plot.set}.
 #'   \code{$plot.name}: plot title (blank: "<sun region> mean calls per ARU
 #'   and weather"). \code{$date.start}, \code{$date.end}: the window
 #'   (blank: from \code{aru.list}).
@@ -373,7 +374,9 @@ batz.plot.barline_meancalls.weather <- function(data,
                          if (any(grepl("^data ", miss))) " - data must be batz.generate.pltfr_bat.calls() output" else "", call. = FALSE)
   ## one set per $aru.label (e.g. "All ARUs"); bar = $passes.total / $aru.active_count, the mean per active ARU
   b <- data.frame(spp = as.character(data[[cd$spp]]), date = rdate(data[[cd$date]]), obs = num(data[[cd$obs]]),
-                  aru = trimws(as.character(data[[cd$aru]])), det = num(data[[cd$det]]), stringsAsFactors = FALSE)
+                  aru = trimws(as.character(data[[cd$aru]])), det = num(data[[cd$det]]),
+                  name = if (!is.na(cn <- pick(data, "aru.name"))) trimws(as.character(data[[cn]])) else NA_character_,
+                  stringsAsFactors = FALSE)
   if (any(is.na(b$date))) { cat(sprintf("NOTE: %s - %d data row(s) with an unreadable $date dropped.\n", FN, sum(is.na(b$date)))); b <- b[!is.na(b$date), ] }
   b$obs <- ifelse(!is.na(b$obs) & !is.na(b$det) & b$det > 0, b$obs / b$det, 0)
   al <- data.frame(aru = trimws(as.character(aru.list[[ca$aru]])), lab = as.character(aru.list[[ca$lab]]),
@@ -411,8 +414,15 @@ batz.plot.barline_meancalls.weather <- function(data,
   out <- list(); nights.all <- list(); data.all <- list()
   for (job in jobs) {
     r <- trimws(as.character(job$plot.set)[1])
+    k <- r; if (k %in% names(out)) k <- paste0(k, "_", length(out) + 1)   # the plot's name: its plot.set (r becomes the sun region)
+    b.j <- b                                                      # plot.set = an $aru.name: the rows recorded by that ARU alone
+    if (!key(r) %in% key(unique(b$aru)) && any(hit <- key(b$name) == key(r) & !is.na(b$name))) {
+      cat(sprintf("NOTE: %s - plot.set '%s' is not an $aru.label of data but an $aru.name - the rows recorded by that ARU alone are used ($aru.label: %s).\n",
+                  FN, r, paste(unique(b$aru[hit]), collapse = ", ")))
+      b.j$aru[hit] <- r
+    }
     {                                                             # the set: $aru.label = plot.set, else the data's only label
-      sets <- unique(b$aru)
+      sets <- unique(b.j$aru)
       set.r <- sets[key(sets) == key(r)]
       if (!length(set.r) && length(sets) == 1) {
         set.r <- sets
@@ -431,7 +441,7 @@ batz.plot.barline_meancalls.weather <- function(data,
     de <- if (!blank(job$date.end)) rdate(job$date.end) else max(ar$d1, na.rm = TRUE)
     if (is.na(ds) || is.na(de) || de < ds) { cat(sprintf("NOTE: %s - sun region %s: no usable date window - skipped.\n", FN, r)); next }
     nights <- seq(ds, de, by = "day")
-    sta <- b[b$aru == set.r & b$date %in% nights, , drop = FALSE]
+    sta <- b.j[b.j$aru == set.r & b.j$date %in% nights, , drop = FALSE]
     if (!nrow(sta)) { cat(sprintf("NOTE: %s - sun region %s: no data in the window - skipped.\n", FN, r)); next }
     tot <- stats::aggregate(obs ~ date + spp, sta, sum)
     grid <- expand.grid(date = nights, spp = unique(sta$spp), stringsAsFactors = FALSE)
@@ -439,9 +449,9 @@ batz.plot.barline_meancalls.weather <- function(data,
     grid$det <- sta$det[match(grid$date, sta$date)]; grid$det[is.na(grid$det)] <- 0
     grid$obs <- grid$obs * grid$det; grid$obs[grid$det == 0] <- 0   # back to totals, so species rows of a night add up as before
     grid$det[grid$det == 0] <- 1
-    d2 <- data.frame(spp.id = grid$spp, date = format(grid$date), observation.count = grid$obs / grid$det, group = r,
+    d2 <- data.frame(spp.id = grid$spp, date = format(grid$date), observation.count = grid$obs / grid$det, group = k,
                      aru.label = set.r, detectors = grid$det, stringsAsFactors = FALSE)   # $aru.label for fig.list $plot.set_label
-    data.all[[r]] <- cbind(sunregion = r, d2)
+    data.all[[k]] <- cbind(sunregion = r, d2)
 
     ## weather per night
     want <- tolower(if (by.aru) ar$aru else r)                    # the region's ARUs, or the region itself
@@ -475,8 +485,8 @@ batz.plot.barline_meancalls.weather <- function(data,
                  t(stats::setNames(round(tots, 2), paste0("rain.mm_", gsub(":", "", gsub("-", "to", rlab))))),
                  rain = if (is.na(pickw)) "none" else rlab[pickw], rain.window = pickw, check.names = FALSE, stringsAsFactors = FALSE)
     }))
-    nights.all[[r]] <- nt
-    out[[r]] <- list(job = job, d2 = d2, nights = nt, ds = ds, de = de)
+    nights.all[[k]] <- nt
+    out[[k]] <- list(job = job, d2 = d2, nights = nt, ds = ds, de = de)
   }
   if (!length(out)) return(invisible(list(plots = list(), data = data.frame(), nights = data.frame(), files = character(0))))
 
@@ -522,7 +532,7 @@ batz.plot.barline_meancalls.weather <- function(data,
     res <- utils::capture.output(rb <- do.call(batz.plot.bar_activity.site, args))
     if (!length(rb$ggplots)) {
       why <- grep("NOTE|WARNING|Error", res, value = TRUE)
-      cat(sprintf("NOTE: %s - sun region %s: no bar plot made%s.\n", FN, r,
+      cat(sprintf("NOTE: %s - plot.set %s: no bar plot made%s.\n", FN, r,
                   if (length(why)) paste0(" (batz.plot.bar_activity.site: ", paste(unique(why), collapse = " | "), ")") else ""))
       next
     }

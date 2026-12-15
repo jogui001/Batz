@@ -278,8 +278,13 @@
 #'     column to include, separated by ";" (e.g.
 #'     \code{"CLERK; SUGARHILL; AYERS"}; spaces around each value are
 #'     ignored), matched ignoring case. Without a ";", values separated by
-#'     spaces are read (double quotes are treated as spaces). Blank = all
-#'     values.}
+#'     spaces are read (double quotes are treated as spaces), unless the
+#'     whole text is a value of the data (e.g. \code{"All ARUs"},
+#'     \code{"Times Square"}), which is read as one value. With
+#'     \code{\link{batz.generate.pltfr_bat.calls}} output ($plot.group
+#'     "group" = $aru.label), a value that is not an $aru.label but is an
+#'     $aru.name (e.g. \code{"NWS01"}) selects the rows recorded by that
+#'     ARU alone (NOTE). Blank = all values.}
 #'   \item{\code{$pool}}{TRUE sums \code{$observation.count} over all
 #'     selected \code{$plot.set} values into one bar per date and facet.
 #'     FALSE keeps one bar per value, side by side.}
@@ -463,8 +468,8 @@
 #' \strong{Saved size.}
 #' \describe{
 #'   \item{\code{$plot.dimensions}}{Optional fig.list column: width x height
-#'     of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6 x 4,
-#'     "2/3 page" = 6 x 6, "1 page" = 6 x 7.5, "1/3 ppt" = 6 x 3,
+#'     of the saved PNG in inches. "1/3 page" = 6 x 3.5, "1/2 page" = 6.5 x 4,
+#'     "2/3 page" = 6.5 x 6, "1 page" = 6.5 x 7.5, "1/3 ppt" = 6 x 3,
 #'     "1/2 ppt" = 12 x 3, "2/3 ppt" = 8 x 6, "1 ppt" = 12 x 6 (case and
 #'     spaces ignored), or any "W x H" in \code{ggsave.units} (e.g. "7 x 4"
 #'     inches, or "18 x 10" with \code{ggsave.units} cm), or with its own unit
@@ -785,10 +790,12 @@ batz.plot.bar_activity.site <- function(data,
 
   # Parses $plot.set (2026-08-28, renamed from $plot.sets 2026-09-23) into a
   # character vector of one or more values - see @details above.
-  parse.plot.sets <- function(x) {
+  parse.plot.sets <- function(x, known = character(0)) {
     x <- trimws(as.character(x))
     if (length(x) == 0 || is.na(x) || !nzchar(x)) return(character(0))
     x <- gsub('"', " ", x, fixed = TRUE)
+    ## a value with spaces that is a value of data (e.g. "All ARUs", "Times Square") is one value
+    if (!grepl(";", x, fixed = TRUE) && tolower(trimws(x)) %in% tolower(trimws(known))) return(trimws(x))
     ## ";" list (2026-11-09); without a ";", values separated by spaces
     vals <- if (grepl(";", x, fixed = TRUE)) trimws(strsplit(x, ";", fixed = TRUE)[[1]]) else strsplit(trimws(x), "\\s+")[[1]]
     vals[nzchar(vals)]
@@ -975,9 +982,26 @@ batz.plot.bar_activity.site <- function(data,
       next
     }
 
-    plot.sets.vals <- parse.plot.sets(job$plot.set)
+    known <- unique(unlist(lapply(intersect(c(group.col, "aru.name"), names(pd)), function(k) as.character(pd[[k]]))))
+    plot.sets.vals <- parse.plot.sets(job$plot.set, known)
     if (length(plot.sets.vals) > 0) {
-      pd <- pd[tolower(trimws(as.character(pd[[group.col]]))) %in% tolower(plot.sets.vals), , drop = FALSE]
+      g.val <- tolower(trimws(as.character(pd[[group.col]])))
+      keep <- g.val %in% tolower(plot.sets.vals)
+      ## a $plot.set value that is not in $plot.group but is an $aru.name (batz.generate.pltfr_bat.calls
+      ## output groups by $aru.label): the rows recorded by that ARU alone
+      by.aru <- setdiff(tolower(plot.sets.vals), g.val)
+      if (length(by.aru) && "aru.name" %in% names(pd)) {
+        a.val <- tolower(trimws(as.character(pd$aru.name)))
+        hit <- a.val %in% by.aru
+        if (any(hit)) {
+          cat(sprintf("NOTE: fig.list row for '%s' - $plot.set %s %s not a $%s of data but an $aru.name - the rows recorded by that ARU alone are used ($%s: %s).\n",
+                      job.label, paste(sprintf("'%s'", plot.sets.vals[tolower(plot.sets.vals) %in% a.val[hit]]), collapse = ", "),
+                      if (sum(tolower(plot.sets.vals) %in% a.val[hit]) > 1) "are" else "is", group.col, group.col,
+                      paste(unique(as.character(pd[[group.col]][hit])), collapse = ", ")))
+          keep <- keep | hit
+        }
+      }
+      pd <- pd[keep, , drop = FALSE]
     }
     if (myso.flag) {
       dd <- parse.flex.date(pd$date)

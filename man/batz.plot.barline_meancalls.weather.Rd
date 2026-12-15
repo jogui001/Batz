@@ -45,7 +45,8 @@ A list (e.g. a workbook read one tab per element, or another function's list out
 / \code{.xlsx} path, or a list holding \code{$fig.list}), one row per
 plot; only rows whose \code{$plot.type} is
 \code{"barline_meancalls.weather"} and whose \code{$plot} is TRUE are
-plotted. \code{$plot.set}: the \code{$aru.label} of \code{data}.
+plotted. \code{$plot.set}: the \code{$aru.label} of \code{data}, or
+an \code{$aru.name} that is not an \code{$aru.label} (e.g. \code{"NWS03"}) plots the rows recorded by that ARU alone (NOTE); the plot and its file are named by \code{$plot.set}.
 \code{$plot.name}: plot title (blank: "\if{html}{\out{<sun region>}} mean calls per ARU
 and weather"). \code{$date.start}, \code{$date.end}: the window
 (blank: from \code{aru.list}).
