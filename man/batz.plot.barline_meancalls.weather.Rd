@@ -21,12 +21,16 @@ batz.plot.barline_meancalls.weather(
 }
 \arguments{
 \item{data}{(required) Data frame of per-ARU, per-night counts, normally the output
-of \code{\link{batz.generate.pltfr_bat.calls}} with one ARU per
-\code{$aru.label}: \code{$species} (or \code{$spp.id}), \code{$date}
+of \code{\link{batz.generate.pltfr_bat.calls}}: \code{$species} (or \code{$spp.id}), \code{$date}
 (the monitoring night; m/d/Y, Y-m-d or m/d/y), \code{$passes.total} (or
 \code{$observation.count}; old \code{$observations.count} /
 \code{$obs} also read, WARNING) and \code{$aru.name} (or
-\code{$group}). A row whose \code{$aru.name} lists more than one ARU
+\code{$group}). A \code{batz.generate.pltfr_bat.calls()} frame (it has
+\code{$aru.label}, \code{$passes.total} and \code{$aru.active_count})
+is read like \code{batz.generate_aru.mean()} output: \code{plot.set}
+picks the \code{$aru.label} (e.g. \code{"All ARUs"}) and each night's
+bar is \code{$passes.total / $aru.active_count}, the mean per active ARU.
+In other data, a row whose \code{$aru.name} lists more than one ARU
 (separated by ";") stops the function. Headers are matched ignoring case and "." / "_" / spaces.
 Or the output of \code{\link{batz.generate_aru.mean}} (it has
 \code{$species.mean} and \code{$aru.set}): each night's bar is its

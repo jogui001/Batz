@@ -185,4 +185,20 @@ f <- Batz:::util_count.header
 ok(identical(names(f(data.frame(observation_count = 1))), "observation.count"), "util_count.header: $observation_count -> $observation.count")
 ok(identical(names(f(data.frame(observation.count = 1, obs = 2))), c("observation.count", "obs")), "util_count.header: $observation.count kept, $obs left alone")
 
+## ---- batz.generate.pltfr_bat.calls frame: plot.set picks the $aru.label ("All ARUs") ------------
+## bar = $passes.total / $aru.active_count; fig.list $plot.set_label = TRUE gives the legend the label
+calls <- rbind(data.frame(date = format(nights, "%m/%d/%Y"), species = "All Detections", aru.label = "All ARUs", aru.name = "R1-A; R1-B; R1-C",
+                          aru.deployed_count = 3, aru.active_count = 3, passes.total = 90),
+               data.frame(date = format(nights, "%m/%d/%Y"), species = "All Detections", aru.label = "R1-North", aru.name = "R1-A",
+                          aru.deployed_count = 1, aru.active_count = 1, passes.total = 30))
+calls$aru.active_count[calls$aru.label == "All ARUs" & calls$date == "07/04/2026"] <- 2
+calls$passes.total[calls$aru.label == "All ARUs" & calls$date == "07/04/2026"] <- 60
+flc <- data.frame(plot = TRUE, plot.type = "barline_meancalls.weather", plot.set = "All ARUs", plot.set_label = "TRUE",
+                  date.start = "7/1/2026", date.end = "7/10/2026")
+outc <- capture.output(rc <- batz.plot.barline_meancalls.weather(data = calls, weather = weather, aru.list = arulist, fig.list = flc, dir.save = NULL, save.auto = FALSE))
+dc <- rc$data[rc$data$spp.id == "All Detections", ]
+ok(length(rc$plots) == 1 && all(abs(dc$observation.count - 30) < 1e-9) && dc$detectors[dc$date == "2026-07-04"] == 2,
+   "pltfr_bat.calls frame: 'All ARUs' bars = passes.total / aru.active_count (90/3, 60/2 = 30)")
+ok(any(grepl("plot.set picks the \\$aru.label", outc)) && all(dc$aru.label == "All ARUs"), "NOTE says plot.set picks $aru.label; plot.set_label works")
+
 cat("\nALL TESTS PASSED\n")
