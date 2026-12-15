@@ -26,6 +26,7 @@ Imports:
     openxlsx,
     patchwork,
     grid,
+    gtable,
     grDevices,
     stats,
     tools,

@@ -209,6 +209,21 @@
 #' on the second axis when there is one): the first and last labels are
 #' kept first, then the middle one, then the labels between them.
 #'
+#' @section Plot spacing:
+#' So a batz.plot.bar_activity.site plot and a
+#' batz.plot.barline_meancalls.weather plot of the same size have panels of
+#' the same size in the same place, the saved PNG keeps fixed room around
+#' the panels: \code{space.yaxe.left} (left Y axis labels and title),
+#' \code{space.yaxe.right} (right Y axis labels and title - kept also when
+#' the plot has no right axis) and \code{space.legend} (legend and caption
+#' under the X axis title - kept also when the plot has none). Each is
+#' \code{"AUTO"} (default: 4-digit labels and one title line on the left,
+#' 2-digit labels and one title line on the right, a one-row legend and a
+#' 2-line caption below), a number in \code{ggsave.units}, or \code{"NONE"}.
+#' A side that needs more room keeps it, with a NOTE giving the value to set
+#' in both plot types. Panel titles too long for the panel go on two lines.
+#' Use the same text settings in both plotopts tabs.
+#'
 #' @section Text and line settings:
 #' Every text element has six settings (rows in the plotopts tab, same names
 #' in every batz.plot.* tab): \code{<element>.size} (pt), \code{.face}
@@ -545,16 +560,14 @@ batz.plot.barline_meancalls.weather <- function(data,
                                      values = stats::setNames(c(g1("temp.max.linetype"), g1("temp.min.linetype")), c(lab.max, lab.min)),
                                      guide = ggplot2::guide_legend(order = 3, override.aes = list(colour = unname(tcols))))
     g <- suppressMessages(g + ggplot2::scale_y_continuous(limits = c(0, top * 1.12), breaks = p$break.pos, labels = p$break.labels,
-                                                          name = paste0("\n", g1("yaxe.title")),
+                                                          name = paste0("\n", g1("yaxe.title")),   # as batz.plot.bar_activity.site
                                                           sec.axis = ggplot2::sec_axis(~ t.sc[1] + . / top * diff(t.sc), name = ttl, breaks = brk)))
     dims <- p$dims                                                # saved size, as batz.plot.bar_activity.site: $plot.dimensions,
     wdt <- if (!is.null(dims)) dims[1] else num(g1("plot.width")) + num(g1("ggsave.width.pad"))      # else plot size + pad
     hgt <- if (!is.null(dims)) dims[2] else num(g1("plot.height")) + num(g1("ggsave.height.pad"))
     un <- if (!is.null(dims)) "in" else g1("ggsave.units"); dpi <- num(g1("ggsave.dpi")); if (is.na(dpi)) dpi <- 300
     w.in <- if (identical(un, "cm")) wdt / 2.54 else if (identical(un, "mm")) wdt / 25.4 else wdt
-    ## panel names too long for the (narrower, two-axis) panels go on two lines instead of being cut off
-    ncol <- num(g1("facpan.numcol")); if (is.na(ncol) || ncol < 1) ncol <- 3
-    if (!is.null(g$facet$params)) g$facet$params$labeller <- ggplot2::label_wrap_gen(width = max(12, floor((w.in - 1.6) / ncol * 14.5)))
+    ## panel names too long for the panels are wrapped when saved (plotutil_space, as batz.plot.bar_activity.site)
     if (!isFALSE(as.logical(g1("rain.caption")))) {
       rl <- splt(g1("rain.windows"))
       cap <- sprintf("Top strip, rain > %s mm: %s = none; %s (rain in several windows: the %s)",
@@ -573,7 +586,8 @@ batz.plot.barline_meancalls.weather <- function(data,
     if (!is.null(dir.save)) {
       if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
       f <- file.path(dir.save, paste0(paste(parts, collapse = "_"), ".png"))
-      f <- sv$out(g, f, function(.f) plotutil_ggsave(.f, g, width = wdt, height = hgt, units = un, dpi = dpi))
+      f <- sv$out(g, f, function(.f) plotutil_ggsave(.f, g, width = wdt, height = hgt, units = un, dpi = dpi,
+                                                                     space = plotutil_space_settings(function(k) tryCatch(g1(k), error = function(e) NULL))))
       if (sv$save) files <- c(files, f)
     }
   }

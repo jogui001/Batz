@@ -534,6 +534,23 @@ on the second axis when there is one): the first and last labels are
 kept first, then the middle one, then the labels between them.
 }
 
+\section{Plot spacing}{
+
+So a batz.plot.bar_activity.site plot and a
+batz.plot.barline_meancalls.weather plot of the same size have panels of
+the same size in the same place, the saved PNG keeps fixed room around
+the panels: \code{space.yaxe.left} (left Y axis labels and title),
+\code{space.yaxe.right} (right Y axis labels and title - kept also when
+the plot has no right axis) and \code{space.legend} (legend and caption
+under the X axis title - kept also when the plot has none). Each is
+\code{"AUTO"} (default: 4-digit labels and one title line on the left,
+2-digit labels and one title line on the right, a one-row legend and a
+2-line caption below), a number in \code{ggsave.units}, or \code{"NONE"}.
+A side that needs more room keeps it, with a NOTE giving the value to set
+in both plot types. Panel titles too long for the panel go on two lines.
+Use the same text settings in both plotopts tabs.
+}
+
 \section{Text and line settings}{
 
 Every text element has six settings (rows in the plotopts tab, same names

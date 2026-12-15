@@ -859,7 +859,7 @@ plotutil_recode_keep40k <- function(x) {
 #'   \code{$height} (in \code{units}) and \code{$legend.rows}.
 #' @keywords internal
 #' @noRd
-plotutil_ggsave <- function(filename, plot, width, height, units = "in", dpi = 300, ...) {
+plotutil_ggsave <- function(filename, plot, width, height, units = "in", dpi = 300, space = NULL, ...) {
   ## a facet with no bars in a dodged layer makes ggplot2 warn "no non-missing
   ## arguments to max; returning -Inf" (once per layer) - harmless, so not shown
   quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
@@ -867,8 +867,110 @@ plotutil_ggsave <- function(filename, plot, width, height, units = "in", dpi = 3
   })
   fit <- quiet(tryCatch(plotutil_legend_fit(plot, width, height, units, dpi),
                         error = function(e) list(plot = plot, height = height, rows = NA)))
-  quiet(ggplot2::ggsave(filename, plot = fit$plot, width = width, height = fit$height, units = units, dpi = dpi, ...))
+  out <- fit$plot
+  if (!is.null(space)) {                                          # same panel size / place in every plot (plotutil_space)
+    gt <- quiet(tryCatch(plotutil_space(fit$plot, width, fit$height, units, dpi, space),
+                         error = function(e) { cat(sprintf("NOTE: plot spacing not applied (%s).\n", conditionMessage(e))); NULL }))
+    if (!is.null(gt)) out <- gt
+  }
+  quiet(ggplot2::ggsave(filename, plot = out, width = width, height = fit$height, units = units, dpi = dpi, ...))
   invisible(list(plot = fit$plot, width = width, height = fit$height, legend.rows = fit$rows))
+}
+
+#' Fixed space around the panels, so plots of different kinds line up (internal)
+#'
+#' Pads the plot's left axis (labels + title), right axis (labels + title,
+#' also when the plot has no right axis) and the area under the X axis
+#' title (legend + caption) to the same width / height, and wraps the facet
+#' panel titles to the panel width, so a batz.plot.bar_activity.site and a
+#' batz.plot.barline_meancalls.weather plot of the same size have panels of
+#' the same size in the same place. \code{space} is a list with
+#' \code{left}, \code{right}, \code{bottom}: \code{"AUTO"} (room for
+#' 4-digit labels and a blank line + one title line on the left, 2-digit labels and one
+#' title line on the right, a one-row legend and a 2-line caption below),
+#' a number (in \code{units}) or \code{"NONE"} (no padding). A side that
+#' needs more than its space keeps what it needs (NOTE). \code{space$caption.size}:
+#' caption text size used for the AUTO bottom space (default 8).
+#' @return A gtable to save with ggsave().
+#' @keywords internal
+#' @noRd
+plotutil_space <- function(plot, width, height, units = "in", dpi = 300, space = list()) {
+  to.in <- switch(tolower(units), "in" = 1, "cm" = 1 / 2.54, "mm" = 1 / 25.4, "px" = 1 / dpi, 1)
+  w.in <- width * to.in; h.in <- height * to.in
+  tf <- tempfile(fileext = ".png")
+  if (requireNamespace("ragg", quietly = TRUE)) ragg::agg_png(tf, width = w.in, height = h.in, units = "in", res = dpi)
+  else grDevices::png(tf, width = w.in, height = h.in, units = "in", res = dpi)
+  on.exit({ grDevices::dev.off(); unlink(tf) })
+  wd <- function(u) vapply(seq_along(u), function(i) grid::convertWidth(u[i], "in", valueOnly = TRUE), numeric(1))
+  ht <- function(u) vapply(seq_along(u), function(i) grid::convertHeight(u[i], "in", valueOnly = TRUE), numeric(1))
+  ## the three areas of a built plot, in inches
+  areas <- function(gt) {
+    lay <- gt$layout; pan <- lay[grepl("^panel", lay$name), , drop = FALSE]
+    xl <- lay[lay$name == "xlab-b", , drop = FALSE]
+    nc <- length(gt$widths); nr <- length(gt$heights)
+    w <- wd(gt$widths); h <- ht(gt$heights)
+    c(left = sum(w[seq_len(min(pan$l) - 1)][-1]),                 # columns before the first panel (not the outer margin)
+      right = if (max(pan$r) < nc - 1) sum(w[(max(pan$r) + 1):(nc - 1)]) else 0,
+      bottom = if (nrow(xl) && xl$b[1] < nr - 1) sum(h[(xl$b[1] + 1):(nr - 1)]) else 0)
+  }
+  th <- plot$theme
+  cap.size <- suppressWarnings(as.numeric(space$caption.size)); if (!length(cap.size) || is.na(cap.size)) cap.size <- 8
+  ## AUTO: the same areas of a stand-in plot drawn with this plot's theme
+  dummy <- ggplot2::ggplot(data.frame(x = c("a", "b"), y = c(1, 2), f = c("A", "B")), ggplot2::aes(x, y, fill = f)) +
+    ggplot2::geom_col() +
+    ggplot2::scale_y_continuous(name = "\nY", breaks = c(1, 2), labels = c("0", "0000"),   # bar plots put a blank line before the Y title
+                                sec.axis = ggplot2::sec_axis(~ ., name = "Y", breaks = c(1, 2), labels = c("0", "00"))) +
+    ggplot2::labs(x = "X", fill = "Legend", caption = "Caption\nCaption") + th +
+    ggplot2::theme(legend.position = "bottom", plot.caption = ggplot2::element_text(size = cap.size))
+  cs <- th$plot.caption$size                                      # a caption size set for this plot (not theme_bw's rel(0.8))
+  if (is.numeric(cs) && !inherits(cs, "rel")) dummy <- dummy + ggplot2::theme(plot.caption = ggplot2::element_text(size = cs))
+  auto <- areas(ggplot2::ggplotGrob(dummy))
+  want <- function(k) {
+    v <- space[[k]]
+    if (is.null(v) || !length(v) || is.na(v[1]) || !nzchar(trimws(as.character(v[1]))) || toupper(trimws(v[1])) == "AUTO") return(auto[[k]])
+    if (toupper(trimws(v[1])) %in% c("NONE", "FALSE", "NA")) return(NA_real_)
+    n <- suppressWarnings(as.numeric(v[1]))
+    if (is.na(n)) { cat(sprintf("NOTE: space.%s '%s' is not AUTO, NONE or a number - AUTO used.\n", k, v[1])); return(auto[[k]]) }
+    n * to.in
+  }
+  res <- c(left = want("left"), right = want("right"), bottom = want("bottom"))
+
+  ## facet panel titles wrapped to the panel width (same in every plot with the same space)
+  if (inherits(plot$facet, "FacetWrap")) {
+    gt0 <- ggplot2::ggplotGrob(plot); a0 <- areas(gt0)
+    pan <- gt0$layout[grepl("^panel", gt0$layout$name), , drop = FALSE]
+    w0 <- wd(gt0$widths); nul <- vapply(seq_along(gt0$widths), function(i) grid::unitType(gt0$widths[i]) == "null", logical(1))
+    extra <- sum(pmax(0, (res - a0)[c("left", "right")]), na.rm = TRUE)
+    pw <- (w.in - sum(w0[!nul]) - extra) / max(1, sum(nul))
+    st <- tryCatch(ggplot2::calc_element("strip.text.x.top", th), error = function(e) NULL)
+    if (is.null(st)) st <- tryCatch(ggplot2::calc_element("strip.text", th), error = function(e) NULL)
+    fs <- if (!is.null(st$size)) st$size else 8.8
+    fam <- if (!is.null(st$family) && nzchar(st$family)) st$family else ""
+    fc <- if (!is.null(st$face)) switch(st$face, bold = 2, italic = 3, bold.italic = 4, 1) else 1
+    gp <- grid::gpar(fontsize = fs, fontfamily = fam, fontface = fc)
+    fits <- function(x) grid::convertWidth(grid::grobWidth(grid::textGrob(x, gp = gp)), "in", valueOnly = TRUE) <= pw - 0.1
+    wrap1 <- function(x) {
+      if (is.na(x) || fits(x)) return(x)
+      words <- strsplit(x, " ", fixed = TRUE)[[1]]; lines <- character(0); cur <- ""
+      for (wd1 in words) { tryx <- if (nzchar(cur)) paste(cur, wd1) else wd1
+        if (nzchar(cur) && !fits(tryx)) { lines <- c(lines, cur); cur <- wd1 } else cur <- tryx }
+      paste(c(lines, cur), collapse = "\n")
+    }
+    if (pw > 0.3) plot$facet$params$labeller <- ggplot2::as_labeller(function(v) vapply(as.character(v), wrap1, character(1)))
+  }
+
+  gt <- ggplot2::ggplotGrob(plot); act <- areas(gt)
+  over <- names(res)[!is.na(res) & act > res + 0.005]
+  if (length(over))
+    cat(sprintf("NOTE: plot spacing - %s needs more room than its space (%s in) - the panels are smaller than in plots that fit; set space.%s to %s in both plot types to line them up.\n",
+                paste(over, collapse = ", "), paste(sprintf("%.2f", res[over]), collapse = ", "),
+                c(left = "yaxe.left", right = "yaxe.right", bottom = "legend")[[over[1]]], format(round(act[over[1]] / to.in, 2))))
+  pad <- stats::setNames(pmax(0, res - act), names(res)); pad[is.na(pad)] <- 0
+  nc <- length(gt$widths); nr <- length(gt$heights)
+  if (pad[["bottom"]] > 0) gt <- gtable::gtable_add_rows(gt, grid::unit(pad[["bottom"]], "in"), pos = nr - 1)
+  if (pad[["right"]] > 0) gt <- gtable::gtable_add_cols(gt, grid::unit(pad[["right"]], "in"), pos = nc - 1)
+  if (pad[["left"]] > 0) gt <- gtable::gtable_add_cols(gt, grid::unit(pad[["left"]], "in"), pos = 1)
+  gt
 }
 
 #' @rdname plotutil_ggsave
@@ -1717,4 +1819,13 @@ util_pltfr.calls_in <- function(data, FN = "") {
   }
   if (has("passestotal") && has("date") && !has("groupbydate")) data$groupby.date <- "date.monitoringnight"
   util_count.header(data, FN)
+}
+
+#' The plot spacing settings (space.yaxe.left, space.yaxe.right, space.legend) for plotutil_space() (internal)
+#' @param get Function(name) returning the setting (or NULL).
+#' @keywords internal
+#' @noRd
+plotutil_space_settings <- function(get) {
+  v <- function(k) { x <- get(k); if (is.null(x) || !length(x)) NA_character_ else as.character(x[1]) }
+  list(left = v("space.yaxe.left"), right = v("space.yaxe.right"), bottom = v("space.legend"))
 }
