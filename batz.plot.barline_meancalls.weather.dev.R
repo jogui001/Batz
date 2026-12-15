@@ -201,4 +201,15 @@ ok(length(rc$plots) == 1 && all(abs(dc$observation.count - 30) < 1e-9) && dc$det
    "pltfr_bat.calls frame: 'All ARUs' bars = passes.total / aru.active_count (90/3, 60/2 = 30)")
 ok(any(grepl("plot.set picks the \\$aru.label", outc)) && all(dc$aru.label == "All ARUs"), "NOTE says plot.set picks $aru.label; plot.set_label works")
 
+## ---- temperature line colours: temp.max.linecolor / temp.min.linecolor (default red / blue) ---------
+cols.of <- function(g) unlist(lapply(g$layers, function(l) if (inherits(l$geom, "GeomLine")) l$aes_params$colour))
+rt <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = arulist, fig.list = fl, dir.save = NULL, save.auto = FALSE)
+ok(identical(cols.of(rt$plots[[1]]), c("red", "blue")), "default: max line red, min line blue")
+rt2 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = arulist, fig.list = fl, dir.save = NULL, save.auto = FALSE,
+                                           temp.max.linecolor = "orange", temp.min.linecolor = "navy")
+ok(identical(cols.of(rt2$plots[[1]]), c("orange", "navy")), "temp.max.linecolor / temp.min.linecolor in the call")
+o3 <- capture.output(rt3 <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = arulist, fig.list = fl, dir.save = NULL,
+                                                               save.auto = FALSE, temp.line.color = "green"))
+ok(identical(cols.of(rt3$plots[[1]]), c("green", "green")) && any(grepl("WARNING.*temp.line.color replaced", o3)), "old temp.line.color in the call: both lines, WARNING")
+
 cat("\nALL TESTS PASSED\n")

@@ -201,9 +201,13 @@ its total is more than this.}
 \code{"last"}.}
 \item{\code{rain.caption}}{TRUE (default): a note under the plot
 explains the strip colours.}
-\item{\code{temp.line.color}, \code{temp.max.linetype},
-\code{temp.min.linetype}}{Default \code{"grey20"}, \code{"solid"},
-\code{"dashed"}.}
+\item{\code{temp.max.linecolor}, \code{temp.min.linecolor}}{Colour of
+the nightly maximum and minimum temperature lines and points. Default
+\code{"red"}, \code{"blue"}. (Replace \code{temp.line.color}: given in
+the call it is used for both lines, WARNING; an old aes.plotopts row is
+not used, WARNING.)}
+\item{\code{temp.max.linetype}, \code{temp.min.linetype}}{Default
+\code{"solid"}, \code{"dashed"}.}
 \item{\code{yaxe.title.right}}{Right (temperature) axis title; blank =
 "Temperature <temp.window> (degrees C)".}
 \item{Every \code{\link{batz.plot.bar_activity.site}} setting}{The

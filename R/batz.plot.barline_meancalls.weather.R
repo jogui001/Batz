@@ -157,9 +157,13 @@
 #'     \code{"last"}.}
 #'   \item{\code{rain.caption}}{TRUE (default): a note under the plot
 #'     explains the strip colours.}
-#'   \item{\code{temp.line.color}, \code{temp.max.linetype},
-#'     \code{temp.min.linetype}}{Default \code{"grey20"}, \code{"solid"},
-#'     \code{"dashed"}.}
+#'   \item{\code{temp.max.linecolor}, \code{temp.min.linecolor}}{Colour of
+#'     the nightly maximum and minimum temperature lines and points. Default
+#'     \code{"red"}, \code{"blue"}. (Replace \code{temp.line.color}: given in
+#'     the call it is used for both lines, WARNING; an old aes.plotopts row is
+#'     not used, WARNING.)}
+#'   \item{\code{temp.max.linetype}, \code{temp.min.linetype}}{Default
+#'     \code{"solid"}, \code{"dashed"}.}
 #'   \item{\code{yaxe.title.right}}{Right (temperature) axis title; blank =
 #'     "Temperature <temp.window> (degrees C)".}
 #'   \item{Every \code{\link{batz.plot.bar_activity.site}} setting}{The
@@ -292,6 +296,13 @@ batz.plot.barline_meancalls.weather <- function(data,
     dots[old.fill] <- NULL
   }
   blank <- function(x) is.null(x) || length(x) == 0 || all(is.na(x)) || all(!nzchar(trimws(as.character(x)))) || identical(toupper(trimws(as.character(x[1]))), "NA")
+  ## old temp.line.color (one colour for both temperature lines): replaced by temp.max.linecolor / temp.min.linecolor
+  if (!is.null(dots$temp.line.color)) {
+    for (h in c("temp.max.linecolor", "temp.min.linecolor")) if (is.null(dots[[h]])) dots[[h]] <- dots$temp.line.color
+    cat(sprintf("WARNING: %s - temp.line.color replaced by temp.max.linecolor / temp.min.linecolor - \"%s\" used for both lines.\n", FN, dots$temp.line.color))
+    dots$temp.line.color <- NULL
+  } else if (is.data.frame(aes.plotopts) && !blank(plotutil_po_value(po, aes.style, "temp.line.color")))
+    cat(sprintf("WARNING: %s - aes.plotopts row temp.line.color is not used (replaced by temp.max.linecolor / temp.min.linecolor; built-in or aes.plotopts values used).\n", FN))
   ## fig.list layout columns also read from aes.plotopts rows (call > fig.list > aes.plotopts > template value)
   PO.LAYOUT <- c("facet.header", "facet.plot", "facet.set", "facet.label_format", "facet.label", "all.detections", "myso", "40khzmyo")
   ## old bar.mean.fill / bar.mobile.fill rows in aes.plotopts: read as legend.groupval.colors (when not given otherwise)
@@ -577,15 +588,21 @@ batz.plot.barline_meancalls.weather <- function(data,
     for (fc in unique(rs$fill))
       g <- g + ggplot2::geom_rect(data = rs[rs$fill == fc, , drop = FALSE], ggplot2::aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
                                   fill = fc, colour = "grey60", linewidth = 0.1, inherit.aes = FALSE)
-    tcol <- g1("temp.line.color"); if (blank(tcol)) tcol <- "grey20"
+    tcol.max <- g1("temp.max.linecolor"); if (blank(tcol.max)) tcol.max <- "red"
+    tcol.min <- g1("temp.min.linecolor"); if (blank(tcol.min)) tcol.min <- "blue"
+    tcols <- stats::setNames(c(tcol.max, tcol.min), c(lab.max, lab.min))
     tw.lab <- gsub(";", "-", g1("temp.window"))
     ttl <- g1("yaxe.title.right"); if (blank(ttl)) ttl <- sprintf("Temperature %s (\u00b0C)", tw.lab)
     brk <- pretty(t.sc); brk <- brk[brk >= t.sc[1] & brk <= t.sc[2]]
     g <- g +
-      ggplot2::geom_line(data = tl, ggplot2::aes(x = date, y = y, linetype = what), colour = tcol, linewidth = 0.5, inherit.aes = FALSE, na.rm = TRUE) +
-      ggplot2::geom_point(data = tl, ggplot2::aes(x = date, y = y), colour = tcol, size = 0.6, inherit.aes = FALSE, na.rm = TRUE) +
-      ggplot2::scale_linetype_manual(name = NULL, values = stats::setNames(c(g1("temp.max.linetype"), g1("temp.min.linetype")), c(lab.max, lab.min)),
-                                     guide = ggplot2::guide_legend(order = 3))
+      ## each line its own colour (the bar plot's colour scale stays free); the legend keys take the same colours
+      ggplot2::geom_line(data = tl[tl$what == lab.max, ], ggplot2::aes(x = date, y = y, linetype = what), colour = tcol.max, linewidth = 0.5, inherit.aes = FALSE, na.rm = TRUE) +
+      ggplot2::geom_line(data = tl[tl$what == lab.min, ], ggplot2::aes(x = date, y = y, linetype = what), colour = tcol.min, linewidth = 0.5, inherit.aes = FALSE, na.rm = TRUE) +
+      ggplot2::geom_point(data = tl[tl$what == lab.max, ], ggplot2::aes(x = date, y = y), colour = tcol.max, size = 0.6, inherit.aes = FALSE, na.rm = TRUE) +
+      ggplot2::geom_point(data = tl[tl$what == lab.min, ], ggplot2::aes(x = date, y = y), colour = tcol.min, size = 0.6, inherit.aes = FALSE, na.rm = TRUE) +
+      ggplot2::scale_linetype_manual(name = NULL, breaks = c(lab.max, lab.min),
+                                     values = stats::setNames(c(g1("temp.max.linetype"), g1("temp.min.linetype")), c(lab.max, lab.min)),
+                                     guide = ggplot2::guide_legend(order = 3, override.aes = list(colour = unname(tcols))))
     g <- suppressMessages(g + ggplot2::scale_y_continuous(limits = c(0, top * 1.12), breaks = p$break.pos, labels = p$break.labels,
                                                           name = paste0("\n", g1("yaxe.title")),
                                                           sec.axis = ggplot2::sec_axis(~ t.sc[1] + . / top * diff(t.sc), name = ttl, breaks = brk)))
