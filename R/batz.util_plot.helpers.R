@@ -1833,8 +1833,8 @@ plotutil_space_settings <- function(get) {
 #' $plot.set values that are an $aru.name, not a value of the grouping column (internal)
 #'
 #' batz.generate.pltfr_bat.calls output is grouped by $aru.label. A fig.list
-#' $plot.set value that is not in \code{group.col} but is an $aru.name
-#' selects the rows recorded by that ARU alone (rows whose $aru.name is that
+#' $plot.set value that is an $aru.name (whether or not it is also a value
+#' of \code{group.col}) also selects the rows recorded by that ARU alone (rows whose $aru.name is that
 #' one ARU): their \code{group.col} is set to the $aru.name (local copy),
 #' so the function's own $plot.set filter keeps them. NOTE lists the labels.
 #' @param data Data frame with \code{group.col} and (optionally) $aru.name.
@@ -1849,11 +1849,11 @@ plotutil_set_by_aruname <- function(data, sets, group.col = "group", job.label =
   if (is.na(an)) return(data)
   g <- tolower(trimws(as.character(data[[group.col]])))
   a <- tolower(trimws(as.character(data[[an]])))
-  for (s in sets[!tolower(sets) %in% g]) {
-    hit <- a == tolower(s)
+  for (s in sets) {                                             # also when s is a $group too (an unmatched record keeps its $aru.name as label)
+    hit <- a == tolower(s) & g != tolower(s)
     if (!any(hit)) next
-    cat(sprintf("NOTE: %s - '%s': $plot.set '%s' is not a $%s of data but an $aru.name - the rows recorded by that ARU alone are used ($%s: %s).\n",
-                FN, job.label, s, group.col, group.col, paste(unique(as.character(data[[group.col]][hit])), collapse = ", ")))
+    cat(sprintf("NOTE: %s - '%s': $plot.set '%s' is an $aru.name - the rows recorded by that ARU alone are used ($%s: %s).\n",
+                FN, job.label, s, group.col, paste(unique(as.character(data[[group.col]][hit])), collapse = ", ")))
     data[[group.col]][hit] <- s
   }
   data

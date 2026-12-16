@@ -416,8 +416,8 @@ batz.plot.barline_meancalls.weather <- function(data,
     r <- trimws(as.character(job$plot.set)[1])
     k <- r; if (k %in% names(out)) k <- paste0(k, "_", length(out) + 1)   # the plot's name: its plot.set (r becomes the sun region)
     b.j <- b                                                      # plot.set = an $aru.name: the rows recorded by that ARU alone
-    if (!key(r) %in% key(unique(b$aru)) && any(hit <- key(b$name) == key(r) & !is.na(b$name))) {
-      cat(sprintf("NOTE: %s - plot.set '%s' is not an $aru.label of data but an $aru.name - the rows recorded by that ARU alone are used ($aru.label: %s).\n",
+    if (any(hit <- key(b$name) == key(r) & !is.na(b$name) & key(b$aru) != key(r))) {
+      cat(sprintf("NOTE: %s - plot.set '%s' is an $aru.name - the rows recorded by that ARU alone are used ($aru.label: %s).\n",
                   FN, r, paste(unique(b$aru[hit]), collapse = ", ")))
       b.j$aru[hit] <- r
     }

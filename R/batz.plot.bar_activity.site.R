@@ -989,14 +989,15 @@ batz.plot.bar_activity.site <- function(data,
       keep <- g.val %in% tolower(plot.sets.vals)
       ## a $plot.set value that is not in $plot.group but is an $aru.name (batz.generate.pltfr_bat.calls
       ## output groups by $aru.label): the rows recorded by that ARU alone
-      by.aru <- setdiff(tolower(plot.sets.vals), g.val)
+      ## (also when the value is a $group too, e.g. an unmatched record that kept its $aru.name as label)
+      by.aru <- tolower(plot.sets.vals)
       if (length(by.aru) && "aru.name" %in% names(pd)) {
         a.val <- tolower(trimws(as.character(pd$aru.name)))
-        hit <- a.val %in% by.aru
+        hit <- a.val %in% by.aru & !keep
         if (any(hit)) {
-          cat(sprintf("NOTE: fig.list row for '%s' - $plot.set %s %s not a $%s of data but an $aru.name - the rows recorded by that ARU alone are used ($%s: %s).\n",
+          cat(sprintf("NOTE: fig.list row for '%s' - $plot.set %s %s an $aru.name - the rows recorded by that ARU alone are used ($%s: %s).\n",
                       job.label, paste(sprintf("'%s'", plot.sets.vals[tolower(plot.sets.vals) %in% a.val[hit]]), collapse = ", "),
-                      if (sum(tolower(plot.sets.vals) %in% a.val[hit]) > 1) "are" else "is", group.col, group.col,
+                      if (sum(tolower(plot.sets.vals) %in% a.val[hit]) > 1) "are" else "is", group.col,
                       paste(unique(as.character(pd[[group.col]][hit])), collapse = ", ")))
           keep <- keep | hit
         }
