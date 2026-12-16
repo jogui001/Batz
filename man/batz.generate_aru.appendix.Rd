@@ -16,17 +16,15 @@ batz.generate_aru.appendix(
   client.contact = "",
   collate = TRUE,
   continue.missing = NULL,
-  layout = NULL,
+  layout = c("project info", "detector info", "break", "Servicing Events",
+    "recovery date", "break", "bullseye_clutter.mic", "break", "photo setup",
+    "photo.northeast", "break", "photo.southwest", "Habitat Assessment"),
   pdf = FALSE,
   photo.dir = NULL,
-  photo.height = 4,
-  photo.labels = TRUE,
-  photo.width = 3.1,
   project.code = "",
   project.label = "",
   project.manager = "",
   separate = TRUE,
-  show.time = FALSE,
   strip.special = TRUE,
   template = NULL,
   time.zone = "America/New_York",
@@ -54,7 +52,8 @@ list of data frames, e.g. the pooled workbook from
 \code{\link{batz.generate_plotopts}} (\verb{<project.name>_pltop.pooled.xlsx})
 or its tabs read into R. Three tables (tabs) are read:
 \code{pltop.generate_aru.appendix} (captions, table text settings,
-footnotes, \code{service.events}, \code{sm4.data}; see Details,
+footnotes, \code{service.events}, \code{sm4.data}, \code{photo.width},
+\code{photo.height}, \code{photo.labels}, \code{show.time}; see Details,
 \strong{Settings in pltop.generate_aru.appendix}),
 \code{pltop.bullseye_clutter.mic} (passed to
 \code{\link{batz.plot.bullseye_clutter.mic}}) and
@@ -116,7 +115,7 @@ one or two of the three forms are missing: \code{NULL} asks (Y/N) in an
 interactive session and stops otherwise; \code{TRUE} continues;
 \code{FALSE} stops.}
 
-\item{layout}{(optional, default = \code{NULL}) Character vector, default \code{NULL}. The order of the
+\item{layout}{(optional, default = \code{c("project info", "detector info", "break", "Servicing Events", "recovery date", "break", "bullseye_clutter.mic", "break", "photo setup", "photo.northeast", "break", "photo.southwest", "Habitat Assessment")}) Character vector. The order of the
 tables, plots and photos after the BRI header and project client
 information (always first). Items (case, spaces and punctuation
 ignored):
@@ -128,11 +127,9 @@ ignored):
 \code{"photo setup"}, \code{"photo.northeast"},
 \code{"photo.southwest"}, \code{"Habitat Assessment"}; \code{"break"}
 or \code{"/n"} forces a page break. A table, plot or photo not named in
-\code{layout} is not made. \code{NULL} or blank uses
-\code{c("project info", "detector info", "break", "Servicing Events",
-  "recovery date", "break", "heatmap_aru.time", "bullseye_clutter.mic",
-  "break", "photo setup", "photo.northeast", "break", "photo.southwest",
-  "Habitat Assessment")}. An unknown item stops the function.}
+\code{layout} is not made (the default has no SM4 heatmap - add
+\code{"heatmap_aru.time"} for it). \code{NULL} or blank uses the
+default. An unknown item stops the function.}
 
 \item{pdf}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Write PDF files (converted from
 the Word file, see Details). At least one of \code{word}/\code{pdf}
@@ -143,23 +140,6 @@ searched with its sub-folders (\code{Archive} folders skipped). See
 Details. \code{NULL} (and \code{data} not a folder with photos): the
 photo cells read \code{"No photo folder given (photo.dir)"}.}
 
-\item{photo.height}{(optional, default = \code{4}) Numeric, default \code{4}. Largest photo height in
-inches. A photo that would be taller than this at \code{photo.width} is
-shown \code{photo.height} tall, keeping its shape (so narrower).}
-
-\item{photo.labels}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Writes the view in the
-bottom right corner of each photo, on a small white box so it can be
-read on light backgrounds: "Setup", "Microphone View", "North", "East",
-"South", "West". The label uses the caption text settings
-(\code{table.caption.*} in \code{pltop.generate_aru.appendix}) at the
-size the photo is shown.}
-
-\item{photo.width}{(optional, default = \code{3.1}) Numeric, default \code{3.1}. Largest photo width in
-inches. Each photo keeps its own shape and is made as large as fits in
-\code{photo.width} x \code{photo.height} in, with a black border
-(2.25 pt), centred in its table cell. The photo tables have no borders of
-their own.}
-
 \item{project.label, project.code, project.manager}{(optional, default = \code{""}) Character, default
 \code{""}. Report header values, used only when the data has no
 non-blank column of that name.}
@@ -167,10 +147,6 @@ non-blank column of that name.}
 \item{separate}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write one file per site:
 \code{<PROJECTNAME>_<aru.name>_<yyyymmdd_hhmmss>}. At least one of
 \code{collate}/\code{separate} must be \code{TRUE}.}
-
-\item{show.time}{(optional, default = \code{FALSE}) Logical, default \code{FALSE}. Date fields show the date
-only (\code{7/19/2026}); \code{TRUE} adds the time
-(\code{7/19/2026 18:51}).}
 
 \item{strip.special}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplifies accented
 letters and common symbols and removes other non-ASCII characters in
@@ -191,7 +167,8 @@ stored.}
 
 \item{...}{(optional) Not used. The old argument \code{pltop} is read as
 \code{aes.plotopts} (WARNING). The old arguments \code{service.events},
-\code{sm4.data} and \code{text.*} given one value are used in place of
+\code{sm4.data}, \code{text.*}, \code{photo.width}, \code{photo.height},
+\code{photo.labels} and \code{show.time} given one value are used in place of
 their \code{pltop.generate_aru.appendix} parameter (WARNING naming it;
 NULL is ignored); \code{plotopts.bullseye} and
 \code{plotopts.sm4heatmap} = NULL are ignored (NOTE), other values stop
@@ -407,6 +384,18 @@ no checks show as 0), or a merged SM4 log (e.g. from
 \code{aru}), \code{date} and \code{time} columns (any
 case/separator), whose lines are counted as minutes per 15-minute
 interval.
+\item \code{show.time} (default \code{FALSE}): date fields show the date
+only (\code{7/19/2026}); \code{TRUE} adds the time
+(\code{7/19/2026 18:51}).
+\item Photos: \code{photo.width} (default \code{3.1}) and
+\code{photo.height} (default \code{4}): the largest photo size in
+inches - each photo keeps its own shape and is made as large as fits
+in \code{photo.width} x \code{photo.height}, with a black border
+(2.25 pt), centred in its table cell (the photo tables have no borders
+of their own); \code{photo.labels} (default \code{TRUE}): writes the
+view in the bottom right corner of each photo on a small white box
+("Setup", "Microphone View", "North", "East", "South", "West"), in the
+\code{table.caption.*} text settings at the size the photo is shown.
 }
 The bullseye and SM4 heatmap settings are their own tables in
 \code{aes.plotopts} (\code{pltop.bullseye_clutter.mic},
@@ -438,7 +427,8 @@ not bold, and a footnote whose table is not in \code{layout} is left out.
 \code{Maine}, \code{yes} -> \code{Yes}, \code{sdcard_swap,new_location}
 -> \code{SD cards swapped, Location Moved}. Personnel codes are kept
 (\code{BRF, ECG}); the Staff footnote lists the names. Dates are
-\code{m/d/yyyy} (\code{m/d/yyyy hh:mm} with \code{show.time = TRUE}).
+\code{m/d/yyyy} (\code{m/d/yyyy hh:mm} with \code{show.time = TRUE} in
+\code{pltop.generate_aru.appendix}).
 Heights and distances are meters with the unit (\code{"4 m"}), over
 1000 m in km (\code{"1.5 km"}). \code{"NA"}, \code{"N/A"} (any case)
 count as blank.

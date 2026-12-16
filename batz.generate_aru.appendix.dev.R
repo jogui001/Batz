@@ -68,7 +68,7 @@ print(t(se1))
 
 ## ---- TEST 1b: show.time = TRUE adds the time to every date --------------
 r1b <- batz.generate_aru.appendix(
-  data = file.data, project.name = "NA Bat", show.time = TRUE, aes.plotopts = pl,
+  data = file.data, project.name = "NA Bat", aes.plotopts = pl.set(show.time = "TRUE"),   # show.time in pltop.generate_aru.appendix
   collate = TRUE, separate = FALSE, dir.save = file.path(dir.out, "with.time"), template = template)
 stopifnot(r1b$sites$date.deployment[r1b$sites$aru.name == "5175-SE1"] == "7/19/2026 18:51",
           r$sites$date.deployment[r$sites$aru.name == "5175-SE1"] == "7/19/2026")
@@ -231,9 +231,9 @@ w.in <- as.numeric(xml2::xml_attr(ext, "cx")) / 914400; h.in <- as.numeric(xml2:
 stopifnot(length(xml2::xml_find_all(x8, "//*[local-name()='pic']//*[local-name()='ln']")) > 0)   # photo borders
 print(summary(data.frame(w.in, h.in)))                 # photos at most 3.1 x 4 in (figures 6.5 wide)
 print(unique(r8$sites$survey.schedule))                # recording.label from aru.scheduals
-## photo.labels = FALSE: no label drawn on the photos
-r9 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, aes.plotopts = pl,
-                                 photo.dir = dir.photos, photo.labels = FALSE, dir.save = file.path(dir.out, "no.labels"),
+## photo.labels = FALSE (pltop.generate_aru.appendix): no label drawn on the photos
+r9 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = TRUE, separate = FALSE, aes.plotopts = pl.set(photo.labels = "FALSE"),
+                                 photo.dir = dir.photos, dir.save = file.path(dir.out, "no.labels"),
                                  template = template)
 
 ## ---- TEST 8: built-in equipment inventory (Batz_reference_db tab DB_equipment.inventory) ----
@@ -245,9 +245,15 @@ r11 <- batz.generate_aru.appendix(file.data, project.name = "NA Bat", collate = 
 cat("serial checks - built-in inventory:", nrow(r10$serial.check), " no inventory:", nrow(r11$serial.check), "\n")
 
 ## ---- photo.height (largest photo height, inches; default 4) -----------------
-ok(identical(formals(batz.generate_aru.appendix)$photo.height, 4), "photo.height default 4")
-e <- try(batz.generate_aru.appendix(data.frame(), photo.height = -1, aes.plotopts = pl), silent = TRUE)
+pa <- Batz:::batz.db("plotopts.batz.generate_aru.appendix")
+ok(identical(pa$default.value[match(c("photo.width", "photo.height", "photo.labels"), pa$parameter)], c("3.1", "4", "TRUE")),
+   "photo.width / photo.height / photo.labels are pltop.generate_aru.appendix settings (3.1, 4, TRUE)")
+ok(is.null(formals(batz.generate_aru.appendix)$photo.height), "photo.height no longer an argument")
+e <- try(batz.generate_aru.appendix(data.frame(), aes.plotopts = pl.set(photo.height = "-1")), silent = TRUE)
 ok(inherits(e, "try-error") && grepl("photo.height", e), "photo.height must be one number > 0")
+m.ph <- utils::capture.output(try(batz.generate_aru.appendix(data.frame(), photo.width = 3, aes.plotopts = pl), silent = TRUE))
+ok(any(grepl("photo.width is now the pltop.generate_aru.appendix setting photo.width", m.ph)), "old photo.width argument: used, WARNING")
+ok(identical(eval(formals(batz.generate_aru.appendix)$layout)[7], "bullseye_clutter.mic"), "layout default: no SM4 heatmap")
 
 ## ---- TEST 9: layout - order, page breaks, only the blocks named -------------
 ## the default layout: header, project info, detector info | Servicing Events, recovery |

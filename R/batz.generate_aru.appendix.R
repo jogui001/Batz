@@ -27,7 +27,8 @@
 #'   \code{\link{batz.generate_plotopts}} (\verb{<project.name>_pltop.pooled.xlsx})
 #'   or its tabs read into R. Three tables (tabs) are read:
 #'   \code{pltop.generate_aru.appendix} (captions, table text settings,
-#'   footnotes, \code{service.events}, \code{sm4.data}; see Details,
+#'   footnotes, \code{service.events}, \code{sm4.data}, \code{photo.width},
+#'   \code{photo.height}, \code{photo.labels}, \code{show.time}; see Details,
 #'   \strong{Settings in pltop.generate_aru.appendix}),
 #'   \code{pltop.bullseye_clutter.mic} (passed to
 #'   \code{\link{batz.plot.bullseye_clutter.mic}}) and
@@ -80,7 +81,7 @@
 #'   one or two of the three forms are missing: \code{NULL} asks (Y/N) in an
 #'   interactive session and stops otherwise; \code{TRUE} continues;
 #'   \code{FALSE} stops.
-#' @param layout (optional, default = \code{NULL}) Character vector, default \code{NULL}. The order of the
+#' @param layout (optional, default = \code{c("project info", "detector info", "break", "Servicing Events", "recovery date", "break", "bullseye_clutter.mic", "break", "photo setup", "photo.northeast", "break", "photo.southwest", "Habitat Assessment")}) Character vector. The order of the
 #'   tables, plots and photos after the BRI header and project client
 #'   information (always first). Items (case, spaces and punctuation
 #'   ignored):
@@ -92,11 +93,9 @@
 #'   \code{"photo setup"}, \code{"photo.northeast"},
 #'   \code{"photo.southwest"}, \code{"Habitat Assessment"}; \code{"break"}
 #'   or \code{"/n"} forces a page break. A table, plot or photo not named in
-#'   \code{layout} is not made. \code{NULL} or blank uses
-#'   \code{c("project info", "detector info", "break", "Servicing Events",
-#'   "recovery date", "break", "heatmap_aru.time", "bullseye_clutter.mic",
-#'   "break", "photo setup", "photo.northeast", "break", "photo.southwest",
-#'   "Habitat Assessment")}. An unknown item stops the function.
+#'   \code{layout} is not made (the default has no SM4 heatmap - add
+#'   \code{"heatmap_aru.time"} for it). \code{NULL} or blank uses the
+#'   default. An unknown item stops the function.
 #' @param pdf (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Write PDF files (converted from
 #'   the Word file, see Details). At least one of \code{word}/\code{pdf}
 #'   must be \code{TRUE}.
@@ -104,29 +103,12 @@
 #'   searched with its sub-folders (\code{Archive} folders skipped). See
 #'   Details. \code{NULL} (and \code{data} not a folder with photos): the
 #'   photo cells read \code{"No photo folder given (photo.dir)"}.
-#' @param photo.height (optional, default = \code{4}) Numeric, default \code{4}. Largest photo height in
-#'   inches. A photo that would be taller than this at \code{photo.width} is
-#'   shown \code{photo.height} tall, keeping its shape (so narrower).
-#' @param photo.labels (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Writes the view in the
-#'   bottom right corner of each photo, on a small white box so it can be
-#'   read on light backgrounds: "Setup", "Microphone View", "North", "East",
-#'   "South", "West". The label uses the caption text settings
-#'   (\code{table.caption.*} in \code{pltop.generate_aru.appendix}) at the
-#'   size the photo is shown.
-#' @param photo.width (optional, default = \code{3.1}) Numeric, default \code{3.1}. Largest photo width in
-#'   inches. Each photo keeps its own shape and is made as large as fits in
-#'   \code{photo.width} x \code{photo.height} in, with a black border
-#'   (2.25 pt), centred in its table cell. The photo tables have no borders of
-#'   their own.
 #' @param project.label,project.code,project.manager (optional, default = \code{""}) Character, default
 #'   \code{""}. Report header values, used only when the data has no
 #'   non-blank column of that name.
 #' @param separate (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write one file per site:
 #'   \code{<PROJECTNAME>_<aru.name>_<yyyymmdd_hhmmss>}. At least one of
 #'   \code{collate}/\code{separate} must be \code{TRUE}.
-#' @param show.time (optional, default = \code{FALSE}) Logical, default \code{FALSE}. Date fields show the date
-#'   only (\code{7/19/2026}); \code{TRUE} adds the time
-#'   (\code{7/19/2026 18:51}).
 #' @param strip.special (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Simplifies accented
 #'   letters and common symbols and removes other non-ASCII characters in
 #'   the loaded forms and the equipment inventory (headers and values).
@@ -142,7 +124,8 @@
 #' @param word (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write Word (\code{.docx}) files.
 #' @param ... (optional) Not used. The old argument \code{pltop} is read as
 #'   \code{aes.plotopts} (WARNING). The old arguments \code{service.events},
-#'   \code{sm4.data} and \code{text.*} given one value are used in place of
+#'   \code{sm4.data}, \code{text.*}, \code{photo.width}, \code{photo.height},
+#'   \code{photo.labels} and \code{show.time} given one value are used in place of
 #'   their \code{pltop.generate_aru.appendix} parameter (WARNING naming it;
 #'   NULL is ignored); \code{plotopts.bullseye} and
 #'   \code{plotopts.sm4heatmap} = NULL are ignored (NOTE), other values stop
@@ -345,6 +328,18 @@
 #'     \code{aru}), \code{date} and \code{time} columns (any
 #'     case/separator), whose lines are counted as minutes per 15-minute
 #'     interval.
+#'   \item \code{show.time} (default \code{FALSE}): date fields show the date
+#'     only (\code{7/19/2026}); \code{TRUE} adds the time
+#'     (\code{7/19/2026 18:51}).
+#'   \item Photos: \code{photo.width} (default \code{3.1}) and
+#'     \code{photo.height} (default \code{4}): the largest photo size in
+#'     inches - each photo keeps its own shape and is made as large as fits
+#'     in \code{photo.width} x \code{photo.height}, with a black border
+#'     (2.25 pt), centred in its table cell (the photo tables have no borders
+#'     of their own); \code{photo.labels} (default \code{TRUE}): writes the
+#'     view in the bottom right corner of each photo on a small white box
+#'     ("Setup", "Microphone View", "North", "East", "South", "West"), in the
+#'     \code{table.caption.*} text settings at the size the photo is shown.
 #' }
 #' The bullseye and SM4 heatmap settings are their own tables in
 #' \code{aes.plotopts} (\code{pltop.bullseye_clutter.mic},
@@ -376,7 +371,8 @@
 #' \code{Maine}, \code{yes} -> \code{Yes}, \code{sdcard_swap,new_location}
 #' -> \code{SD cards swapped, Location Moved}. Personnel codes are kept
 #' (\code{BRF, ECG}); the Staff footnote lists the names. Dates are
-#' \code{m/d/yyyy} (\code{m/d/yyyy hh:mm} with \code{show.time = TRUE}).
+#' \code{m/d/yyyy} (\code{m/d/yyyy hh:mm} with \code{show.time = TRUE} in
+#' \code{pltop.generate_aru.appendix}).
 #' Heights and distances are meters with the unit (\code{"4 m"}), over
 #' 1000 m in km (\code{"1.5 km"}). \code{"NA"}, \code{"N/A"} (any case)
 #' count as blank.
@@ -510,17 +506,17 @@ batz.generate_aru.appendix <- function(data,
                                        client.contact = "",
                                        collate = TRUE,
                                        continue.missing = NULL,
-                                       layout = NULL,
+                                       layout = c("project info", "detector info", "break",
+                                                    "Servicing Events", "recovery date", "break",
+                                                    "bullseye_clutter.mic", "break",
+                                                    "photo setup", "photo.northeast", "break",
+                                                    "photo.southwest", "Habitat Assessment"),
                                        pdf = FALSE,
                                        photo.dir = NULL,
-                                       photo.height = 4,
-                                       photo.labels = TRUE,
-                                       photo.width = 3.1,
                                        project.code = "",
                                        project.label = "",
                                        project.manager = "",
                                        separate = TRUE,
-                                       show.time = FALSE,
                                        strip.special = TRUE,
                                        template = NULL,
                                        time.zone = "America/New_York",
@@ -554,7 +550,9 @@ batz.generate_aru.appendix <- function(data,
              text.size_data = "table.data.size", text.font_data = "table.data.font", text.format_data = "table.data.face",
              text.size_labels = "table.header.size", text.font_labels = "table.header.font", text.format_labels = "table.header.face",
              text.size_captions = "table.caption.size", text.font_captions = "table.caption.font",
-             text.format_captions = "table.caption.face")
+             text.format_captions = "table.caption.face",
+             photo.height = "photo.height", photo.labels = "photo.labels", photo.width = "photo.width",
+             show.time = "show.time")
   ## a moved setting given in the call as one value: used in place of its pltop.generate_aru.appendix value (WARNING)
   call.over <- list()
   for (o in intersect(names(dots), names(moved))) {
@@ -593,7 +591,7 @@ batz.generate_aru.appendix <- function(data,
                        photo.southwest    = c("photo.southwest"),
                        habitat.assessment = c("habitat assessment"))
   layout.default <- c("project info", "detector info", "break", "Servicing Events", "recovery date", "break",
-                      "heatmap_aru.time", "bullseye_clutter.mic", "break", "photo setup", "photo.northeast", "break",
+                      "bullseye_clutter.mic", "break", "photo setup", "photo.northeast", "break",
                       "photo.southwest", "Habitat Assessment")
   layout.in <- if (is.null(layout)) character(0) else as.character(unlist(layout))
   is.break <- function(x) !is.na(x) & (x %in% c("\n", "/n", "\\n") | tolower(trimws(x)) %in% "break")
@@ -738,11 +736,17 @@ batz.generate_aru.appendix <- function(data,
          call. = FALSE)
   }
   if (!isTRUE(word) && !isTRUE(pdf)) stop("At least one of `word` and `pdf` must be TRUE.", call. = FALSE)
+  ## photo size and labels: pltop.generate_aru.appendix photo.width / photo.height / photo.labels
   for (a in c("photo.width", "photo.height")) {
-    v <- get(a)
-    if (!is.numeric(v) || length(v) != 1 || is.na(v) || v <= 0)
-      stop("`", a, "` must be one number greater than 0 (inches).", call. = FALSE)
+    v <- suppressWarnings(as.numeric(pl.get(a, if (a == "photo.width") "3.1" else "4")))
+    if (length(v) != 1 || is.na(v) || v <= 0)
+      stop(FN, ": ", pltop.tab, " ", a, " must be one number greater than 0 (inches).", call. = FALSE)
+    assign(a, v)
   }
+  show.time <- switch(toupper(trimws(pl.get("show.time", "FALSE"))), "TRUE" = , "T" = , "1" = TRUE, "FALSE" = , "F" = , "0" = FALSE,
+                      stop(FN, ": ", pltop.tab, " show.time must be TRUE or FALSE.", call. = FALSE))
+  photo.labels <- switch(toupper(trimws(pl.get("photo.labels", "TRUE"))), "TRUE" = , "T" = , "1" = TRUE, "FALSE" = , "F" = , "0" = FALSE,
+                         stop(FN, ": ", pltop.tab, " photo.labels must be TRUE or FALSE.", call. = FALSE))
   if (!isTRUE(collate) && !isTRUE(separate)) stop("At least one of `collate` and `separate` must be TRUE.", call. = FALSE)
   ## the shipped template is the terrestrial appendix; other survey types can
   ## be added later as their own named templates
