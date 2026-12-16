@@ -138,6 +138,14 @@ tmax <- function(rr) rr$nights$temperature.max[rr$nights$date == as.Date("2026-0
 ok(isTRUE(all.equal(tmax(r9), max(x9$temperature.c))) && tmax(r9) < tmax(r),
    "older pltop: its own value read from the \"default value\" column (temp.window = 21:00;24:00)")
 
+## temp.window past midnight: 18:00 on the night's date to 01:00 the next morning
+r9b <- batz.plot.barline_meancalls.weather(data = bats, weather = weather, aru.list = arulist, fig.list = fl,
+                                           temp.window = "18:00;01:00", dir.save = NULL)
+x9b <- weather[(as.Date(t) == as.Date("2026-07-03") & as.numeric(format(t, "%H")) >= 18) |
+               (as.Date(t) == as.Date("2026-07-04") & as.numeric(format(t, "%H")) < 1), ]
+ok(isTRUE(all.equal(tmax(r9b), max(x9b$temperature.c))) && !is.na(tmax(r9b)),
+   "temp.window 18:00;01:00 runs into the next morning (max over 18:00-01:00)")
+
 ## older pltop rows facet.set / facet.label / bar.mean.fill: read when the fig.list row is blank
 po.fs <- Batz:::batz.db("plotopts.batz.plot.barline_meancalls.weather")
 po.fs <- po.fs[po.fs$parameter != "legend.groupval.colors", ]

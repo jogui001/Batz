@@ -164,7 +164,9 @@ row (a column of the same name), then \code{aes.plotopts}
 \describe{
 \item{\code{temp.window}}{Clock times, default \code{"20:00;24:00"}:
 the night's max and min temperature are taken from readings in this
-window on the night's date.}
+window on the night's date. An end time at or before the start time
+runs past midnight into the next morning (e.g. \code{"18:00;01:00"} =
+18:00 on the night's date to 01:00 the next day).}
 \item{\code{temp.range}}{Secondary Y axis limits (degrees C), e.g.
 \code{"5;30"}. Blank (default): from the smallest to the largest value
 of all plots in this call, rounded to 5, so they share one scale.}

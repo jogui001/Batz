@@ -122,7 +122,9 @@
 #' \describe{
 #'   \item{\code{temp.window}}{Clock times, default \code{"20:00;24:00"}:
 #'     the night's max and min temperature are taken from readings in this
-#'     window on the night's date.}
+#'     window on the night's date. An end time at or before the start time
+#'     runs past midnight into the next morning (e.g. \code{"18:00;01:00"} =
+#'     18:00 on the night's date to 01:00 the next day).}
 #'   \item{\code{temp.range}}{Secondary Y axis limits (degrees C), e.g.
 #'     \code{"5;30"}. Blank (default): from the smallest to the largest value
 #'     of all plots in this call, rounded to 5, so they share one scale.}
@@ -472,7 +474,8 @@ batz.plot.barline_meancalls.weather <- function(data,
     rmin <- num(setting(job, "rain.min.mm")); if (is.na(rmin)) rmin <- 1
     rlab <- rws
     nt <- do.call(rbind, lapply(nights, function(n) {
-      tv <- ws$temp[ws$date == n & ws$hour >= tw[1] & ws$hour < tw[2]]
+      tv <- if (tw[2] > tw[1]) ws$temp[ws$date == n & ws$hour >= tw[1] & ws$hour < tw[2]]
+            else c(ws$temp[ws$date == n & ws$hour >= tw[1]], ws$temp[ws$date == n + 1 & ws$hour < tw[2]])   # past midnight: into the next morning
       tots <- vapply(rw, function(w) {
         dd <- if (w[1] < 12) n + 1 else n                              # a window starting before noon: next morning
         sum(ws$rain[ws$date == dd & ws$hour >= w[1] & ws$hour < w[2]], na.rm = TRUE)
