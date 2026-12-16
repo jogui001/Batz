@@ -6,7 +6,7 @@
 \usage{
 batz.plot.bar_vegetation.species(
   data,
-  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop", NULL),
   project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -28,7 +28,7 @@ or the path to the merged workbook (\code{.xlsx}; sheet \code{quad}).
 Needs \code{$aru.name} and the species columns; \code{$project.name}
 when \code{project.name} is given.}
 
-\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Plot settings (the old argument name \code{plotopts}
+\item{aes.plotopts}{(optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Plot settings (the old argument name \code{plotopts}
 is still read, with a WARNING): \code{NULL} (default; built-in defaults),
 a data frame, or the path to a \code{.csv} or \code{.xlsx} file, laid
 out like \verb{pltop.bar_vegetation.species.csv}: columns

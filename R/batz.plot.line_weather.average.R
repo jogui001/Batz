@@ -35,7 +35,7 @@
 #'   sunrise. \code{$time.zone} (or \code{$time_zone}) sets the time zone
 #'   \code{$date.time} is read in. Default \code{NULL}.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
-#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table: a
+#' @param aes.plotopts (optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table: a
 #'   data frame, or the path of a settings \code{.csv} or of a pooled
 #'   \code{.xlsx} workbook (its tab \verb{pltop.line_weather.average} is
 #'   read), laid out like
@@ -244,7 +244,7 @@
 #' @export
 batz.plot.line_weather.average <- function(data,
                                            suntimes = batz.util_session.default("suntimes", NULL),
-                                           aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+                                           aes.plotopts = batz.util_session.default("pltop", NULL),
                                            project.name = batz.util_session.default("project.name", ""),
                                            save.auto = TRUE,
                                            dir.save = getwd(),

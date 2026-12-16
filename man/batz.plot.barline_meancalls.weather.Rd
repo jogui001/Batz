@@ -8,7 +8,7 @@ batz.plot.barline_meancalls.weather(
   data,
   aru.list,
   fig.list = batz.util_session.default("fig.list", NULL),
-  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop", NULL),
   weather,
   project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
@@ -64,7 +64,7 @@ template's value: \code{$facet.header}
 \code{$40khzmyo} TRUE.
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL} (the built-in
+\item{aes.plotopts}{(optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL} (the built-in
 \code{pltop.barline_meancalls.weather} settings). A data frame, or the
 path of a settings \code{.csv} or a pooled \code{.xlsx} (tab
 \verb{pltop.barline_meancalls.weather}), with \code{$parameter},

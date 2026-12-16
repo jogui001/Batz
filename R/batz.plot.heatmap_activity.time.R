@@ -70,7 +70,7 @@
 #' @param data (required) Data frame with a monitoring-night date column and a
 #'   time-of-night column (see \code{date.col}, \code{time.col}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
-#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
+#' @param aes.plotopts (optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
 #'   (e.g. \code{pltop.heatmap_activity.time.csv}), with \code{$category},
 #'   \code{$parameter}, \code{$default.value} and optionally an
 #'   \code{$override.value} column (see Details).
@@ -212,7 +212,7 @@
 #'
 #' @export
 batz.plot.heatmap_activity.time <- function(data,
-                                            aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+                                            aes.plotopts = batz.util_session.default("pltop", NULL),
                                             project.name = batz.util_session.default("project.name", "new.project"),
                                             save.auto = TRUE,
                                             dir.save = getwd(),

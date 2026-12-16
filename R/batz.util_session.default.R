@@ -13,7 +13,7 @@
 #' object in the session never changes what the package does internally.
 #'
 #' @param name (required) Character. Name of the session object, e.g.
-#'   \code{"project.name"}, \code{"api.weather"}, \code{"pltop.pooled"}.
+#'   \code{"project.name"}, \code{"api.weather"}, \code{"pltop"}.
 #' @param value.default (optional, no default) Value used when there is no
 #'   session object. Leave out for a required argument.
 #' @return The session object, else \code{value.default}.

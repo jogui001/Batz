@@ -8,7 +8,7 @@ batz.util_session.default(name, value.default)
 }
 \arguments{
 \item{name}{(required) Character. Name of the session object, e.g.
-\code{"project.name"}, \code{"api.weather"}, \code{"pltop.pooled"}.}
+\code{"project.name"}, \code{"api.weather"}, \code{"pltop"}.}
 
 \item{value.default}{(optional, no default) Value used when there is no
 session object. Leave out for a required argument.}

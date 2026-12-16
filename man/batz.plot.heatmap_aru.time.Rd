@@ -8,7 +8,7 @@ batz.plot.heatmap_aru.time(
   data,
   suntimes = batz.util_session.default("suntimes", NULL),
   fig.list = batz.util_session.default("fig.list"),
-  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop", NULL),
   project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -68,7 +68,7 @@ workbook loaded with \code{batz.datawrangler_load.files()} (its
 "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
+\item{aes.plotopts}{(optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
 parameter, e.g. \verb{pltop.heatmap_aru.time.csv}. Required columns:
 \code{$category}, \code{$parameter}, \code{$default.value}. The custom
 style column (named by \code{aes.style}) and \code{$notes} are

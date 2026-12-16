@@ -7,7 +7,7 @@
 batz.plot.line_weather.daily(
   data,
   suntimes = batz.util_session.default("suntimes", NULL),
-  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop", NULL),
   project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -74,7 +74,7 @@ the next day's \code{$sunrise} or \code{$sunr}), as
 sets the time zone \code{$date.time} is read in. Default \code{NULL}.
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table:
+\item{aes.plotopts}{(optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table:
 a data frame, or the path of a \code{.csv} / \code{.xlsx}, laid out like
 \code{batz.generate_plotopts("batz.plot.line_weather.daily")} writes it
 (columns \code{$category}, \code{$parameter}, \code{$default.value},

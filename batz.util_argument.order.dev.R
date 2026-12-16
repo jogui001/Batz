@@ -77,7 +77,7 @@ f <- get("batz.datawrangler_rename_arulist", envir = env)
 mc <- match.call(f, quote(batz.datawrangler_rename_arulist(data = d, aru.list = a)))
 stopifnot(identical(as.character(mc$data), "d"), identical(as.character(mc$aru.list), "a"))
 
-## TEST 5: session defaults - project.name, api.key (api.weather), suntimes, fig.list, aes.plotopts (pltop.pooled)
+## TEST 5: session defaults - project.name, api.key (api.weather), suntimes, fig.list, aes.plotopts (pltop)
 ##   given in the call > object of that name in the R session > the function's own default
 f <- function(project.name = env$batz.util_session.default("project.name", "new.project"),
               fig.list = env$batz.util_session.default("fig.list")) list(project.name, fig.list)

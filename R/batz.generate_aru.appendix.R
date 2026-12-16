@@ -21,7 +21,7 @@
 #'   \code{\link{batz.merge_sitevisit.acoustics}}; when \code{photo.dir} is
 #'   \code{NULL} and the folder holds photos, it is also used as
 #'   \code{photo.dir}.
-#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) The plot-settings (plotopts) tables used to lay out
+#' @param aes.plotopts (optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) The plot-settings (plotopts) tables used to lay out
 #'   the appendix, as one object: the path of an \code{.xlsx} or a named
 #'   list of data frames, e.g. the pooled workbook from
 #'   \code{\link{batz.generate_plotopts}} (\verb{<project.name>_pltop.pooled.xlsx})
@@ -410,10 +410,15 @@
 #' \code{.heif}, \code{.tif}) belongs to a site when its folder
 #' is named after the site (\code{107802-NW1/ATT57_107802-_North_....HEIC})
 #' or one \code{_}-separated part of its file name is the site name
-#' (\code{ATT123_5175-SE1_North_...}), case and punctuation ignored. The
-#' view comes from the file name: \code{Detector_Setup},
-#' \code{Microphone_View}, \code{North}, \code{East}, \code{South},
-#' \code{West}. \code{photo setup} shows Detector Setup (left) and
+#' (\code{ATT123_5175-SE1_North_...}), case, punctuation and common road
+#' words ignored (\code{"Child's Rd"} = \code{"Childs Road"}; Rd, St, Ave,
+#' Dr, Ln, Mt, Pt, Hwy ... = Road, Street, Avenue, Drive, Lane, Mount,
+#' Point, Highway ...). A site with no matching file or folder gets a NOTE
+#' listing the folders found. The view comes from the file name:
+#' \code{Detector_Setup}, \code{Microphone_View}, \code{North},
+#' \code{East}, \code{South}, \code{West}, separated by \code{_},
+#' \code{-}, a space or the extension (\code{Image_North_2026...},
+#' \code{Image_North-2026...}, \code{North.jpg}). \code{photo setup} shows Detector Setup (left) and
 #' Microphone View (right), \code{photo.northeast} North and East,
 #' \code{photo.southwest} South and West. Files with a \code{New} part are
 #' used only when there is no other photo of that view; with several
@@ -496,7 +501,7 @@
 #'
 #' @export
 batz.generate_aru.appendix <- function(data,
-                                       aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+                                       aes.plotopts = batz.util_session.default("pltop", NULL),
                                        equipment.inventory = NULL,
                                        project.name = batz.util_session.default("project.name", ""),
                                        save.auto = TRUE,
@@ -1422,6 +1427,16 @@ batz.generate_aru.appendix <- function(data,
     as.numeric(d)
   }
 
+  ## a site / folder name for matching: case, punctuation and common road-word
+  ## abbreviations ignored ("Child's Rd" = "Childs Road", "Main St." = "Main Street")
+  key.place <- function(x) {
+    x <- tolower(as.character(x))
+    ab <- c(road = "rd", street = "st", avenue = "ave", drive = "dr", lane = "ln", mount = "mt", mountain = "mtn",
+            saint = "st", fort = "ft", point = "pt", creek = "crk", brook = "brk", river = "riv", pond = "pd",
+            lake = "lk", hill = "hl", island = "is", junction = "jct", highway = "hwy", route = "rte")
+    for (w in names(ab)) x <- gsub(paste0("\\b", w, "\\b"), ab[[w]], x)
+    gsub("[^a-z0-9]+", "", x)
+  }
   ## photos: <photo.dir>/<site>/..._<view>_... (any sub-folder; "Archive" skipped)
   if (!need.photos) {
     for (s in sites) for (v in img.keys[1:6]) site.values[[s]][[v]] <- "Not in layout"
@@ -1431,8 +1446,8 @@ batz.generate_aru.appendix <- function(data,
     pf <- pf[grepl("\\.(jpe?g|png|heic|heif|tiff?)$", pf, ignore.case = TRUE)]
     pf <- pf[!grepl("(^|/)archive(/|$)", tolower(dirname(pf)))]
     views <- c(photo.detector_setup = "detector[ _-]*setup", photo.microphone_view = "mic(rophone)?[ _-]*view",
-               photo.north = "(^|_)north(_|\\.|$)", photo.east = "(^|_)east(_|\\.|$)",
-               photo.south = "(^|_)south(_|\\.|$)", photo.west = "(^|_)west(_|\\.|$)")
+               photo.north = "(^|[_ -])north([_ .-]|$)", photo.east = "(^|[_ -])east([_ .-]|$)",   # "_North_", "_North-2026..", "North.jpg"
+               photo.south = "(^|[_ -])south([_ .-]|$)", photo.west = "(^|[_ -])west([_ .-]|$)")
     ## only the views of the photo blocks in layout
     views.used <- c(if ("photo.setup" %in% lay) c("photo.detector_setup", "photo.microphone_view"),
                     if ("photo.northeast" %in% lay) c("photo.north", "photo.east"),
@@ -1440,13 +1455,16 @@ batz.generate_aru.appendix <- function(data,
     for (s in sites) {
       ## a file belongs to a site when its folder name, or one "_" part of
       ## its file name, is the site name (case/punctuation ignored)
-      tok.hit <- vapply(strsplit(basename(pf), "_"), function(tk) key(s) %in% key(tk), logical(1))
-      mine <- pf[key(basename(dirname(pf))) == key(s) | tok.hit]
+      tok.hit <- vapply(strsplit(basename(pf), "_"), function(tk) key.place(s) %in% key.place(tk), logical(1))
+      mine <- pf[key.place(basename(dirname(pf))) == key.place(s) | tok.hit]
+      if (!length(mine) && length(views.used))
+        cat(sprintf("NOTE: %s - no photo file or folder named after the site in photo.dir (folders there: %s) - rename the folder to the site name.\n",
+                    s, paste(unique(basename(dirname(pf))), collapse = ", ")))
       for (v in names(views)) {
         if (!(v %in% views.used)) { site.values[[s]][[v]] <- "Not in layout"; next }
         cand <- mine[grepl(views[[v]], tolower(basename(mine)))]
         ## photos marked "New" are from a later move/re-setup - used only if nothing else
-        if (any(!grepl("(^|_)new(_|$)", tolower(basename(cand))))) cand <- cand[!grepl("(^|_)new(_|$)", tolower(basename(cand)))]
+        if (any(!grepl("(^|[_ -])new([_ .-]|$)", tolower(basename(cand))))) cand <- cand[!grepl("(^|[_ -])new([_ .-]|$)", tolower(basename(cand)))]
         cand <- sort(cand)
         if (length(cand) == 0) { site.values[[s]][[v]] <- "No photo found"; next }
         if (length(cand) > 1) cat("NOTE: ", s, " - ", length(cand), " photos match ", sub("photo.", "", v),

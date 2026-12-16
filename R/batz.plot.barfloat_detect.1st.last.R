@@ -48,7 +48,7 @@
 #'   \code{$fig.list} table). Headers are matched ignoring case and
 #'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
-#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
+#' @param aes.plotopts (optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Data frame of plot settings (plotopts), one row per
 #'   parameter, e.g. \verb{pltop.barfloat_detect.1st.last.csv} from
 #'   \code{\link{batz.generate_plotopts}}. Required columns:
 #'   \code{$category}, \code{$parameter}, \code{$default.value}. The custom
@@ -407,7 +407,7 @@
 batz.plot.barfloat_detect.1st.last <- function(data,
                                                suntimes = batz.util_session.default("suntimes"),
                                                fig.list = batz.util_session.default("fig.list"),
-                                               aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+                                               aes.plotopts = batz.util_session.default("pltop", NULL),
                                                project.name = batz.util_session.default("project.name", "new.project"),
                                                save.auto = TRUE,
                                                dir.save = getwd(),

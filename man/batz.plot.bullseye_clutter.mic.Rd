@@ -6,7 +6,7 @@
 \usage{
 batz.plot.bullseye_clutter.mic(
   data,
-  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop", NULL),
   mic,
   project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
@@ -39,7 +39,7 @@ to be plotted needs the four quadrants \code{"northeast"},
 spaces ignored).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
-\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
+\item{aes.plotopts}{(optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Data frame of plot settings, one row per parameter
 (e.g. \code{pltop.bullseye_clutter.mic.csv}, see
 \code{\link{batz.generate_plotopts}}). Needs \code{$category},
 \code{$parameter} and \code{$default.value}; an \code{$override.value}

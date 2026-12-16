@@ -39,7 +39,7 @@
 #'   \code{"YYYY-MM-DD HH:MM:SS"}. \code{$time.zone} (or \code{$time_zone})
 #'   sets the time zone \code{$date.time} is read in. Default \code{NULL}.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
-#' @param aes.plotopts (optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table:
+#' @param aes.plotopts (optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Plot settings table:
 #'   a data frame, or the path of a \code{.csv} / \code{.xlsx}, laid out like
 #'   \code{batz.generate_plotopts("batz.plot.line_weather.daily")} writes it
 #'   (columns \code{$category}, \code{$parameter}, \code{$default.value},
@@ -298,7 +298,7 @@
 #' @export
 batz.plot.line_weather.daily <- function(data,
                                          suntimes = batz.util_session.default("suntimes", NULL),
-                                         aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+                                         aes.plotopts = batz.util_session.default("pltop", NULL),
                                          project.name = batz.util_session.default("project.name", ""),
                                          save.auto = TRUE,
                                          dir.save = getwd(),

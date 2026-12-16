@@ -6,7 +6,7 @@
 \usage{
 batz.generate_aru.appendix(
   data,
-  aes.plotopts = batz.util_session.default("pltop.pooled", NULL),
+  aes.plotopts = batz.util_session.default("pltop", NULL),
   equipment.inventory = NULL,
   project.name = batz.util_session.default("project.name", ""),
   save.auto = TRUE,
@@ -46,7 +46,7 @@ newest if several tie (NOTE), e.g. the workbook written by
 \code{NULL} and the folder holds photos, it is also used as
 \code{photo.dir}.}
 
-\item{aes.plotopts}{(optional, default = \code{pltop.pooled} if that object is in your R session, else \code{NULL}) The plot-settings (plotopts) tables used to lay out
+\item{aes.plotopts}{(optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) The plot-settings (plotopts) tables used to lay out
 the appendix, as one object: the path of an \code{.xlsx} or a named
 list of data frames, e.g. the pooled workbook from
 \code{\link{batz.generate_plotopts}} (\verb{<project.name>_pltop.pooled.xlsx})
@@ -466,10 +466,15 @@ type is named in a NOTE.
 \code{.heif}, \code{.tif}) belongs to a site when its folder
 is named after the site (\code{107802-NW1/ATT57_107802-_North_....HEIC})
 or one \code{_}-separated part of its file name is the site name
-(\code{ATT123_5175-SE1_North_...}), case and punctuation ignored. The
-view comes from the file name: \code{Detector_Setup},
-\code{Microphone_View}, \code{North}, \code{East}, \code{South},
-\code{West}. \code{photo setup} shows Detector Setup (left) and
+(\code{ATT123_5175-SE1_North_...}), case, punctuation and common road
+words ignored (\code{"Child's Rd"} = \code{"Childs Road"}; Rd, St, Ave,
+Dr, Ln, Mt, Pt, Hwy ... = Road, Street, Avenue, Drive, Lane, Mount,
+Point, Highway ...). A site with no matching file or folder gets a NOTE
+listing the folders found. The view comes from the file name:
+\code{Detector_Setup}, \code{Microphone_View}, \code{North},
+\code{East}, \code{South}, \code{West}, separated by \code{_},
+\code{-}, a space or the extension (\code{Image_North_2026...},
+\code{Image_North-2026...}, \code{North.jpg}). \code{photo setup} shows Detector Setup (left) and
 Microphone View (right), \code{photo.northeast} North and East,
 \code{photo.southwest} South and West. Files with a \code{New} part are
 used only when there is no other photo of that view; with several
