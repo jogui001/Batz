@@ -142,10 +142,11 @@
 #' @param word (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Write Word (\code{.docx}) files.
 #' @param ... (optional) Not used. The old argument \code{pltop} is read as
 #'   \code{aes.plotopts} (WARNING). The old arguments \code{service.events},
-#'   \code{sm4.data} and \code{text.*} stop the function with the
-#'   \code{pltop.generate_aru.appendix} parameter to set instead;
-#'   \code{plotopts.bullseye} and \code{plotopts.sm4heatmap} stop (their
-#'   tables go in \code{aes.plotopts}); any other name stops as unknown.
+#'   \code{sm4.data} and \code{text.*} given one value are used in place of
+#'   their \code{pltop.generate_aru.appendix} parameter (WARNING naming it;
+#'   NULL is ignored); \code{plotopts.bullseye} and
+#'   \code{plotopts.sm4heatmap} = NULL are ignored (NOTE), other values stop
+#'   (their tables go in \code{aes.plotopts}); any other name stops as unknown.
 #' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
 #'   the function finishes (needs the beepr package). A vector of 1 or 3
 #'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
@@ -540,6 +541,12 @@ batz.generate_aru.appendix <- function(data,
     dots$pltop <- NULL
   }
   gone <- intersect(names(dots), c("plotopts.bullseye", "plotopts.sm4heatmap"))
+  for (g in gone[vapply(dots[gone], is.null, logical(1))]) {       # given as NULL: nothing to move - ignored
+    cat(sprintf("NOTE: %s - %s is no longer an argument (its settings are the %s table in aes.plotopts) - NULL ignored.\n",
+                FN, g, if (g == "plotopts.bullseye") "pltop.bullseye_clutter.mic" else "pltop.heatmap_aru.time"))
+    dots[[g]] <- NULL
+  }
+  gone <- intersect(names(dots), c("plotopts.bullseye", "plotopts.sm4heatmap"))
   if (length(gone)) stop(FN, ": ", paste(gone, collapse = ", "), " removed - the bullseye and SM4 heatmap settings are the ",
                          "pltop.bullseye_clutter.mic and pltop.heatmap_aru.time tables in aes.plotopts (one object with ",
                          "every settings table, e.g. the pooled workbook from batz.generate_plotopts()).", call. = FALSE)
@@ -548,6 +555,17 @@ batz.generate_aru.appendix <- function(data,
              text.size_labels = "table.header.size", text.font_labels = "table.header.font", text.format_labels = "table.header.face",
              text.size_captions = "table.caption.size", text.font_captions = "table.caption.font",
              text.format_captions = "table.caption.face")
+  ## a moved setting given in the call as one value: used in place of its pltop.generate_aru.appendix value (WARNING)
+  call.over <- list()
+  for (o in intersect(names(dots), names(moved))) {
+    v <- dots[[o]]
+    if (is.null(v)) { cat(sprintf("NOTE: %s - %s is now the pltop.generate_aru.appendix setting %s - NULL ignored.\n", FN, o, moved[[o]])); dots[[o]] <- NULL; next }
+    if ((is.character(v) || is.logical(v) || is.numeric(v)) && length(v) == 1) {
+      cat(sprintf("WARNING: %s - %s is now the pltop.generate_aru.appendix setting %s - the value given here (%s) is used; set it in that table instead.\n",
+                  FN, o, moved[[o]], as.character(v)))
+      call.over[[moved[[o]]]] <- as.character(v); dots[[o]] <- NULL
+    }
+  }
   if (length(dots)) {
     nm <- names(dots); if (is.null(nm)) nm <- rep("", length(dots))
     old <- intersect(nm, names(moved))
@@ -657,6 +675,8 @@ batz.generate_aru.appendix <- function(data,
   ov <- style.col(pltop, pltop.tab); ov <- ov[!is.na(ov)]
   if (length(ov)) { o <- clean(pltop[[ov[1]]]); pl.val[nzchar(o)] <- o[nzchar(o)] }
   pl.get <- function(param, default = "") {
+    p1 <- param[param %in% names(call.over)][1]                   # an old argument given in the call
+    if (!is.na(p1) && nzchar(call.over[[p1]])) return(call.over[[p1]])
     i <- match(key(param), pl.key); i <- i[!is.na(i)]
     if (length(i) && nzchar(pl.val[i[1]])) pl.val[i[1]] else default
   }

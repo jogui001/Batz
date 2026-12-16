@@ -214,9 +214,12 @@ ok(sty("BatzData", "sz") == "22" && sty("BatzLabel", "sz") == "18" && sty("BatzH
      sty("Caption", "sz") == "18" && is.na(sty("BatzData", "i")), "text settings from pltop.generate_aru.appendix table.*")   # <w:i/> = italic on
 try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", aes.plotopts = pl.set(table.data.face = "heavy")))   # stops: unknown format
 try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", aes.plotopts = pl.set(service.events = "maybe")))   # stops
-## the old arguments stop, naming the pltop.generate_aru.appendix parameter to set instead
-e <- try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", service.events = "note", text.size_data = 11), silent = TRUE)
-ok(grepl("service.events -> service.events; text.size_data -> table.data.size", e), "old arguments: moved to the pltop.generate_aru.appendix table (message)")
+## the old arguments given one value: used, WARNING naming the pltop.generate_aru.appendix parameter
+m.old <- utils::capture.output(try(batz.generate_aru.appendix(file.data, project.name = "NA Bat", service.events = "note", text.size_data = 11,
+                                                              dir.save = tempfile()), silent = TRUE))
+ok(any(grepl("service.events is now the pltop.generate_aru.appendix setting service.events - the value given here \\(note\\) is used", m.old)) &&
+   any(grepl("text.size_data is now the pltop.generate_aru.appendix setting table.data.size", m.old)),
+   "old arguments: value used, WARNING names the pltop.generate_aru.appendix parameter")
 
 ## ---- TEST 7: photos (black border, at most 3.1 x 4 in, centred), photo.labels,
 ## survey schedule from aru.scheduals $recording.label --------------------------------------
@@ -336,7 +339,10 @@ m23 <- utils::capture.output(r23 <- run(aes.plotopts = t23, aes.style = "Norcros
 ok(figs(r23)[["bull"]] > 0 && any(grepl("aes.plotopts has no pltop.bullseye_clutter.mic table", m23)), "a missing table: built-in + NOTE")
 m24 <- utils::capture.output(r24 <- run(pltop = tabs$pltop.generate_aru.appendix, aes.style = "Norcross"))
 ok(!inherits(r24, "error") && any(grepl("'pltop' is now called aes.plotopts", m24)), "old name pltop: WARNING, used as aes.plotopts")
-e25 <- run(aes.plotopts = f.pool2, plotopts.bullseye = NULL, plotopts.sm4heatmap = NULL)
-ok(inherits(e25, "error") && grepl("removed - the bullseye and SM4 heatmap settings", conditionMessage(e25)),
-   "plotopts.bullseye / plotopts.sm4heatmap: removed (stop, put the tables in aes.plotopts)")
+m25 <- utils::capture.output(e25 <- run(aes.plotopts = f.pool2, plotopts.bullseye = NULL, plotopts.sm4heatmap = NULL))
+ok(!inherits(e25, "error") && sum(grepl("is no longer an argument .* NULL ignored", m25)) == 2,
+   "plotopts.bullseye / plotopts.sm4heatmap = NULL: ignored (NOTE)")
+e25b <- run(aes.plotopts = f.pool2, plotopts.bullseye = tabs$pltop.bullseye_clutter.mic)
+ok(inherits(e25b, "error") && grepl("removed - the bullseye and SM4 heatmap settings", conditionMessage(e25b)),
+   "plotopts.bullseye given a table: stop (put the tables in aes.plotopts)")
 

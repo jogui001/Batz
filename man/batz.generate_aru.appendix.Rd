@@ -191,10 +191,11 @@ stored.}
 
 \item{...}{(optional) Not used. The old argument \code{pltop} is read as
 \code{aes.plotopts} (WARNING). The old arguments \code{service.events},
-\code{sm4.data} and \code{text.*} stop the function with the
-\code{pltop.generate_aru.appendix} parameter to set instead;
-\code{plotopts.bullseye} and \code{plotopts.sm4heatmap} stop (their
-tables go in \code{aes.plotopts}); any other name stops as unknown.}
+\code{sm4.data} and \code{text.*} given one value are used in place of
+their \code{pltop.generate_aru.appendix} parameter (WARNING naming it;
+NULL is ignored); \code{plotopts.bullseye} and
+\code{plotopts.sm4heatmap} = NULL are ignored (NOTE), other values stop
+(their tables go in \code{aes.plotopts}); any other name stops as unknown.}
 
 \item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
 the function finishes (needs the beepr package). A vector of 1 or 3
