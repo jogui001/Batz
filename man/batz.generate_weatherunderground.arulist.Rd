@@ -21,6 +21,8 @@ batz.generate_weatherunderground.arulist(
   distance.max = 50,
   flag.check = 0.5,
   interval.check = c("random", "month", "season"),
+  plot.all = TRUE,
+  plot.compliance = TRUE,
   precip.check = 5,
   query.max = 60,
   sample.check = c("random", "consecutive"),
@@ -119,6 +121,17 @@ proportion of the days checked.}
 are cut into windows: \code{"random"} one window, the whole date range;
 \code{"month"} one window every 30 days; \code{"season"} one window
 every 120 days (from the first date).}
+
+\item{plot.all}{(optional, default = \code{TRUE}) Logical. \code{TRUE}:
+every night is drawn with \code{\link{batz.plot.line_weather.daily}},
+one set of plots per station (at most 8 nights per plot, titled with the
+\code{$aru.label} of every ARU using the station); a night that meets
+the survey weather conditions has \code{****} on each side of its date.
+The plots are only printed (not saved), to check the data.}
+
+\item{plot.compliance}{(optional, default = \code{TRUE}) Logical.
+\code{TRUE}: the nights in \code{$compliance.nights_dates} are drawn as
+for \code{plot.all}, one set per station. Printed only, not saved.}
 
 \item{precip.check}{(optional, default = \code{5}) Number, default \code{5}. Accepted difference
 (mm/day) in daily precipitation total (\code{""} / \code{NULL}: not
@@ -227,7 +240,7 @@ vector with either 1 element or 3 elements made up of "T"/"F" and/or
 \value{
 Invisibly, a list: \code{$weatherstation.list},
 \code{$weatherstation.data}, \code{$arulist}, \code{$settings},
-\code{$log}, \code{$data.check} and \code{$file} (the workbook saved,
+\code{$log}, \code{$data.check}, \code{$failed.nights} and \code{$file} (the workbook saved,
 or \code{NA}). The workbook has the tabs \code{"Weatherdata"}
 (\code{$weatherstation.data}), \code{"settings"} (\code{$settings}: the
 ARU list as used (\code{$arulist}) with the columns \code{$sunregion}
@@ -238,7 +251,14 @@ ARU list as used (\code{$arulist}) with the columns \code{$sunregion}
 and \code{$date.end_weather} added; lists joined with ";"; the API key is
 never written), \code{"function.inputs"} (one row per input:
 \code{$input}, \code{$value.entered}, \code{$value.used}; the API key
-is written as \code{"(not written)"}), \code{"data.check"} (with
+is written as \code{"(not written)"}), \code{"failed.nights"}
+(\code{$failed.nights}: one row per ARU-list row and night of its own
+\code{$date.start} - \code{$date.end} that does not meet the survey
+weather conditions - \code{$night}, \code{$aru.label},
+\code{$aru.name}, \code{$window} (local time, 30 min before sunset to
+4.5 h after), \code{$temperature.min_c}, \code{$wind.max_ms},
+\code{$rain.minutes}, \code{$failed.on} (temperature / wind / rain, or
+no records)), \code{"data.check"} (with
 \code{data.check = TRUE}: \code{$data.check}, one row per station
 checked and value - \code{$site}, \code{$aru.name},
 \code{$date.start_weather}, \code{$date.end_weather},
@@ -252,7 +272,10 @@ checked - \if{html}{\out{<reason>}}")) and \code{"log"} (\code{$log}: one row pe
 \code{$aru.name}, \code{$aru.label}, \code{$site} (the \code{$sunregion}
 or \code{$aru.name} the stations were found for), \code{$site.latitude},
 \code{$site.longitude}, \code{$date.start_weather},
-\code{$date.end_weather}, \code{$status} ("downloaded", "partial" when a
+\code{$date.end_weather}, \code{$compliance.nights_count} (nights from
+the ARU's own \code{$date.start} to \code{$date.end} that meet the
+survey weather conditions - see Details), \code{$compliance.nights_dates}
+(those nights, \code{"YYYY-MM-DD"} joined with "; "), \code{$status} ("downloaded", "partial" when a
 \code{weather.type} or a day is missing, or "no data"),
 \code{$stations.picked} (code and km), \code{$stations.skipped} (code and
 reason), \code{$stations.found}, \code{$stations.multiple} ("yes" when the
@@ -421,6 +444,17 @@ station per day - for a PWS, Temperature/Dew Point/Humidity/Wind
 period highs, Pressure the period high and Precip. the day's running total.
 Airports: every reported observation (usually hourly), one call per station
 per 31 days; Precip. is the hourly amount.
+
+\strong{Survey weather conditions (log \code{$compliance.nights_*}).} A
+night meets them when, from 30 minutes before sunset to 4.5 hours after
+sunset (sunset at the site's latitude / longitude, as in
+\code{\link{batz.generate_suntimes.arulist}}), the lowest temperature
+is 10 C or higher, the highest wind speed is below 4 m/s and it rained
+for no more than 30 minutes (a record with precipitation since the
+station's previous record counts the time since that record, at most 60
+minutes; with several stations, the one with most rain minutes). The
+records of every station picked for the ARU are used; a night with no
+temperature or wind record in that time does not count.
 
 \strong{Precipitation per record.} \code{$precipitation.mm_interval} (and
 \code{$precipitation.in_interval}) is the precipitation since the

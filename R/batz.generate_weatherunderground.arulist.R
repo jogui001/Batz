@@ -67,6 +67,15 @@
 #'   are cut into windows: \code{"random"} one window, the whole date range;
 #'   \code{"month"} one window every 30 days; \code{"season"} one window
 #'   every 120 days (from the first date).
+#' @param plot.all (optional, default = \code{TRUE}) Logical. \code{TRUE}:
+#'   every night is drawn with \code{\link{batz.plot.line_weather.daily}},
+#'   one set of plots per station (at most 8 nights per plot, titled with the
+#'   \code{$aru.label} of every ARU using the station); a night that meets
+#'   the survey weather conditions has \code{****} on each side of its date.
+#'   The plots are only printed (not saved), to check the data.
+#' @param plot.compliance (optional, default = \code{TRUE}) Logical.
+#'   \code{TRUE}: the nights in \code{$compliance.nights_dates} are drawn as
+#'   for \code{plot.all}, one set per station. Printed only, not saved.
 #' @param precip.check (optional, default = \code{5}) Number, default \code{5}. Accepted difference
 #'   (mm/day) in daily precipitation total (\code{""} / \code{NULL}: not
 #'   checked). Used when \code{weather.type} includes Precip.
@@ -146,7 +155,7 @@
 #'
 #' @return Invisibly, a list: \code{$weatherstation.list},
 #'   \code{$weatherstation.data}, \code{$arulist}, \code{$settings},
-#'   \code{$log}, \code{$data.check} and \code{$file} (the workbook saved,
+#'   \code{$log}, \code{$data.check}, \code{$failed.nights} and \code{$file} (the workbook saved,
 #'   or \code{NA}). The workbook has the tabs \code{"Weatherdata"}
 #'   (\code{$weatherstation.data}), \code{"settings"} (\code{$settings}: the
 #'   ARU list as used (\code{$arulist}) with the columns \code{$sunregion}
@@ -157,7 +166,14 @@
 #'   and \code{$date.end_weather} added; lists joined with ";"; the API key is
 #'   never written), \code{"function.inputs"} (one row per input:
 #'   \code{$input}, \code{$value.entered}, \code{$value.used}; the API key
-#'   is written as \code{"(not written)"}), \code{"data.check"} (with
+#'   is written as \code{"(not written)"}), \code{"failed.nights"}
+#'   (\code{$failed.nights}: one row per ARU-list row and night of its own
+#'   \code{$date.start} - \code{$date.end} that does not meet the survey
+#'   weather conditions - \code{$night}, \code{$aru.label},
+#'   \code{$aru.name}, \code{$window} (local time, 30 min before sunset to
+#'   4.5 h after), \code{$temperature.min_c}, \code{$wind.max_ms},
+#'   \code{$rain.minutes}, \code{$failed.on} (temperature / wind / rain, or
+#'   no records)), \code{"data.check"} (with
 #'   \code{data.check = TRUE}: \code{$data.check}, one row per station
 #'   checked and value - \code{$site}, \code{$aru.name},
 #'   \code{$date.start_weather}, \code{$date.end_weather},
@@ -171,7 +187,10 @@
 #'   \code{$aru.name}, \code{$aru.label}, \code{$site} (the \code{$sunregion}
 #'   or \code{$aru.name} the stations were found for), \code{$site.latitude},
 #'   \code{$site.longitude}, \code{$date.start_weather},
-#'   \code{$date.end_weather}, \code{$status} ("downloaded", "partial" when a
+#'   \code{$date.end_weather}, \code{$compliance.nights_count} (nights from
+#'   the ARU's own \code{$date.start} to \code{$date.end} that meet the
+#'   survey weather conditions - see Details), \code{$compliance.nights_dates}
+#'   (those nights, \code{"YYYY-MM-DD"} joined with "; "), \code{$status} ("downloaded", "partial" when a
 #'   \code{weather.type} or a day is missing, or "no data"),
 #'   \code{$stations.picked} (code and km), \code{$stations.skipped} (code and
 #'   reason), \code{$stations.found}, \code{$stations.multiple} ("yes" when the
@@ -330,6 +349,17 @@
 #' Airports: every reported observation (usually hourly), one call per station
 #' per 31 days; Precip. is the hourly amount.
 #'
+#' \strong{Survey weather conditions (log \code{$compliance.nights_*}).} A
+#' night meets them when, from 30 minutes before sunset to 4.5 hours after
+#' sunset (sunset at the site's latitude / longitude, as in
+#' \code{\link{batz.generate_suntimes.arulist}}), the lowest temperature
+#' is 10 C or higher, the highest wind speed is below 4 m/s and it rained
+#' for no more than 30 minutes (a record with precipitation since the
+#' station's previous record counts the time since that record, at most 60
+#' minutes; with several stations, the one with most rain minutes). The
+#' records of every station picked for the ARU are used; a night with no
+#' temperature or wind record in that time does not count.
+#'
 #' \strong{Precipitation per record.} \code{$precipitation.mm_interval} (and
 #' \code{$precipitation.in_interval}) is the precipitation since the
 #' station's previous record. For a personal weather station it is the
@@ -369,6 +399,8 @@ batz.generate_weatherunderground.arulist <- function(data = NULL,
                                                      distance.max = 50,
                                                      flag.check = 0.5,
                                                      interval.check = c("random", "month", "season"),
+                                                     plot.all = TRUE,
+                                                     plot.compliance = TRUE,
                                                      precip.check = 5,
                                                      query.max = 60,
                                                      sample.check = c("random", "consecutive"),
@@ -538,7 +570,10 @@ batz.generate_weatherunderground.arulist <- function(data = NULL,
                                         data.reused = paste(reused, collapse = "; "),
                                         data.check = if (dck$on) paste(dc.log, collapse = "; ") else "not run (data.check = FALSE)",
                                         stringsAsFactors = FALSE),
-                       cover = wu.coverage.job(dl, weather.type, d0, d1))
+                       cover = wu.coverage.job(dl, weather.type, d0, d1),
+                       comp = wu.compliance(dl, chk$lat[i], chk$lon[i], d0, d1),
+                       tz = stats::setNames(if ("station.tz" %in% names(cand)) as.character(cand$station.tz[picked]) else rep(NA_character_, length(picked)),
+                                            cand$station.code[picked]))
     for (x in dl) { x$.job <- jb; obs[[length(obs) + 1]] <- x }
   }
 
@@ -557,6 +592,34 @@ batz.generate_weatherunderground.arulist <- function(data = NULL,
                    site.latitude = chk$lat, site.longitude = chk$lon,
                    date.start_weather = format(al$date.start_weather), date.end_weather = format(al$date.end_weather),
                    stringsAsFactors = FALSE)
+  ## nights of each ARU's own $date.start - $date.end (else the weather dates) that meet the survey weather conditions
+  own <- function(col, alt) { v <- if (col %in% names(al)) wu.parse.date(al[[col]]) else alt; v[is.na(v)] <- alt[is.na(v)]; v }
+  r0 <- own("date.start", al$date.start_weather); r1 <- own("date.end", al$date.end_weather)
+  comp.rows <- lapply(seq_len(nrow(al)), function(q) { d <- jobs[[al$job[q]]]$comp$dates; d[d >= r0[q] & d <= r1[q]] })
+  fn.rows <- lapply(seq_len(nrow(al)), function(q) {               # the ARU's nights that do not meet them, and why
+    nt <- jobs[[al$job[q]]]$comp$nights
+    nt <- nt[nt$night >= r0[q] & nt$night <= r1[q] & !nt$ok, , drop = FALSE]
+    if (!nrow(nt)) return(NULL)
+    tz <- if ("time.zone" %in% names(al) && !is.na(al$time.zone[q]) && nzchar(al$time.zone[q])) al$time.zone[q] else {
+      z <- jobs[[al$job[q]]]$tz; z <- z[!is.na(z) & nzchar(z)]; if (length(z)) z[[1]] else "UTC" }
+    why <- vapply(seq_len(nrow(nt)), function(k) {
+      w <- c(if (is.na(nt$temperature.min_c[k])) "no temperature records" else if (nt$temperature.min_c[k] < 10) "temperature (below 10 C)",
+             if (is.na(nt$wind.max_ms[k])) "no wind records" else if (nt$wind.max_ms[k] >= 4) "wind (4 m/s or more)",
+             if (!is.na(nt$rain.minutes[k]) && nt$rain.minutes[k] > 30) "rain (over 30 min)")
+      if (!length(w)) "no weather records" else paste(w, collapse = "; ")
+    }, "")
+    data.frame(night = format(nt$night), aru.label = al$aru.label[q], aru.name = al$aru.name[q],
+               window = paste(format(nt$window.start, "%H:%M", tz = tz), format(nt$window.end, "%H:%M", tz = tz), sep = "-"),
+               temperature.min_c = round(nt$temperature.min_c, 1), wind.max_ms = round(nt$wind.max_ms, 1),
+               rain.minutes = round(nt$rain.minutes), failed.on = why, stringsAsFactors = FALSE)
+  })
+  fails <- do.call(rbind, fn.rows)
+  if (is.null(fails)) fails <- data.frame(night = character(0), aru.label = character(0), aru.name = character(0), window = character(0),
+                                          temperature.min_c = numeric(0), wind.max_ms = numeric(0), rain.minutes = numeric(0),
+                                          failed.on = character(0), stringsAsFactors = FALSE)
+  rownames(fails) <- NULL
+  lg$compliance.nights_count <- vapply(comp.rows, length, integer(1))
+  lg$compliance.nights_dates <- vapply(comp.rows, function(d) paste(format(d), collapse = "; "), "")
   lg <- cbind(lg, do.call(rbind, lapply(al$job, function(j) jobs[[j]]$log)), do.call(rbind, lapply(al$job, function(j) jobs[[j]]$cover)))
   ## a row sharing its job with an earlier row reuses all of that row's data
   first <- !duplicated(al$job)
@@ -568,7 +631,7 @@ batz.generate_weatherunderground.arulist <- function(data = NULL,
   lg$status <- ifelse(lg$observations == 0, "no data",
                       ifelse(lg$days.no.data > 0 | apply(lg[hcols], 1, function(v) any(v == 0)), "partial", "downloaded"))
   lg <- lg[c("aru.name", "aru.label", "site", "site.latitude", "site.longitude", "date.start_weather", "date.end_weather",
-             "status", "stations.picked", "stations.skipped", "stations.found", "stations.multiple", "stations.multiple_detail",
+             "compliance.nights_count", "compliance.nights_dates", "status", "stations.picked", "stations.skipped", "stations.found", "stations.multiple", "stations.multiple_detail",
              "data.reused", "data.check", "observations", "record.first", "record.last", "days.no.data", "dates.no.data", hcols)]
   rownames(lg) <- NULL
   mm <- lg$stations.multiple == "yes"
@@ -597,7 +660,11 @@ batz.generate_weatherunderground.arulist <- function(data = NULL,
   print(wl[, setdiff(names(wl), c("station.type", "station.id"))], row.names = FALSE)
   cat(sprintf("weatherstation.data: %d observation(s) from %d station(s).\n", nrow(wd), length(unique(wd$station.code))))
   if (nrow(wd) == 0) cat("NOTE: ", FN, " - no weather data downloaded - see the log tab.\n", sep = "")
-  print(lg[c("aru.name", "site", "status", "observations", "days.no.data", "stations.multiple")], row.names = FALSE)
+  print(lg[c("aru.name", "site", "status", "observations", "days.no.data", "stations.multiple", "compliance.nights_count")], row.names = FALSE)
+  ## ---- 6. plots to check (printed, not saved): compliant nights / all nights, one set per station ----
+  if (nrow(wd) && (isTRUE(plot.compliance) || isTRUE(plot.all)))
+    tryCatch(wu.plot.compliance(wd, al, jobs, wl, isTRUE(plot.compliance), isTRUE(plot.all), FN),
+             error = function(e) cat(sprintf("NOTE: %s - check plots not drawn (%s).\n", FN, conditionMessage(e))))
   pj <- if (is.null(project.name) || !length(project.name) || is.na(project.name[1]) || !nzchar(trimws(project.name[1]))) "" else
     paste0(gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(project.name[1]))), "_")
   file <- NA_character_
@@ -607,10 +674,11 @@ batz.generate_weatherunderground.arulist <- function(data = NULL,
                                         format(Sys.time(), "%Y%m%d%H%M%S")))
     tabs <- list(Weatherdata = wd, settings = st)
     if (dck$on) tabs$data.check <- dc
+    tabs$failed.nights <- fails
     file <- sv$xlsx(c(tabs, list(log = lg)), file)
   }
   invisible(list(weatherstation.list = wl, weatherstation.data = wd, arulist = arulist, settings = st, log = lg,
-                 data.check = dc, file = file))
+                 data.check = dc, failed.nights = fails, file = file))
   })
 }
 
@@ -1226,4 +1294,116 @@ wu.precip.interval <- function(d, type) {
   d <- cbind(d[seq_len(pos)], `Precip. interval` = out, d[-seq_len(pos)])
   names(d)[pos + 1] <- "Precip. interval"
   d
+}
+
+
+#' Sunrise and sunset (UTC) for dates at a latitude / longitude (internal)
+#'
+#' The NOAA / astronomy-answers algorithm of batz.generate_suntimes.arulist()
+#' (-0.833 degrees, anchored at UTC noon of the date).
+#' @noRd
+wu.sun.utc <- function(date, lat, lon) {
+  rad <- pi / 180; J1970 <- 2440588; J2000 <- 2451545; e <- rad * 23.4397; J0 <- 0.0009
+  anchor <- as.POSIXct(paste(format(as.Date(date)), "12:00:00"), tz = "UTC")
+  d <- as.numeric(anchor) / 86400 - 0.5 + J1970 - J2000
+  lw <- rad * -lon; phi <- rad * lat
+  n <- round(d - J0 - lw / (2 * pi))
+  ds <- J0 + lw / (2 * pi) + n
+  M <- rad * (357.5291 + 0.98560028 * ds)
+  L <- M + rad * (1.9148 * sin(M) + 0.02 * sin(2 * M) + 0.0003 * sin(3 * M)) + rad * 102.9372 + pi
+  dec <- asin(sin(e) * sin(L))
+  Jnoon <- J2000 + ds + 0.0053 * sin(M) - 0.0069 * sin(2 * L)
+  w <- suppressWarnings(acos((sin(-0.833 * rad) - sin(phi) * sin(dec)) / (cos(phi) * cos(dec))))
+  a <- J0 + (w + lw) / (2 * pi) + n
+  Jset <- J2000 + a + 0.0053 * sin(M) - 0.0069 * sin(2 * L)
+  Jrise <- Jnoon - (Jset - Jnoon)
+  tj <- function(j) as.POSIXct((j + 0.5 - J1970) * 86400, origin = "1970-01-01", tz = "UTC")
+  data.frame(sunrise = tj(Jrise), sunset = tj(Jset))
+}
+
+#' Nights that meet the survey weather conditions (internal)
+#'
+#' For each night d0..d1, the window 30 minutes before sunset to 4.5 hours
+#' after sunset (sunset at the site's latitude / longitude) must have: the
+#' lowest temperature 10 C or higher, the highest wind speed below 4 m/s, and
+#' rain for no more than 30 minutes (a record with precipitation since the
+#' station's previous record counts the time since that record, at most 60
+#' minutes; the station with the most rain minutes is used). The records of
+#' every station picked for the job are used; a night with no temperature or
+#' wind record in the window does not count.
+#' @return list(dates = Date vector of the nights that meet them)
+#' @noRd
+wu.compliance <- function(dl, lat, lon, d0, d1) {
+  nights <- seq(as.Date(d0), as.Date(d1), by = "day")
+  out <- list(dates = as.Date(character(0)),
+              nights = data.frame(night = nights, window.start = as.POSIXct(NA, tz = "UTC")[rep(1, length(nights))],
+                                  window.end = as.POSIXct(NA, tz = "UTC")[rep(1, length(nights))], temperature.min_c = NA_real_,
+                                  wind.max_ms = NA_real_, rain.minutes = NA_real_, ok = FALSE))
+  if (!length(dl) || is.na(lat) || is.na(lon)) return(out)
+  num <- function(x) suppressWarnings(as.numeric(x))
+  recs <- do.call(rbind, lapply(dl, function(x) {
+    t <- as.POSIXct(x$date.time_utc, tz = "UTC")
+    o <- order(t); t <- t[o]
+    gap <- c(NA, as.numeric(diff(t), units = "mins")); gap <- pmin(gap, 60); gap[is.na(gap)] <- 0
+    p <- if ("Precip. interval" %in% names(x)) num(x[["Precip. interval"]])[o] else rep(NA_real_, length(o))
+    data.frame(st = x$station.code[o], t = t,
+               temp.c = (num(x$Temperature)[o] - 32) * 5 / 9,                         # downloaded in F
+               wind.ms = if ("Wind Speed" %in% names(x)) num(x[["Wind Speed"]])[o] * 0.44704 else NA_real_,   # mph
+               rain.min = ifelse(!is.na(p) & p > 0, gap, 0), stringsAsFactors = FALSE)
+  }))
+  sun <- wu.sun.utc(nights, lat, lon)
+  nt <- out$nights
+  nt$window.start <- sun$sunset - 30 * 60; nt$window.end <- sun$sunset + 4.5 * 3600
+  for (k in seq_along(nights)) {
+    if (is.na(sun$sunset[k])) next
+    r <- recs[recs$t >= nt$window.start[k] & recs$t <= nt$window.end[k], , drop = FALSE]
+    if (!nrow(r)) next
+    if (any(!is.na(r$temp.c))) nt$temperature.min_c[k] <- min(r$temp.c, na.rm = TRUE)
+    if (any(!is.na(r$wind.ms))) nt$wind.max_ms[k] <- max(r$wind.ms, na.rm = TRUE)
+    nt$rain.minutes[k] <- max(tapply(r$rain.min, r$st, sum))
+  }
+  nt$ok <- !is.na(nt$temperature.min_c) & !is.na(nt$wind.max_ms) & nt$temperature.min_c >= 10 & nt$wind.max_ms < 4 &
+    !is.na(nt$rain.minutes) & nt$rain.minutes <= 30
+  out$nights <- nt
+  out$dates <- nights[nt$ok]
+  out
+}
+
+#' Check plots of compliant / all nights, one set per station (internal, printed only)
+#' @noRd
+wu.plot.compliance <- function(wd, al, jobs, wl, plot.compliance, plot.all, FN) {
+  for (stc in unique(wd$station.code)) {
+    rows <- which(vapply(al$job, function(j) any(jobs[[j]]$list$station.code == stc), logical(1)))
+    if (!length(rows)) next
+    title <- paste(unique(unlist(strsplit(al$aru.label[rows], ";"))), collapse = ", ")
+    own <- function(col, alt) { v <- if (col %in% names(al)) wu.parse.date(al[[col]]) else alt; v[is.na(v)] <- alt[is.na(v)]; v }
+    r0 <- own("date.start", al$date.start_weather); r1 <- own("date.end", al$date.end_weather)
+    alln <- sort(unique(do.call(c, lapply(rows, function(r) seq(r0[r], r1[r], by = "day")))))      # the ARUs' own nights
+    comp <- sort(unique(do.call(c, lapply(rows, function(r) { d <- jobs[[al$job[r]]]$comp$dates; d[d >= r0[r] & d <= r1[r]] }))))
+    d <- wd[wd$station.code == stc, , drop = FALSE]
+    tz <- unname(unlist(lapply(al$job[rows], function(j) jobs[[j]]$tz[stc]))); tz <- tz[!is.na(tz) & nzchar(tz)][1]
+    if (is.na(tz)) tz <- Sys.timezone()
+    lat <- suppressWarnings(as.numeric(d$station.latitude[1])); lon <- suppressWarnings(as.numeric(d$station.longitude[1]))
+    days <- seq(min(alln) - 1, max(alln) + 1, by = "day")
+    su <- wu.sun.utc(days, lat, lon)
+    st <- data.frame(aru.name = stc, date = format(days), latitude = lat, longitude = lon,
+                     sunset = format(su$sunset, "%Y-%m-%d %H:%M:%S", tz = tz),
+                     sunrise = format(su$sunrise, "%Y-%m-%d %H:%M:%S", tz = tz), time.zone = tz, stringsAsFactors = FALSE)
+    draw <- function(nights, what, mark) {
+      if (!length(nights)) { cat(sprintf("NOTE: %s - %s: no %s to plot.\n", FN, stc, what)); return(invisible()) }
+      r <- utils::capture.output(p <- batz.plot.line_weather.daily(data = d, suntimes = st, aes.plotopts = NULL, save.auto = FALSE,
+                                                                     dir.save = NULL, nights.auto = FALSE, nights.manual = format(nights),
+                                                                     panels = 8, time.start_monitoring = "-30 Sunset",
+                                                                     time.end_monitoring = "300 minutes"))
+      lab <- if (mark) function(v) ifelse(as.character(v) %in% format(comp), paste0("**** ", v, " ****"), as.character(v)) else function(v) as.character(v)
+      for (g in unlist(p$plots, recursive = FALSE)) {
+        g <- g + ggplot2::facet_wrap(~night.label, ncol = 2, drop = TRUE, labeller = ggplot2::as_labeller(lab)) +
+          ggplot2::labs(title = title, subtitle = sprintf("%s - %s", stc, what))
+        print(g)
+      }
+    }
+    if (plot.compliance) draw(comp, "nights meeting the weather conditions", FALSE)
+    if (plot.all) draw(alln, "all nights (**** = meets the weather conditions)", TRUE)
+  }
+  invisible()
 }

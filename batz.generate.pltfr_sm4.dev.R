@@ -146,7 +146,7 @@ ok(all(p10$aru.schedule[p10$time >= "02:00:00" & p10$time < "12:00:00"] == "cont
 cat("\nALL TESTS PASSED - output in", dir.out, "\n")
 
 ## ---- real data: logs -> plot frame -> heatmap (edit the paths) ----------------
-# logs <- batz.merge_sm.logfiles(dir.logs, dir.sub = TRUE)           # or read.csv("sm4.csv")
+# logs <- batz.merge_sm.logfiles(dir.load = dir.logs, dir.sub = TRUE)           # or read.csv("sm4.csv")
 # meta <- batz.merge_sitevisit.acoustics(dir.load = wd.Raw, dir.save = wd.out, project.name = "Bristol NH")
 # pf <- batz.generate.pltfr_sm4(logs$SM4, dir.save = wd.out, project.name = "Bristol NH",
 #                                   site.metadata = meta, suntimes = "Bristol NH_suntimes_20260601to20260731_20261106203223.csv")

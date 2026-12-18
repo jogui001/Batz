@@ -5,9 +5,12 @@
 \title{Merge and standardize SM4 ARU activity-log summary files}
 \usage{
 batz.merge_sm4.logfiles(
+  aru.list = NULL,
   dir.load = getwd(),
   dir.sub = FALSE,
   load.pattern = c("*_A_Summary*.txt", "*_B_Summary*.txt"),
+  save.auto = TRUE,
+  dir.save = getwd(),
   duplicates.remove = TRUE,
   log.file = FALSE,
   strip.special = TRUE,
@@ -15,6 +18,15 @@ batz.merge_sm4.logfiles(
 )
 }
 \arguments{
+\item{aru.list}{(optional, default = \code{NULL}) Data frame of the ARUs in the summary files,
+or the path of a .csv or .xlsx file of it (e.g. an \verb{*arulist} file):
+\code{$aru.name}, \code{$aru.label} and \code{$date.start} / \code{$date.end}
+of each deployment. Headers are matched ignoring case and "." / "_" / spaces.
+A list (e.g. a workbook read one tab per element) is searched for its
+comparable table (NOTE). With \code{aru.list}, one workbook is saved for each
+unique \code{$aru.name} and \code{$aru.label} (see Details, "ARU files");
+\code{NULL}: no ARU workbooks.}
+
 \item{dir.load}{(optional, default = \code{getwd()}) Character. Directory to search for files matching
 \code{load.pattern}. Default \code{getwd()}.
 \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
@@ -29,6 +41,15 @@ case-insensitively. Default
 \code{c("*_A_Summary*.txt", "*_B_Summary*.txt")}. The \code{*} after
 \code{_Summary} also picks up renamed copies such as
 \code{"WTG-GOM102_A_Summary - Copy.txt"}.}
+
+\item{save.auto}{(optional, default = \code{TRUE}) How the ARU workbooks are handed over:
+\code{TRUE} saved in \code{dir.save}; \code{FALSE} not saved; \code{"BOTH"}
+saved and printed; \code{"print"} printed only; \code{"generate <number>"}
+created as objects in the R session instead (e.g. \code{"generate 5"}). Only
+used when \code{aru.list} is given.}
+
+\item{dir.save}{(optional, default = \code{getwd()}) Folder the ARU workbooks are saved in
+(created if needed).}
 
 \item{duplicates.remove}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. Drop exact
 duplicate rows from the merged data frame (not per file). The number
@@ -103,6 +124,9 @@ number of unique data values with a character simplified / removed
 \code{strip.special = FALSE} or the file could not be read.
 }
 The date and record columns are \code{NA} on \code{"Failure"} rows.
+
+With \code{aru.list}, the ARU workbooks are saved as described in Details
+("ARU files").
 }
 \description{
 Searches a directory (and, optionally, its subdirectories) for SM4
@@ -161,6 +185,33 @@ without a sign. \code{$latitude} is made negative when \code{$ns} is
 \strong{Duplicates.} A \code{" - Copy"} file identical to its original
 adds identical rows; \code{duplicates.remove = TRUE} drops them from
 \code{sm4logs.merged}, but both files keep their own log row.
+
+\strong{ARU files.} With \code{aru.list}, one Excel workbook is saved for each
+unique \code{$aru.name} and \code{$aru.label} in \code{aru.list} (case and
+leading / trailing spaces ignored), named
+\verb{ARU.name<aru.name>_site<aru.label>_<first date>to<last
+date>_<YYYYMMDDHHMMSS>.xlsx} (dates \code{YYYYMMDD}, the first and last
+\code{$date} in the file; characters Windows does not allow in a file name,
+\verb{\\ / : * ? " < > |}, are removed). Tabs: \code{data} (the merged rows of
+that ARU whose \code{$date} falls in the \code{$date.start} to
+\code{$date.end} of any of its \code{aru.list} rows, both days included, a
+blank date open; \code{$aru.label} added after \code{$aru.name}; the columns
+of every SM version in the file), \code{log} (everything the function printed,
+then the log rows of that ARU's summary files), \code{function.inputs}
+(\code{$input}, \code{$value.entered}, \code{$value.used}) and \code{aru.list}
+(a copy of \code{aru.list}). An \code{$aru.name} cell listing several ARUs
+separated by \code{";"} (e.g. \code{"NWS01;NWS02;NWS03"} labelled \code{"All
+ARUs"}) gives one workbook with the rows of all of them, so a row can be in
+more than one workbook. A combination with no rows in its dates is not saved
+(NOTE, naming the SM version of the ARU's files when this function does not
+load it); \code{aru.list} rows with a blank \code{$aru.name} or
+\code{$aru.label} are not used (NOTE); merged rows in no \code{aru.list} row
+are in no workbook (NOTE with the count per \code{$aru.name}). A table of the
+workbooks (\code{$aru.name}, \code{$aru.label}, \code{$date.start},
+\code{$date.end}, \code{$records}, \code{$file}) is printed. An
+\code{aru.list} date that can't be read (m/d/yyyy, yyyy-mm-dd, yyyymmdd or an
+Excel date number) stops the function. The returned data frames are unchanged
+(no \code{$aru.label}).
 }
 \examples{
 \dontrun{
@@ -170,6 +221,9 @@ batz.merge_sm4.logfiles()
 batz.merge_sm4.logfiles(dir.sub = TRUE, log.file = TRUE)
 # sm4logs.merged and log.file_sm4 both created
 table(log.file_sm4$version, log.file_sm4$load.status)
+
+batz.merge_sm4.logfiles(aru.list = "path/to/Norcross.arulist.csv", dir.save = "path/to/out")
+# one ARU.name<aru.name>_site<aru.label>_<dates>_<timestamp>.xlsx per aru.list $aru.name / $aru.label
 }
 
 }

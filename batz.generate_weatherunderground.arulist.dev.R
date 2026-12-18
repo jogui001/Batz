@@ -246,3 +246,30 @@ stopifnot(all(w6c$log$date.end_weather == format(Sys.Date())))
 e <- try(batz.generate_weatherunderground.arulist(data = aru.list, date.start = format(Sys.Date() + 10),
                                                   date.end = format(Sys.Date() + 20), api.key = "x"), silent = TRUE)
 stopifnot(grepl("are still in the future, can't run code", e))
+
+## ---- survey weather conditions (log $compliance.nights_count / _dates) - no API call ----
+## 30 min before sunset to 4.5 h after: min temperature >= 10 C, max wind < 4 m/s, rain <= 30 min
+lat <- 42.07; lon <- -72.35
+mk <- function(day, tempF, windmph, rainmin) {
+  ss <- Batz:::wu.sun.utc(as.Date(day), lat, lon)$sunset
+  t <- seq(ss - 3600, ss + 6 * 3600, by = 300)
+  p <- rep(0, length(t)); if (rainmin > 0) p[which(t > ss)[seq_len(rainmin / 5)]] <- 0.01
+  data.frame(station.code = "S1", date.time_utc = format(t, "%Y-%m-%d %H:%M:%S", tz = "UTC"), Temperature = tempF,
+             `Wind Speed` = windmph, `Precip. interval` = p, check.names = FALSE)
+}
+dl <- list(rbind(mk("2026-06-01", 60, 2, 0),    # meets them
+                 mk("2026-06-02", 45, 2, 0),    # 7 C: too cold
+                 mk("2026-06-03", 60, 2, 40),   # 40 min of rain
+                 mk("2026-06-04", 60, 12, 0),   # 5.4 m/s: too windy
+                 mk("2026-06-05", 60, 2, 25)))  # 25 min of rain: meets them
+cmp <- Batz:::wu.compliance(dl, lat, lon, as.Date("2026-06-01"), as.Date("2026-06-06"))   # 06-06: no records
+stopifnot(identical(format(cmp$dates), c("2026-06-01", "2026-06-05")))
+stopifnot(abs(as.numeric(difftime(as.POSIXct("2026-06-01 20:19:44", tz = "America/New_York"),
+                                  Batz:::wu.sun.utc(as.Date("2026-06-01"), lat, lon)$sunset, units = "mins"))) < 2)
+stopifnot(all(c("plot.all", "plot.compliance") %in% names(formals(batz.generate_weatherunderground.arulist))))
+cat("compliance tests passed\n")
+## failed nights: why each night failed (failed.nights tab)
+nt <- cmp$nights[!cmp$nights$ok, ]
+stopifnot(identical(format(nt$night), c("2026-06-02", "2026-06-03", "2026-06-04", "2026-06-06")),
+          round(nt$temperature.min_c[1], 1) == 7.2, nt$rain.minutes[2] > 30, nt$wind.max_ms[3] >= 4, is.na(nt$temperature.min_c[4]))
+cat("failed-night tests passed\n")

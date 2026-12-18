@@ -5,7 +5,9 @@
 #' convert and log Song Meter summary files the same way.
 #' \code{sm.logfile.schemas()} returns the three known header sets,
 #' \code{sm.logfile.detect.version()} picks the version of one file and
-#' \code{sm.logfile.merge()} does the merge.
+#' \code{sm.logfile.merge()} does the merge and
+#' \code{sm.logfile.save.arulist()} saves one workbook per \code{aru.list}
+#' \code{$aru.name} / \code{$aru.label}.
 #'
 #' @details
 #' \strong{Version detection.} After \code{standardize.headers()}, each
@@ -300,4 +302,113 @@ sm.logfile.merge <- function(dir.load, dir.sub, load.pattern, duplicates.remove,
   }
 
   list(data = merged, log = log.df)
+}
+
+#' Save one workbook per aru.name / aru.label of aru.list (internal)
+#'
+#' Used by \code{batz.merge_sm.logfiles()}, \code{batz.merge_sm4.logfiles()}
+#' and \code{batz.merge_sm5.logfiles()} when \code{aru.list} is given. One
+#' workbook per unique \code{$aru.name} + \code{$aru.label} of
+#' \code{aru.list} (case and outer spaces ignored), named
+#' \verb{ARU.name<aru.name>_site<aru.label>_<first date>to<last date>_<YYYYMMDDHHMMSS>.xlsx}
+#' (dates \code{YYYYMMDD}; characters Windows does not allow in a file name
+#' (\verb{\ / : * ? " < > |}) removed). Tabs: \code{data} (the merged rows of
+#' that ARU whose \code{$date} falls in any \code{$date.start} -
+#' \code{$date.end} of the combination's rows, both days included, a blank
+#' date open; \code{$aru.label} added after \code{$aru.name}), \code{log}
+#' (everything the function printed, then the log rows of the ARU's files),
+#' \code{function.inputs} and \code{aru.list}. An \code{$aru.name} cell
+#' listing several ARUs separated by \code{";"} gives one workbook holding
+#' the rows of all of them. A row can go into more than one workbook (e.g.
+#' its own label and \code{"All ARUs"}). A combination with no rows, rows of
+#' \code{aru.list} with a blank \code{$aru.name} / \code{$aru.label}, and
+#' data rows in no combination are reported in NOTEs.
+#' @param data.list Named list of the merged data frames (one per version).
+#' @param log The function's log (one row per file examined).
+#' @param al \code{aru.list} as read by \code{vetted.read.arulist()}.
+#' @param sv \code{util_saver()} of the calling function.
+#' @param dir.save Folder the workbooks are saved in.
+#' @param FN Name of the calling function.
+#' @return Invisibly, a data frame: \code{$aru.name}, \code{$aru.label},
+#'   \code{$date.start}, \code{$date.end}, \code{$records}, \code{$file}
+#'   (\code{NA} when not saved).
+#' @keywords internal
+#' @noRd
+sm.logfile.save.arulist <- function(data.list, log, al, sv, dir.save, FN) {
+  key   <- function(x) tolower(trimws(as.character(x)))
+  blank <- function(x) is.na(x) | !nzchar(trimws(as.character(x)))
+  none  <- data.frame(aru.name = character(0), aru.label = character(0), date.start = character(0),
+                      date.end = character(0), records = integer(0), file = character(0), stringsAsFactors = FALSE)
+
+  ## aru.list rows: blank $aru.name / $aru.label not used
+  nb <- blank(al$aru.name) | blank(al$aru.label)
+  if (any(nb)) cat(sprintf("NOTE: %s - %d aru.list row(s) with a blank $aru.name or $aru.label - not used for the ARU files.\n", FN, sum(nb)))
+  al <- al[!nb, , drop = FALSE]
+  if (!nrow(al)) { cat(sprintf("NOTE: %s - aru.list has no row with both $aru.name and $aru.label - no ARU files saved.\n", FN)); return(invisible(none)) }
+
+  d0 <- if ("date.start" %in% names(al)) sitevisit.to.date(al$date.start) else as.Date(rep(NA, nrow(al)))
+  d1 <- if ("date.end" %in% names(al)) sitevisit.to.date(al$date.end) else as.Date(rep(NA, nrow(al)))
+  bad <- rep(FALSE, nrow(al))
+  if ("date.start" %in% names(al)) bad <- bad | (!blank(al$date.start) & is.na(d0))
+  if ("date.end" %in% names(al)) bad <- bad | (!blank(al$date.end) & is.na(d1))
+  if (any(bad)) stop(FN, ": aru.list $date.start / $date.end not read as dates (m/d/yyyy, yyyy-mm-dd, yyyymmdd or an Excel date number): ",
+                     paste(sprintf("%s (%s to %s)", al$aru.name[bad], al$date.start[bad], al$date.end[bad]), collapse = "; "), call. = FALSE)
+
+  ## each row's ARUs ("a; b" = several) and its combination
+  parts <- lapply(as.character(al$aru.name), function(x) { p <- trimws(strsplit(x, ";", fixed = TRUE)[[1]]); p[nzchar(p)] })
+  name.txt <- vapply(parts, paste, character(1), collapse = ";")
+  lab.txt  <- trimws(as.character(al$aru.label))
+  combo    <- paste(key(name.txt), key(lab.txt), sep = "\r")
+
+  ## the merged rows, all versions together (columns of every version kept)
+  dl <- data.list[vapply(data.list, function(d) is.data.frame(d) && nrow(d) > 0, logical(1))]
+  all.cols <- unique(unlist(lapply(dl, names)))
+  rows <- if (length(dl)) do.call(rbind, lapply(dl, function(d) { for (h in setdiff(all.cols, names(d))) d[[h]] <- NA; d[all.cols] })) else NULL
+  if (!is.null(rows)) rownames(rows) <- NULL
+  night <- if (is.null(rows)) as.Date(character(0)) else sitevisit.to.date(rows$date)
+  rk    <- if (is.null(rows)) character(0) else key(rows$aru.name)
+  used  <- rep(FALSE, length(rk))
+
+  stamp <- format(Sys.time(), "%Y%m%d%H%M%S")
+  clean <- function(x) gsub('[\\\\/:*?"<>|]+', "", x)
+  if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
+  out <- none
+  for (cb in unique(combo)) {
+    r <- which(combo == cb)
+    aru <- unique(key(unlist(parts[r])))
+    nm <- name.txt[r[1]]; lb <- lab.txt[r[1]]
+    hit <- rep(FALSE, length(rk))
+    for (j in r) hit <- hit | (rk %in% aru & !is.na(night) & (is.na(d0[j]) | night >= d0[j]) & (is.na(d1[j]) | night <= d1[j]))
+    if (!any(hit)) {
+      other <- if (is.data.frame(log) && nrow(log)) unique(log$version[key(log$aru.name) %in% aru & !log$version %in% names(data.list)]) else character(0)
+      cat(sprintf("NOTE: %s - ARU.name %s / site %s: no data in its aru.list dates%s - no file saved.\n", FN, nm, lb,
+                  if (length(other)) paste0(" (its summary files are ", paste(other, collapse = " / "), ", not loaded by ", FN, ")") else ""))
+      out <- rbind(out, data.frame(aru.name = nm, aru.label = lb, date.start = NA_character_, date.end = NA_character_,
+                                   records = 0L, file = NA_character_, stringsAsFactors = FALSE))
+      next
+    }
+    used <- used | hit
+    d <- rows[hit, , drop = FALSE]
+    p <- match("aru.name", names(d))
+    d <- cbind(d[seq_len(p)], aru.label = lb, d[-seq_len(p)], stringsAsFactors = FALSE)
+    rownames(d) <- NULL
+    dmin <- format(min(night[hit]), "%Y%m%d"); dmax <- format(max(night[hit]), "%Y%m%d")
+    lg <- if (is.data.frame(log) && nrow(log)) log[key(log$aru.name) %in% aru, , drop = FALSE] else NULL
+    file <- file.path(dir.save, clean(paste0("ARU.name", nm, "_site", lb, "_", dmin, "to", dmax, "_", stamp, ".xlsx")))
+    tabs <- sv$std(list(data = d, log = lg))
+    tabs <- tabs[c("data", "log", setdiff(names(tabs), c("data", "log")))]        # tab 1 data, tab 2 log
+    saved <- sv$out(tabs, file, function(.f) util_save_xlsx(tabs, .f))
+    out <- rbind(out, data.frame(aru.name = nm, aru.label = lb, date.start = format(min(night[hit])), date.end = format(max(night[hit])),
+                                 records = nrow(d), file = if (is.na(saved)) NA_character_ else basename(file), stringsAsFactors = FALSE))
+  }
+
+  ## data rows in no aru.list combination
+  if (any(!used)) {
+    tab <- table(rows$aru.name[!used])
+    cat(sprintf("NOTE: %s - %d data row(s) in no aru.list $aru.name / $date.start - $date.end - not in any ARU file (%s).\n", FN,
+                sum(!used), paste(sprintf("%s: %d", names(tab), as.integer(tab)), collapse = ", ")))
+  }
+  cat(sprintf("%s: ARU files (one per aru.list $aru.name / $aru.label):\n", FN))
+  print(out, row.names = FALSE)
+  invisible(out)
 }

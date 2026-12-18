@@ -405,7 +405,7 @@ lg <- function(L, f) L[L$filename == f, ]
 
 if (exists("batz.merge_sm.logfiles")) {
   cat("\n=== batz.merge_sm.logfiles(): real NWS01-03 + synthetic ===\n")
-  r <- batz.merge_sm.logfiles(test.dir, dir.sub = TRUE, log.file = TRUE)
+  r <- batz.merge_sm.logfiles(dir.load = test.dir, dir.sub = TRUE, log.file = TRUE)
   print(log.file_sm[, c("aru.name","filename","version","date.start","date.end","date.unique","date.range","records","load.status")])
   ok(setequal(names(r), c("SM4","SM5_1.5","SM5_1.6","log.file_sm")), "returns SM4, SM5_1.5, SM5_1.6, log.file_sm")
   ok(all(c("SM4","SM5_1.5","SM5_1.6","log.file_sm") %in% ls(globalenv())), "all four auto-assigned")
@@ -438,12 +438,12 @@ if (exists("batz.merge_sm.logfiles")) {
 if (exists("batz.merge_sm5.logfiles")) {
   cat("\n=== batz.merge_sm5.logfiles() ===\n")
   rm(list = intersect(c("SM4","SM5_1.5","SM5_1.6","log.file_sm5"), ls(globalenv())), envir = globalenv())
-  r <- batz.merge_sm5.logfiles(test.dir, dir.sub = TRUE, log.file = TRUE)
+  r <- batz.merge_sm5.logfiles(dir.load = test.dir, dir.sub = TRUE, log.file = TRUE)
   ok(setequal(names(r), c("SM5_1.5","SM5_1.6","log.file_sm5")) && !exists("SM4", envir = globalenv()), "returns SM5_1.5, SM5_1.6, log.file_sm5 only")
   a <- lg(log.file_sm5,"AYERS_A_Summary.txt")
   ok(a$version == "SM4" && a$load.status == "Failure" && grepl("not loaded by batz.merge_sm5.logfiles", a$reason), "SM4 file skipped with version SM4")
   ok(nrow(SM5_1.6) == 2 && nrow(SM5_1.5) > 78000, "both SM5 frames filled")
-  r2 <- batz.merge_sm5.logfiles(test.dir, dir.sub = TRUE)
+  r2 <- batz.merge_sm5.logfiles(dir.load = test.dir, dir.sub = TRUE)
   ok(is.null(r2$log.file_sm5), "log.file = FALSE omits the log")
   if (exists("batz.merge_sm.logfiles"))
     ok(exists("log.file_sm") && nrow(log.file_sm) == 8, "log.file_sm (all-units log) not overwritten by the SM5 run")
@@ -451,7 +451,7 @@ if (exists("batz.merge_sm5.logfiles")) {
 
 if (exists("batz.merge_sm4.logfiles")) {
   cat("\n=== batz.merge_sm4.logfiles() ===\n")
-  r <- batz.merge_sm4.logfiles(test.dir, dir.sub = TRUE, log.file = TRUE)
+  r <- batz.merge_sm4.logfiles(dir.load = test.dir, dir.sub = TRUE, log.file = TRUE)
   L <- log.file_sm4
   ok(identical(names(L), c("aru.name","filename","version","date.start","date.end","date.unique","date.range","records","load.status","reason","filepath")), "log has new $version column after $filename")
   ok(nrow(sm4logs.merged) == 2 && all(sm4logs.merged$aru.name == "AYERS"), "only the SM4 file merged")
@@ -461,10 +461,10 @@ if (exists("batz.merge_sm4.logfiles")) {
   d <- file.path(tempdir(), "sm4bad"); dir.create(d, showWarnings = FALSE)
   writeLines(c("DATE,TIME,LAT,NS,LON,EW,POWER(V),#FILES,#SCRUBBED,MIC0 TYPE","2026-Jun-05,20:00:00,44.5,N,70.6,W,12.1,10,0,U2"), file.path(d,"BADHEADER_A_Summary.txt"))
   writeLines("DATE,TIME,LAT,NS,LON,EW,POWER(V),TEMP(C),#FILES,#SCRUBBED,MIC0 TYPE", file.path(d,"EMPTY_A_Summary.txt"))
-  batz.merge_sm4.logfiles(d, log.file = TRUE)
+  batz.merge_sm4.logfiles(dir.load = d, log.file = TRUE)
   ok(lg(log.file_sm4,"BADHEADER_A_Summary.txt")$reason == "These headers are missing: temp_c", "SM4 missing-header reason unchanged")
   ok(lg(log.file_sm4,"EMPTY_A_Summary.txt")$reason == "no data" && nrow(sm4logs.merged) == 0, "SM4 no-data reason unchanged; empty result ok")
-  e <- tempfile(); dir.create(e); batz.merge_sm4.logfiles(e, log.file = TRUE)
+  e <- tempfile(); dir.create(e); batz.merge_sm4.logfiles(dir.load = e, log.file = TRUE)
   ok(nrow(log.file_sm4) == 0 && "version" %in% names(log.file_sm4), "empty folder: 0-row log keeps all columns")
 }
 if (exists("batz.merge_sm.logfiles") && exists("batz.merge_sm5.logfiles") && exists("batz.merge_sm4.logfiles"))
@@ -487,7 +487,7 @@ cat("\nALL TESTS PASSED\n")
 test.dir <- "/home/claude/refdb/sm4_test"
 
 cat("=== log.file = TRUE, dir.sub = TRUE (all 6 fixtures) ===\n")
-res1 <- batz.merge_sm4.logfiles(test.dir, dir.sub = TRUE, log.file = TRUE)
+res1 <- batz.merge_sm4.logfiles(dir.load = test.dir, dir.sub = TRUE, log.file = TRUE)
 cat("\ndim sm4logs.merged:", paste(dim(sm4logs.merged), collapse = " x "), "\n")
 print(sm4logs.merged[, c("aru.name", "date", "time", "lat", "longitude")])
 cat("\nlog.file_sm4:\n")
@@ -533,14 +533,14 @@ cat("\n=== log.file = FALSE (log.file_sm4 should not be created) ===\n")
 if (exists("log.file_sm4", envir = .GlobalEnv, inherits = FALSE)) {
   rm(log.file_sm4, envir = .GlobalEnv)
 }
-res2 <- batz.merge_sm4.logfiles(test.dir, dir.sub = TRUE, log.file = FALSE)
+res2 <- batz.merge_sm4.logfiles(dir.load = test.dir, dir.sub = TRUE, log.file = FALSE)
 stopifnot(is.null(res2$log.file_sm4))
 stopifnot(!exists("log.file_sm4", envir = .GlobalEnv, inherits = FALSE))
 cat("[PASS] log.file = FALSE correctly omits log.file_sm4\n")
 
 cat("\n=== empty directory ===\n")
 empty.dir <- tempfile(); dir.create(empty.dir)
-res3 <- batz.merge_sm4.logfiles(empty.dir, log.file = TRUE)
+res3 <- batz.merge_sm4.logfiles(dir.load = empty.dir, log.file = TRUE)
 stopifnot(nrow(sm4logs.merged) == 0, nrow(log.file_sm4) == 0)
 cat("[PASS] empty directory: 0 rows, 0 log rows, no error\n")
 
@@ -562,7 +562,7 @@ lp.write("NOPE_A_Summary.csv",              "2026-Jun-09")                    # 
 lp.write("NOPE_C_Summary.txt",              "2026-Jun-09")                    # not A/B
 lp.write("NOPE_A_Summary.txt.bak",          "2026-Jun-09")                    # not ending .txt
 
-batz.merge_sm4.logfiles(lp.dir, dir.sub = TRUE, log.file = TRUE)
+batz.merge_sm4.logfiles(dir.load = lp.dir, dir.sub = TRUE, log.file = TRUE)
 stopifnot(nrow(log.file_sm4) == 4,
           !any(grepl("NOPE", log.file_sm4$filename)),
           "WTG-GOM102_A_Summary - Copy.txt" %in% log.file_sm4$filename,
@@ -572,9 +572,53 @@ stopifnot(nrow(sm4logs.merged) == 4,
           sum(sm4logs.merged$aru.name == "WTG-GOM102") == 2)
 cat("[PASS] ' - Copy' duplicate rows removed by duplicates.remove; aru.name = WTG-GOM102\n")
 
-batz.merge_sm4.logfiles(lp.dir, dir.sub = TRUE, log.file = TRUE,
+batz.merge_sm4.logfiles(dir.load = lp.dir, dir.sub = TRUE, log.file = TRUE,
                        load.pattern = c("*_A_Summary.txt", "*_B_Summary.txt"))
 stopifnot(nrow(log.file_sm4) == 2)
 cat("[PASS] old pattern still works when passed explicitly (2 files)\n")
 
 cat("\nORIGINAL SM4 TESTS PASSED\n")
+
+## ---- ARU files: one workbook per aru.list $aru.name / $aru.label (2026-12-17) ----
+## Self-contained: needs the installed Batz package and readxl.
+library(Batz)
+okA <- function(cond, msg) { if (!isTRUE(cond)) stop("FAILED: ", msg, call. = FALSE); cat("ok -", msg, "\n") }
+da <- file.path(tempdir(), "sm_arufiles"); unlink(da, recursive = TRUE); dir.create(da)
+writeLines(c("DATE,TIME,LAT,NS,LON,EW,POWER(V),TEMP(C),#FILES,#SCRUBBED,MIC0 TYPE",
+             "2026-Jun-05,20:00:00,44.5,N,70.6,W,12.1,18.5,10,0,U2",
+             "2026-Jun-06,20:00:00,44.5,N,70.6,W,12.0,17.0,12,1,U2",
+             "2026-Jun-20,20:00:00,44.5,N,70.6,W,12.0,17.0,12,1,U2"), file.path(da, "AYERS_A_Summary.txt"))
+writeLines(c("DATE,TIME,LAT,NS,LON,EW,POWER(V),TEMP(C),#ACFILES,#ACL,#ACR",
+             "2026-Jun-05,20:00:00,43.6,N,71.7,W,5.1,19.0,30,15,15",
+             "2026-Jun-06,20:00:00,43.6,N,71.7,W,5.0,18.0,28,14,14"), file.path(da, "NWS01_A_Summary.txt"))
+al <- data.frame(aru.name   = c("AYERS", "AYERS", "NWS01", "AYERS;NWS01", "GHOST"),
+                 aru.label  = c("Gulf Dam", "Childs Road", "Times Square", "All ARUs", "Nowhere"),
+                 date.start = c("6/1/2026", "6/15/2026", "6/1/2026", "6/1/2026", "6/1/2026"),
+                 date.end   = c("6/10/2026", "6/30/2026", "6/30/2026", "6/30/2026", "6/30/2026"))
+oa <- file.path(tempdir(), "sm_arufiles_out"); unlink(oa, recursive = TRUE)
+batz.merge_sm4.logfiles(aru.list = al, dir.load = da, dir.save = oa)
+fa <- list.files(oa)
+print(fa)
+okA(length(fa) == 3, "one workbook per aru.list $aru.name / $aru.label with data")
+okA(all(grepl("^ARU\\.name.+_site.+_[0-9]{8}to[0-9]{8}_[0-9]{14}\\.xlsx$", fa)), "names ARU.name<aru.name>_site<aru.label>_<min>to<max>_<timestamp>.xlsx")
+okA(!any(grepl("GHOST", fa)), "aru.list row with no data: no file")
+f1 <- file.path(oa, fa[1])
+okA(identical(readxl::excel_sheets(f1)[1:2], c("data", "log")), "tab 1 = data, tab 2 = log")
+okA(all(c("function.inputs", "aru.list") %in% readxl::excel_sheets(f1)), "function.inputs and aru.list tabs")
+d1 <- as.data.frame(readxl::read_excel(f1, "data"))
+okA(identical(names(d1)[1:2], c("aru.name", "aru.label")), "$aru.label right after $aru.name")
+if (any(grepl("siteGulf Dam_20260605to20260606", fa)))
+  okA(nrow(as.data.frame(readxl::read_excel(file.path(oa, grep("siteGulf Dam", fa, value = TRUE)), "data"))) == 2,
+      "Gulf Dam: only the rows in its $date.start - $date.end (6/5, 6/6)")
+## no aru.list: no files
+ob <- file.path(tempdir(), "sm_arufiles_none"); unlink(ob, recursive = TRUE)
+batz.merge_sm4.logfiles(dir.load = da, dir.save = ob)
+okA(!dir.exists(ob) || !length(list.files(ob)), "no aru.list: no files saved")
+## save.auto = FALSE: no files
+oc <- file.path(tempdir(), "sm_arufiles_false"); unlink(oc, recursive = TRUE)
+batz.merge_sm4.logfiles(aru.list = al, dir.load = da, save.auto = FALSE, dir.save = oc)
+okA(!dir.exists(oc), "save.auto = FALSE: nothing saved")
+## unreadable aru.list date stops
+e <- try(batz.merge_sm4.logfiles(aru.list = transform(al, date.start = "not a date"), dir.load = da, dir.save = oc), silent = TRUE)
+okA(inherits(e, "try-error") && grepl("not read as dates", e), "unreadable aru.list date stops")
+cat("\nARU FILES TESTS PASSED\n")
