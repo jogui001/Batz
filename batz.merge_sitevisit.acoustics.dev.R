@@ -40,7 +40,7 @@ m1b <- batz.merge_sitevisit.acoustics(dir.load = dir.out, load.pattern = "old.sp
 stopifnot(all(m1b$quad$measurement.units == m$quad$measurement.units, na.rm = TRUE))
 openxlsx::getSheetNames(m$file[1])                                   # quad, habitat, service
 
-## ---- TEST 2: form.list adds a form version and a new tab -------------------
+## ---- TEST 2: survey123.forms_new.headers adds a form version and a new tab -------------------
 h <- Batz:::survey123.forms()$habitat
 newver <- data.frame(`aru.habitat_batz.headers` = h$`aru.habitat_batz.headers`, batz.headers = h$batz.headers,
                      coastal_2027 = paste0(h$inland_2026, " (2027)"), check.names = FALSE)
@@ -50,15 +50,23 @@ newtab <- data.frame(`aru.mobile_batz.headers` = c("aru.mobile$aru.name", "aru.m
 d3 <- file.path(dir.out, "data3"); dir.create(d3, recursive = TRUE, showWarnings = FALSE)
 openxlsx::write.xlsx(list(mob = data.frame(Site = c("A1", "A2"), Date = "2027-07-01", Route = "R1")),
                      file.path(d3, "mobile_deployments.xlsx"), overwrite = TRUE)
-m2 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d3, form.list = list(habitat = newver, newtab), dir.save = d3)
+m2 <- batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d3, survey123.forms_new.headers = list(habitat = newver, newtab), dir.save = d3)
 stopifnot("mobile" %in% names(m2), nrow(m2$mobile) == 2, m2$mobile$route.name[1] == "R1",
           "coastal_2027" %in% names(m2$headers.db$habitat),            # version added as a column
           all(c("inland_2026", "coastal_2027") %in% names(m2$headers.db$habitat)),
           "mobile" %in% names(m2$headers.db))
 
+## TEST 2b: project.name is the first argument, survey123.forms_new.headers sits with the
+## optional settings (after sunregion); the old name form.list is no longer accepted
+an <- names(formals(batz.merge_sitevisit.acoustics))
+stopifnot(identical(an[1:2], c("project.name", "dir.load")),
+          match("survey123.forms_new.headers", an) == match("sunregion", an) + 1, !"form.list" %in% an)
+e <- try(batz.merge_sitevisit.acoustics(dir.load = d3, form.list = NA), silent = TRUE)
+stopifnot(inherits(e, "try-error"), grepl("unused argument", e))
+
 ## ---- TEST 3: errors ---------------------------------------------------------
 try(batz.merge_sitevisit.acoustics(dir.load = dir.data, load.pattern = "*nothing*.xlsx"))          # no files
-try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d3, form.list = list(bad = data.frame(a = 1, b = 2)))) # bad tab
+try(batz.merge_sitevisit.acoustics(load.pattern = old.pattern, dir.load = d3, survey123.forms_new.headers = list(bad = data.frame(a = 1, b = 2)))) # bad tab
 
 ## ---- TEST 4: workbooks that can't be opened (2026-10-30) --------------------
 ## 4a: open the FY26 SiteMaintenance & Retrieval workbook in Excel, then run:

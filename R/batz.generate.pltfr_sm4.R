@@ -183,7 +183,10 @@
 #'     give \code{$time.on} / \code{$time.off} as \code{deployment} /
 #'     \code{recovery}, \code{sunset} or \code{sunrise} plus or minus
 #'     minutes (e.g. \code{sunset-30}; \code{suntimes} \code{$sunset} /
-#'     \code{$sunrise} of each date), or \code{HH:MM}; a
+#'     \code{$sunrise} of each date), \code{HH:MM}, or \code{set.up} /
+#'     \code{take.down} (each night's first and last check: ARUs switched on
+#'     and off by hand, e.g. \code{net.monitoring}; never picked as the most
+#'     likely schedule); a
 #'     \code{$recording.interval} of \code{"XXonXXoff"} records XX minutes,
 #'     then pauses XX minutes; any other value (e.g. \code{"constant"})
 #'     records the whole period. All divisions together are the time the unit
@@ -542,7 +545,7 @@ plotframe.sm4.expected <- function(sched, sc.all, suntimes, d, I, trim, aru.sche
   ## ---- recording windows of a set of schedule divisions over [from, to] ----
   parse.at <- function(x) {
     x <- gsub("\\s+", "", tolower(x))
-    if (x %in% c("deployment", "recovery")) return(list(type = x, off = 0))
+    if (x %in% c("deployment", "recovery", "set.up", "take.down")) return(list(type = x, off = 0))
     m <- regmatches(x, regexec("^(sunset|sunrise)([+-][0-9]+)?$", x))[[1]]
     if (length(m)) return(list(type = m[2], off = if (nzchar(m[3])) as.numeric(m[3]) * 60 else 0))
     m <- regmatches(x, regexec("^([0-9]{1,2}):([0-9]{2})$", x))[[1]]
@@ -569,6 +572,11 @@ plotframe.sm4.expected <- function(sched, sc.all, suntimes, d, I, trim, aru.sche
       if (is.null(on) || is.null(off)) {
         if (!quiet) cat("NOTE: ", FN, " - aru.schedule '", label, "': time.on/time.off '", rows$time.on[r], "'/'",
                         rows$time.off[r], "' not readable - division skipped.\n", sep = "")
+        next
+      }
+      if ("set.up" %in% on$type || "take.down" %in% off$type) {   # net ARUs: each night's first to last check
+        tt <- d$t[ak(d$aru.name) == k & d$t >= from & d$t <= to]
+        for (v in split(tt, noon.of(tt))) if (max(v) > min(v)) w[[length(w) + 1]] <- c(min(v), max(v))
         next
       }
       ons <- if (on$type == "deployment") from else vapply(days, function(dy) anchor(on, dy), numeric(1))
@@ -619,7 +627,8 @@ plotframe.sm4.expected <- function(sched, sc.all, suntimes, d, I, trim, aru.sche
       if (!length(b) || !length(obs)) return(0)
       length(intersect(b, obs)) / length(union(b, obs))
     }
-    cand <- unique(sc.all$aru.schedule)
+    by.hand <- grepl("set\\.up|take\\.down", tolower(paste(sc.all$time.on, sc.all$time.off)))   # fits any ARU, so never the "most likely" one
+    cand <- unique(sc.all$aru.schedule[!by.hand])
     sc.score <- vapply(cand, function(nm) score(windows(rows.of(nm), from, to, k, nm, quiet = TRUE)), numeric(1))
     ## the unit's own nightly pattern: median start and end of its recording each monitoring night
     nights <- split(x$t, noon.of(x$t))

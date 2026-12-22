@@ -5,7 +5,6 @@
 \title{Merge Survey123 ARU site-visit forms into one workbook with Batz headers}
 \usage{
 batz.merge_sitevisit.acoustics(
-  form.list = NA,
   project.name = batz.util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = TRUE,
@@ -22,17 +21,12 @@ batz.merge_sitevisit.acoustics(
   project.merged = FALSE,
   save.name = NULL,
   sunregion = "discrete",
+  survey123.forms_new.headers = NA,
   time.zone = "America/New_York",
   beep.finished = "FALSE"
 )
 }
 \arguments{
-\item{form.list}{(optional, default = \code{NA}) \code{NA} (default), the path to a workbook laid out like
-\code{Survey123_aruforms all headers.xlsx}, a data frame, or a named list
-of data frames. New form versions / tabs / choices to add to the internal
-Survey123 forms database for this run (see
-Details, "Adding forms").}
-
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. The projects placed
 into the output files: one or more project names (a vector, or one text
 with names separated by ";"), matched to \code{$project.name} ignoring
@@ -127,6 +121,12 @@ site's \code{$aru.name}, \code{$longitude} and \code{$latitude}.
 coordinates are the central point (mean longitude and latitude) of all
 the project's sites.}
 
+\item{survey123.forms_new.headers}{(optional, default = \code{NA}) \code{NA} (default), the path to a workbook laid out like
+\code{Survey123_aruforms all headers.xlsx}, a data frame, or a named list
+of data frames. New form versions / tabs / choices to add to the internal
+Survey123 forms database for this run (see
+Details, "Adding forms").}
+
 \item{time.zone}{(optional, default = \code{"America/New_York"}) Character, default \code{"America/New_York"}. The ARU
 list's \code{$time.zone} for every site.}
 
@@ -152,13 +152,13 @@ vector with either 1 element or 3 elements made up of "T"/"F" and/or
 \value{
 Invisibly, a list: one data frame per form type (\code{$quad},
 \code{$habitat}, \code{$service}, plus any tab added through
-\code{form.list}), \code{$deployment.history} and
+\code{survey123.forms_new.headers}), \code{$deployment.history} and
 \code{$aru.scheduals} (Details, "Deployment history"), \code{$log} (one
 row per sheet read: \code{$file},
 \code{$sheet}, \code{$tab}, \code{$form.version}, \code{$rows},
 \code{$headers.matched}, \code{$headers.not.used}), \code{$headers.db}
 (the Survey123 forms database used, including
-anything added through \code{form.list}) and \code{$file} (the
+anything added through \code{survey123.forms_new.headers}) and \code{$file} (the
 workbooks written, named by project, \code{"Multipleprojects"} for the
 all-projects workbook). The data frames hold every project kept; each
 workbook holds its project's records. The row count of each tab of each
@@ -194,7 +194,7 @@ may use the old spellings \code{measurment.units} /
 \code{microphone.callibration_value} (and the others in
 \code{survey123.ref.renamed()}); they are read as the corrected headers.
 
-\strong{Adding forms (\code{form.list}).} Each tab given is merged into the
+\strong{Adding forms (\code{survey123.forms_new.headers}).} Each tab given is merged into the
 database for this run: tabs \code{quad}, \code{habitat}, \code{service} and
 \code{Choices} add their versions / choices to the existing ones (a version
 already in the database is replaced), and any other tab becomes a new form

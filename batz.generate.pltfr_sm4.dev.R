@@ -48,6 +48,13 @@ fs <- as.data.frame(readxl::read_excel(f.sm4[1], "function.inputs"))
 ok(identical(names(fs), c("input", "value.entered", "value.used")) && fs$value.used[fs$input == "project.name"] == "Bristol NH",
    "function.inputs: input / value.entered / value.used, project.name used")
 
+## ---- net.monitoring (2026-12-21): on and off by hand, scheduled = each night's first to last check ----
+net <- rbind(mk("2026-06-26 20:00:00", 241), mk("2026-06-27 20:30:00", 181)); net$aru.name <- "NET1"
+pn <- batz.generate.pltfr_sm4(net, dir.save = NULL, aru.schedule = "net.monitoring")
+ok(all(pn$aru.schedule == "net.monitoring") && !any(pn$time >= "06:00:00" & pn$time < "19:00:00"), "net.monitoring: the day between two net nights is not scheduled")
+out <- capture.output(pi <- batz.generate.pltfr_sm4(net, dir.save = NULL))
+ok(!any(pi$aru.schedule == "net.monitoring"), "net.monitoring is never the most likely schedule")
+
 ## ---- 2. buffer = 0: the 3 late checks no longer count as one run -------------
 pf0 <- batz.generate.pltfr_sm4(d, dir.save = NULL, buffer = 0)
 print(pf0[pf0$time == "22:00:00", c("time", "mins.oper")])

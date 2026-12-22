@@ -14,7 +14,7 @@
 G1N <- c("data", "aru.list", "suntimes", "fig.list", "aes.plotopts", "weather")   # numbered, in this order
 G1 <- c("data", "date", "time", "weather", "aru.list", "fig.list", "aes.plotopts", "suntimes", "mic",
         "recode.table", "aru.combo", "aru.recode", "community.recode", "headers.table", "equipment.inventory",
-        "site.metadata", "aru.scheduals_new", "family.ref", "sunregion.list", "mobile.nights", "form.list", "refdb")
+        "site.metadata", "aru.scheduals_new", "family.ref", "sunregion.list", "mobile.nights", "refdb")
 G2 <- c("project.name", "dir.load", "dir.sub", "load.pattern", "save.auto", "dir.save")
 G5 <- c("beep.finished")
 

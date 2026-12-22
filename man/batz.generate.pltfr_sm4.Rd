@@ -218,7 +218,10 @@ pattern is used instead (NOTE).
 give \code{$time.on} / \code{$time.off} as \code{deployment} /
 \code{recovery}, \code{sunset} or \code{sunrise} plus or minus
 minutes (e.g. \code{sunset-30}; \code{suntimes} \code{$sunset} /
-\code{$sunrise} of each date), or \code{HH:MM}; a
+\code{$sunrise} of each date), \code{HH:MM}, or \code{set.up} /
+\code{take.down} (each night's first and last check: ARUs switched on
+and off by hand, e.g. \code{net.monitoring}; never picked as the most
+likely schedule); a
 \code{$recording.interval} of \code{"XXonXXoff"} records XX minutes,
 then pauses XX minutes; any other value (e.g. \code{"constant"})
 records the whole period. All divisions together are the time the unit

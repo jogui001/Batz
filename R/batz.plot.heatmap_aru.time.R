@@ -1062,6 +1062,9 @@ sm4heat_schedule_window <- function(pd, sdb, y.ref.noon, bin.minutes, job.label)
       if (!is.null(sc)) sc[tolower(sc$aru.schedule) == tolower(n), , drop = FALSE] else NULL
     if (is.null(rows) || !nrow(rows)) { unknown <- c(unknown, n); next }
     for (r in seq_len(nrow(rows))) {
+      if (grepl("set\\.up|take\\.down", tolower(paste(rows$time.on[r], rows$time.off[r])))) {   # switched on / off by hand: the plotted range
+        ons <- c(ons, tiles[1]); offs <- c(offs, tiles[2]); next
+      }
       a <- at(rows$time.on[r], FALSE); b <- at(rows$time.off[r], TRUE)
       if (is.na(a) || is.na(b)) { if (grepl("sun", tolower(paste(rows$time.on[r], rows$time.off[r])))) nosun <- TRUE else unknown <- c(unknown, n); next }
       if (b <= a) { a <- 0; b <- 1440 }                           # crosses noon: the whole window

@@ -5,11 +5,6 @@
 #' merges them into one Excel file with standardized (Batz) headers - one tab
 #' per form type (\code{quad}, \code{habitat}, \code{service}).
 #'
-#' @param form.list (optional, default = \code{NA}) \code{NA} (default), the path to a workbook laid out like
-#'   \code{Survey123_aruforms all headers.xlsx}, a data frame, or a named list
-#'   of data frames. New form versions / tabs / choices to add to the internal
-#'   Survey123 forms database for this run (see
-#'   Details, "Adding forms").
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. The projects placed
 #'   into the output files: one or more project names (a vector, or one text
 #'   with names separated by ";"), matched to \code{$project.name} ignoring
@@ -90,6 +85,11 @@
 #'   \code{"pooled"}: \code{$sunregion} is the project name, and its
 #'   coordinates are the central point (mean longitude and latitude) of all
 #'   the project's sites.
+#' @param survey123.forms_new.headers (optional, default = \code{NA}) \code{NA} (default), the path to a workbook laid out like
+#'   \code{Survey123_aruforms all headers.xlsx}, a data frame, or a named list
+#'   of data frames. New form versions / tabs / choices to add to the internal
+#'   Survey123 forms database for this run (see
+#'   Details, "Adding forms").
 #' @param time.zone (optional, default = \code{"America/New_York"}) Character, default \code{"America/New_York"}. The ARU
 #'   list's \code{$time.zone} for every site.
 #' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
@@ -113,13 +113,13 @@
 #'
 #' @return Invisibly, a list: one data frame per form type (\code{$quad},
 #'   \code{$habitat}, \code{$service}, plus any tab added through
-#'   \code{form.list}), \code{$deployment.history} and
+#'   \code{survey123.forms_new.headers}), \code{$deployment.history} and
 #'   \code{$aru.scheduals} (Details, "Deployment history"), \code{$log} (one
 #'   row per sheet read: \code{$file},
 #'   \code{$sheet}, \code{$tab}, \code{$form.version}, \code{$rows},
 #'   \code{$headers.matched}, \code{$headers.not.used}), \code{$headers.db}
 #'   (the Survey123 forms database used, including
-#'   anything added through \code{form.list}) and \code{$file} (the
+#'   anything added through \code{survey123.forms_new.headers}) and \code{$file} (the
 #'   workbooks written, named by project, \code{"Multipleprojects"} for the
 #'   all-projects workbook). The data frames hold every project kept; each
 #'   workbook holds its project's records. The row count of each tab of each
@@ -149,7 +149,7 @@
 #' \code{microphone.callibration_value} (and the others in
 #' \code{survey123.ref.renamed()}); they are read as the corrected headers.
 #'
-#' \strong{Adding forms (\code{form.list}).} Each tab given is merged into the
+#' \strong{Adding forms (\code{survey123.forms_new.headers}).} Each tab given is merged into the
 #' database for this run: tabs \code{quad}, \code{habitat}, \code{service} and
 #' \code{Choices} add their versions / choices to the existing ones (a version
 #' already in the database is replaced), and any other tab becomes a new form
@@ -383,8 +383,7 @@
 #' }
 #'
 #' @export
-batz.merge_sitevisit.acoustics <- function(form.list = NA,
-                                           project.name = batz.util_session.default("project.name", ""),
+batz.merge_sitevisit.acoustics <- function(project.name = batz.util_session.default("project.name", ""),
                                            dir.load = getwd(),
                                            dir.sub = TRUE,
                                            load.pattern = c("*aruHabitat*.xlsx",
@@ -405,6 +404,7 @@ batz.merge_sitevisit.acoustics <- function(form.list = NA,
                                            project.merged = FALSE,
                                            save.name = NULL,
                                            sunregion = "discrete",
+                                           survey123.forms_new.headers = NA,
                                            time.zone = "America/New_York",
                                            beep.finished = "FALSE") {
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
@@ -423,7 +423,7 @@ batz.merge_sitevisit.acoustics <- function(form.list = NA,
   key <- function(x) tolower(gsub("[^A-Za-z0-9]", "", x))
   is.blank <- function(x) is.na(x) | !nzchar(trimws(as.character(x))) | tolower(trimws(as.character(x))) %in% c("na", "n/a")
 
-  ## --- 1. header database (+ form.list) ----------------------------------
+  ## --- 1. header database (+ survey123.forms_new.headers) ----------------------------------
   db <- survey123.forms()                     # Batz_reference_db tabs DB_s123.forms.*
   ch <- db$Choices
   tab.col <- function(d) grep("^aru\\..*_Batz\\.headers", names(d), ignore.case = TRUE)[1]
@@ -484,7 +484,7 @@ batz.merge_sitevisit.acoustics <- function(form.list = NA,
     if (is.character(x)) {
       out <- list()
       for (f in x) {
-        if (!file.exists(f)) stop("form.list file not found: ", f, call. = FALSE)
+        if (!file.exists(f)) stop("survey123.forms_new.headers file not found: ", f, call. = FALSE)
         for (s in xl.sheets(f)) {
           out[[s]] <- as.data.frame(readxl::read_excel(f, s, col_types = "text", .name_repair = "minimal"),
                                     check.names = FALSE, stringsAsFactors = FALSE)
@@ -494,15 +494,15 @@ batz.merge_sitevisit.acoustics <- function(form.list = NA,
     }
     if (is.data.frame(x)) return(list(x))
     if (is.list(x)) return(x)
-    stop("form.list must be NA, a workbook path, a data frame or a named list of data frames.", call. = FALSE)
+    stop("survey123.forms_new.headers must be NA, a workbook path, a data frame or a named list of data frames.", call. = FALSE)
   }
-  add <- read.tab.list(form.list)
+  add <- read.tab.list(survey123.forms_new.headers)
   for (i in seq_along(add)) {
     d <- as.data.frame(add[[i]], check.names = FALSE, stringsAsFactors = FALSE)
     d <- d[, nzchar(names(d)), drop = FALSE]
     nm <- if (!is.null(names(add)) && nzchar(names(add)[i])) names(add)[i] else ""
     if (tolower(nm) == "choices" || all(c("list_name", "name", "label") %in% names(d))) {
-      if (!all(c("list_name", "name", "label") %in% names(d))) stop("form.list Choices tab needs list_name, name and label columns.", call. = FALSE)
+      if (!all(c("list_name", "name", "label") %in% names(d))) stop("survey123.forms_new.headers Choices tab needs list_name, name and label columns.", call. = FALSE)
       d <- d[, c("list_name", "name", "label")]
       d[] <- lapply(d, function(v) trimws(as.character(v)))
       d <- d[!is.blank(d$list_name), , drop = FALSE]
@@ -513,7 +513,7 @@ batz.merge_sitevisit.acoustics <- function(form.list = NA,
     th <- tab.col(d)
     bh <- which(tolower(names(d)) == "batz.headers")[1]
     if (ncol(d) < 3 || is.na(th) || is.na(bh)) {
-      stop("form.list tab '", nm, "' needs at least three columns: batz.headers, aru.<tabname>_batz.headers ",
+      stop("survey123.forms_new.headers tab '", nm, "' needs at least three columns: batz.headers, aru.<tabname>_batz.headers ",
            "and one or more form-version columns.", call. = FALSE)
     }
     if (!nzchar(nm)) {                        # tab name from aru.<tab>$...
@@ -543,7 +543,7 @@ batz.merge_sitevisit.acoustics <- function(form.list = NA,
       old$.k <- NULL; rownames(old) <- NULL
       db[[nm]] <- old[, c(kc, setdiff(names(old), kc)), drop = FALSE]
     }
-    cat("NOTE: form.list - tab '", nm, "' added/updated: ", paste(vers, collapse = ", "), "\n", sep = "")
+    cat("NOTE: survey123.forms_new.headers - tab '", nm, "' added/updated: ", paste(vers, collapse = ", "), "\n", sep = "")
   }
   db$Choices <- ch
   hdr <- to.long(db)
@@ -1090,7 +1090,6 @@ sitevisit.arulist <- function(out, sunregion = "discrete", date.buffer = "1 mont
   sk <- if (!is.null(sv) && nrow(sv)) key(get(sv, "project.name"), get(sv, "aru.name")) else character(0)
   sites <- unique(c(hk, sk))
   sites <- sites[!grepl("\\|$", sites)]                          # no aru.name
-  mdy <- function(d) ifelse(is.na(d), "", sprintf("%d/%d/%s", as.integer(format(d, "%m")), as.integer(format(d, "%d")), format(d, "%Y")))
   rows <- lapply(sites, function(k) {
     ih <- which(hk == k); is <- which(sk == k)
     src <- if (length(ih)) h[ih[1], ] else sv[is[1], ]
@@ -1127,6 +1126,36 @@ sitevisit.arulist <- function(out, sunregion = "discrete", date.buffer = "1 mont
       al$aru.schedule[i] <- paste(v, collapse = "; ")
     }
   }
+  al <- sitevisit.arulist.region(al, sunregion, nb)                # sun region, sun-region dates, dates as m/d/Y
+  ## sites missing a value
+  for (h2 in c("longitude", "latitude", "date.start", "date.end", "aru.schedule")) {
+    miss <- is.na(al[[h2]]) | (is.character(al[[h2]]) & !nzchar(al[[h2]]))
+    if (any(miss)) cat("NOTE: ARU list - no ", switch(h2, longitude = "longitude", latitude = "latitude",
+                                                      date.start = "deployment date (date.start)",
+                                                      date.end = "retrieval record (date.end)",
+                                                      aru.schedule = "aru.schedule in the deployment history"),
+                       " for ", sum(miss), " site(s): ", paste(al$project.name[miss], "/", al$aru.name[miss], collapse = "; "),
+                       " - left blank.\n", sep = "")
+  }
+  rownames(al) <- NULL
+  al[, c("project.name", "aru.name", "longitude", "latitude", "date.start", "date.end", "aru.schedule", "time.zone", "sunregion",
+         "sunregion.longitude", "sunregion.latitude", "sunregion_date.start", "sunregion_date.end")]
+}
+
+#' Sun region and sun-region dates of an ARU list (internal)
+#'
+#' Shared by \code{sitevisit.arulist()} and
+#' \code{batz.generate.aru.list_log.vettsheets()}. \code{al} has
+#' \code{$project.name}, \code{$aru.name}, \code{$longitude},
+#' \code{$latitude}, \code{$date.start} and \code{$date.end} (Dates);
+#' \code{nb} is \code{sitevisit.date.buffer(date.buffer)}. Adds
+#' \code{$sunregion}, \code{$sunregion.longitude},
+#' \code{$sunregion.latitude}, \code{$sunregion_date.start} and
+#' \code{$sunregion_date.end}; all dates are returned as m/d/Y text.
+#' @keywords internal
+#' @noRd
+sitevisit.arulist.region <- function(al, sunregion, nb) {
+  mdy <- function(d) ifelse(is.na(d), "", sprintf("%d/%d/%s", as.integer(format(d, "%m")), as.integer(format(d, "%d")), format(d, "%Y")))
   ## sun region
   if (sunregion == "pooled") {
     al$sunregion <- al$project.name
@@ -1158,19 +1187,7 @@ sitevisit.arulist <- function(out, sunregion = "discrete", date.buffer = "1 mont
   }
   al$sunregion_date.start <- mdy(sds); al$sunregion_date.end <- mdy(sde)
   al$date.start <- mdy(al$date.start); al$date.end <- mdy(al$date.end)
-  ## sites missing a value
-  for (h2 in c("longitude", "latitude", "date.start", "date.end", "aru.schedule")) {
-    miss <- is.na(al[[h2]]) | (is.character(al[[h2]]) & !nzchar(al[[h2]]))
-    if (any(miss)) cat("NOTE: ARU list - no ", switch(h2, longitude = "longitude", latitude = "latitude",
-                                                      date.start = "deployment date (date.start)",
-                                                      date.end = "retrieval record (date.end)",
-                                                      aru.schedule = "aru.schedule in the deployment history"),
-                       " for ", sum(miss), " site(s): ", paste(al$project.name[miss], "/", al$aru.name[miss], collapse = "; "),
-                       " - left blank.\n", sep = "")
-  }
-  rownames(al) <- NULL
-  al[, c("project.name", "aru.name", "longitude", "latitude", "date.start", "date.end", "aru.schedule", "time.zone", "sunregion",
-         "sunregion.longitude", "sunregion.latitude", "sunregion_date.start", "sunregion_date.end")]
+  al
 }
 
 
