@@ -400,6 +400,26 @@ the labels in the plot, as in \code{aru.list}), or \code{label=colour} pairs (e.
 \code{"North=blue;South=#d95f02"}). Any R colour name or hex code.
 Labels without a colour, and values that are not colours (NOTE), take
 the next colour of plotopts \code{legend.groupval.colors}.}
+\item{Optional: \code{$plot.set_label.header}}{The heading of
+\code{aru.list} (else of \code{data}) that holds the
+\code{$plot.set_label} labels, e.g. \code{"aru.site"} to colour the
+bars by site. Blank = \code{"aru.label"}. A heading in neither: NOTE,
+\code{"aru.label"} is used.}
+\item{Optional: \code{$plot.set_border}}{Labels whose bars get a border,
+separated by ";" (double quotes and case ignored), e.g.
+\code{"Net A; Net D"}; the other bars have none. The border takes
+plotopts \code{bar.border.color} (black) and
+\code{bar.border.linewidth}, or a colour of its own as
+\code{label=colour} (e.g. \code{"Net A=black;Net D=red"}). Bars stay
+side by side by \code{$aru.name}, so with two ARUs on a night one can
+have a border and the other none while both take the colour of their
+site. A legend lists the labels with and without a border (title:
+plotopts \code{legend.border.title}). Labels not in the plot are left
+out (NOTE). Not used with \code{$pool = TRUE} (NOTE). Blank (or
+\code{FALSE}): no borders.}
+\item{Optional: \code{$plot.set_border.header}}{The heading of
+\code{aru.list} (else of \code{data}) that holds the
+\code{$plot.set_border} labels. Blank = \code{"aru.label"}.}
 \item{Optional: \code{$xaxe.title}, \code{$yaxe.title}}{Axis titles.}
 \item{Optional: \code{$break.start}, \code{$break.end}}{Nights a
 detector failed (m/d/Y, Y-m-d or m/d/y; several windows as ";" lists,
@@ -569,7 +589,8 @@ for all text (sans, serif, mono or an installed font). Blank keeps the
 plot's own value.
 
 Lines, points, bars and tiles (blank = the value shown in the plotopts
-tab): \code{bar.outline.color}, \code{bar.outline.linewidth}.
+tab): \code{bar.outline.color}, \code{bar.outline.linewidth} (every bar),
+\code{bar.border.color}, \code{bar.border.linewidth} (\code{$plot.set_border} bars).
 Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
 name (circle, square, triangle ...); linetype solid, dashed, dotted,
 dotdash, longdash or twodash.

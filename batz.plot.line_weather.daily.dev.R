@@ -103,3 +103,7 @@ r13 <- batz.plot.line_weather.daily(weather, suntimes = suntimes, aes.plotopts =
 ## ---- plot.zero_<data> (2026-11-13): one setting per data set, each FALSE by default ----
 r14 <- batz.plot.line_weather.daily(weather, suntimes = suntimes, plot.zero_wind = TRUE, dir.save = file.path(tempdir(), "wx_zero"))
 # zero wind drawn (line along 0); zero precipitation still not drawn (plot.zero_precipitation = FALSE)
+
+## ---- cut.line.color (2026-12-22): cut-off lines are grey60 by default -------------------
+hline.col <- function(r) { out <- NULL; g <- function(x) if (inherits(x, "ggplot")) { for (l in x$layers) if (inherits(l$geom, "GeomHline")) out <<- c(out, l$aes_params$colour) } else if (is.list(x)) lapply(x, g); g(r); unique(out) }
+stopifnot("grey60" %in% hline.col(r14$plots), !"black" %in% hline.col(r14$plots))

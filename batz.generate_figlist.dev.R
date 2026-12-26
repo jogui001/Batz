@@ -90,6 +90,7 @@ for (i in seq_len(nrow(f$fig.list))) {
 }
 s <- f$fig.list[f$fig.list$plot.type == "bar_activity.site", ]
 ok(s$plot.set_label == "optional_TRUE" && grepl("^optional_#", s$plot.set_color), "bar_activity.site: $plot.set_label / $plot.set_color optional")
+ok(s$plot.set_label.header == "optional_aru.site" && s$plot.set_border == "optional_Net A;Net D" && s$plot.set_border.header == "optional_aru.label", "bar_activity.site: $plot.set_border headings optional")
 ## the plot functions read "optional_<example>" as blank
 fl.na <- Batz:::plotutil_figlist_na(data.frame(a = c("optional_2026-04-03", "optional_", "optional", "x", "NA")))
 ok(identical(fl.na$a, c(NA, NA, NA, "x", NA)), "\"optional_...\" cells read as blank")

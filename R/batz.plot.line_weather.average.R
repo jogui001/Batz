@@ -286,7 +286,7 @@ batz.plot.line_weather.average <- function(data,
                                              "beep.finished"))
   po.text <- if (is.data.frame(aes.plotopts)) aes.plotopts else tryCatch(batz.db("plotopts.batz.plot.line_weather.average"), error = function(e) NULL)
   sty <- function(k, d) plotutil_style(function(x) plotutil_po_value(po.text, aes.style, x), k, d)   # drawing settings (blank: the default)
-  wx.sty <- list(cut.color = sty("cut.line.color", "black"), cut.lw = sty("cut.line.linewidth", 0.6),
+  wx.sty <- list(cut.color = sty("cut.line.color", "grey60"), cut.lw = sty("cut.line.linewidth", 0.6),
                  precip.fill = sty("precip.fill", "blue"), precip.out = sty("precip.outline.color", NA),
                  temp.col = sty("temp.line.color", "red"), wind.col = sty("wind.line.color", "brown"),
                  lw = sty("line.linewidth", 0.6), pt.size = sty("point.size", 0.8), pt.shape = sty("point.shape", 19),

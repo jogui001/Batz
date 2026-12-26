@@ -1568,12 +1568,14 @@ plotutil_all_plots <- function() {
 #'   "." / "_" / space). A blank \code{$aru.label} is the \code{$aru.name}.
 #'   An ARU moved during the season has one row per location, each with its
 #'   own dates and label.
+#' @param header The column read as the label (default \code{"aru.label"},
+#'   e.g. \code{"aru.site"}); returned as \code{$aru.label}.
 #' @return \code{NULL}, or a data frame \code{$aru.name}, \code{$aru.label},
 #'   \code{$d0}, \code{$d1} (Date, \code{NA} = no limit on that side); rows
 #'   without \code{$aru.name} and exact repeats dropped.
 #' @keywords internal
 #' @noRd
-plotutil_aru_labels <- function(aru.list, strip.special = TRUE, FN = "batz") {
+plotutil_aru_labels <- function(aru.list, strip.special = TRUE, FN = "batz", header = "aru.label") {
   if (is.null(aru.list)) return(NULL)
   if (is.character(aru.list) && length(aru.list) == 1) {
     if (!file.exists(aru.list)) stop(FN, ": aru.list file not found: ", aru.list, call. = FALSE)
@@ -1581,6 +1583,11 @@ plotutil_aru_labels <- function(aru.list, strip.special = TRUE, FN = "batz") {
   }
   if (!is.data.frame(aru.list)) stop(FN, ": aru.list must be a data frame (or a .csv path) with $aru.name and $aru.label.", call. = FALSE)
   a <- special.strip(as.data.frame(aru.list, stringsAsFactors = FALSE), strip.special)$df
+  if (header != "aru.label") {
+    ch <- canonicalize.headers(a, header); a <- ch$df
+    if (length(ch$missing)) stop(FN, ": aru.list is missing these headers: ", header, call. = FALSE)
+    a$aru.label <- a[[header]]
+  }
   ch <- canonicalize.headers(a, c("aru.name", "aru.label"))
   if (length(ch$missing)) stop(FN, ": aru.list is missing these headers: ", paste(ch$missing, collapse = ", "), call. = FALSE)
   a <- canonicalize.headers(ch$df, c("date.start", "date.end"))$df
@@ -1627,6 +1634,67 @@ plotutil_label_of <- function(aru, date, data.label, aru.list) {
     dl <- trimws(as.character(data.label)); use <- is.na(out) & !is.na(dl) & nzchar(dl) & toupper(dl) != "NA"
     out[use] <- dl[use]
   }
+  out
+}
+
+#' The label column of one fig.list row (internal)
+#'
+#' Reads \code{$plot.set_label.header} / \code{$plot.set_border.header}: the
+#' heading of \code{aru.list} (else of the plot data) that holds the labels.
+#' Blank = \code{"aru.label"}. A heading in neither gives a NOTE and
+#' \code{"aru.label"} is used.
+#' @param pd Plot data of the row.
+#' @param job The fig.list row.
+#' @param heading \code{"plot.set_label.header"} or \code{"plot.set_border.header"}.
+#' @param aru.raw \code{aru.list} as given (all columns), or \code{NULL}.
+#' @param aru.list \code{plotutil_aru_labels(aru.raw)}.
+#' @return list(aru.list (labels as \code{$aru.label}), data.label (the data's
+#'   own labels or \code{NULL}), header).
+#' @keywords internal
+#' @noRd
+plotutil_label_header <- function(pd, job, heading, aru.raw, aru.list, strip.special, job.label, FN) {
+  own <- list(aru.list = aru.list, data.label = if ("aru.label" %in% names(pd)) pd$aru.label else NULL, header = "aru.label")
+  h <- trimws(gsub("^[$]", "", gsub('"', "", plotutil_job_text(job, heading), fixed = TRUE)))
+  same <- function(a, b) gsub("[._ ]", "", tolower(a)) == gsub("[._ ]", "", tolower(b))
+  if (!nzchar(h) || same(h, "aru.label")) return(own)
+  if (is.character(aru.raw) && length(aru.raw) == 1 && file.exists(aru.raw))
+    aru.raw <- special.read.csv(aru.raw, stringsAsFactors = FALSE, colClasses = "character")
+  i <- if (is.data.frame(aru.raw)) which(same(names(aru.raw), h)) else integer(0)
+  j <- which(same(names(pd), h))
+  if (!length(i) && !length(j)) {
+    cat(sprintf("NOTE: '%s' - $%s '%s' is not a heading of aru.list or data - $aru.label is used.\n", job.label, heading, h))
+    return(own)
+  }
+  list(aru.list = if (length(i)) plotutil_aru_labels(aru.raw, strip.special, FN, header = names(aru.raw)[i[1]]) else NULL,
+       data.label = if (length(j)) pd[[j[1]]] else NULL, header = h)
+}
+
+#' $plot.set_border of one fig.list row (internal)
+#'
+#' \code{$plot.set_border}: a ";" list of the labels whose bars get a border
+#' (double quotes and case ignored), each on its own (colour
+#' \code{bar.border.color}) or as \code{label=colour}. Labels are looked up
+#' for every bar as in \code{plotutil_label_set()}.
+#' @param labels The border label of each row of the plot data.
+#' @param color Default border colour.
+#' @return \code{NULL} (no borders), or a data frame with one row per label
+#'   that gets a border: \code{$label}, \code{$color}.
+#' @keywords internal
+#' @noRd
+plotutil_border_set <- function(job, labels, job.label, color = "black") {
+  unq <- function(x) trimws(gsub('"', "", x, fixed = TRUE)); k <- function(x) tolower(trimws(as.character(x)))
+  raw <- unq(plotutil_job_text(job, "plot.set_border"))
+  if (!nzchar(raw) || toupper(raw) == "FALSE") return(NULL)
+  v <- unq(strsplit(raw, ";", fixed = TRUE)[[1]]); v <- v[nzchar(v)]
+  eq <- grepl("=", v, fixed = TRUE)
+  out <- data.frame(label = trimws(sub("=.*$", "", v)), color = ifelse(eq, trimws(sub("^[^=]*=", "", v)), color), stringsAsFactors = FALSE)
+  out <- out[!duplicated(k(out$label)), , drop = FALSE]
+  bad <- !vapply(out$color, function(x) nzchar(x) && !inherits(try(grDevices::col2rgb(x), silent = TRUE), "try-error"), logical(1))
+  if (any(bad)) { cat(sprintf("NOTE: '%s' - $plot.set_border value(s) not a colour: %s - replaced.\n", job.label, paste(out$color[bad], collapse = ", "))); out$color[bad] <- color }
+  hit <- match(k(out$label), k(labels))
+  if (anyNA(hit)) cat(sprintf("NOTE: '%s' - $plot.set_border label(s) not in the plot: %s\n", job.label, paste(out$label[is.na(hit)], collapse = ", ")))
+  out <- out[!is.na(hit), , drop = FALSE]; if (!nrow(out)) return(NULL)
+  out$label <- as.character(labels)[hit[!is.na(hit)]]; rownames(out) <- NULL
   out
 }
 

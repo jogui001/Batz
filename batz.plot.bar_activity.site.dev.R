@@ -930,10 +930,10 @@ cat("legend.40khzmyo: passed\n")
 ## ---------------------------------------------------------------------------
 f.b <- f.3; f.b$break.start <- format(min(as.Date(d.3$date))); f.b$break.end <- format(min(as.Date(d.3$date)) + 1)
 g.b <- batz.plot.bar_activity.site(data = d.3, fig.list = f.b, suntimes = st, aes.plotopts = aes.obs, dir.save = NULL)$ggplots[[1]]
-stopifnot(inherits(g.b$layers[[1]]$geom, "GeomRect"))                 # shading is the first (bottom) layer
+stopifnot(class(g.b$layers[[1]]$geom)[1] == "GeomRect")                 # shading is the first (bottom) layer
 f.b$break.end <- ""                                                    # unpaired: NOTE, nothing shaded
 g.b <- batz.plot.bar_activity.site(data = d.3, fig.list = f.b, suntimes = st, aes.plotopts = aes.obs, dir.save = NULL)$ggplots[[1]]
-stopifnot(!inherits(g.b$layers[[1]]$geom, "GeomRect"))
+stopifnot(class(g.b$layers[[1]]$geom)[1] != "GeomRect")   # bars are a kind of GeomRect too: the class itself is checked
 cat("break.start / break.end: passed\n")
 
 ## ---- aru.list + $plot.set_label / $plot.set_color (2026-11-30, per Josh) --------------
@@ -982,6 +982,44 @@ d.mv2 <- d.mv; d.mv2$aru.label <- ifelse(as.Date(d.mv2$date) < as.Date("2026-06-
 p.mv2 <- batz.plot.bar_activity.site(d.mv2, fig.list = fl.mv, dir.save = NULL)$plots[[1]]
 stopifnot(identical(names(p.mv2$label.colors), c("Gulf Dam", "Childs Road")))
 cat("moved ARU: passed\n")
+
+## ---- $plot.set_label.header / $plot.set_border / $plot.set_border.header (2026-12-24, per Josh) ----
+## two net ARUs a night: bar colour = $aru.site, border = $aru.label (one of the two black, the other none)
+al.nb <- data.frame(aru.name = c("NET-1-A", "NET-1-B", "NET-2-A", "NET-2-C"), aru.label = c("Net A", "Net B", "Net A", "Net C"),
+                    aru.site = c("Site 1", "Site 1", "Site 2", "Site 2"),
+                    date.start = c("7/1/2026", "7/1/2026", "7/3/2026", "7/3/2026"), date.end = c("7/2/2026", "7/2/2026", "7/4/2026", "7/4/2026"))
+d.nb <- do.call(rbind, lapply(1:4, function(i) expand.grid(aru.name = al.nb$aru.name[i], spp.id = c("All Detections", "EPFU", "40kHzMyo"), stringsAsFactors = FALSE,
+          date = format(seq(as.Date(al.nb$date.start[i], "%m/%d/%Y"), by = 1, length.out = 2)))))
+d.nb$group <- d.nb$aru.name; d.nb$observation.count <- ifelse(d.nb$spp.id == "All Detections", 20, 5)
+d.nb$observation.count[d.nb$aru.name == "NET-2-A" & d.nb$date == "2026-07-04"] <- 0
+fl.nb <- fl.lab; fl.nb$`40khzmyo` <- TRUE; fl.nb$date.start <- "2026-07-01"; fl.nb$date.end <- "2026-07-04"
+fl.nb$plot.set_color <- "Site 1=blue;Site 2=orange"; fl.nb$plot.set_label.header <- "aru.site"; fl.nb$plot.set_border <- '"net a"'
+r.nb <- batz.plot.bar_activity.site(d.nb, fig.list = fl.nb, aru.list = al.nb, dir.save = NULL)
+p.nb <- r.nb$plots[[1]]; g.nb <- r.nb$ggplots[[1]]; b.nb <- ggplot2::ggplot_build(g.nb)
+stopifnot(identical(p.nb$label.colors, c(`Site 1` = "blue", `Site 2` = "orange")), identical(p.nb$border, data.frame(label = "Net A", color = "black")))
+l.nb <- b.nb$data[[length(b.nb$data)]]; f.nb <- b.nb$data[[1]]                              # border layer / coloured bars
+stopifnot(all(is.na(l.nb$fill)), all(l.nb$colour == "black"), identical(round(l.nb$xmin, 6), round(f.nb$xmin, 6)), identical(l.nb$ymax, f.nb$ymax),
+          sum(l.nb$linetype == "solid") == 2 * 4 - 2,                                          # Net A bars in 2 panels, not the two 0 bars
+          all(tapply(l.nb$linetype == "solid", paste(l.nb$PANEL, round(l.nb$x)), sum) <= 1))   # never both bars of a night
+sc.nb <- g.nb$scales$get_scales("linetype")
+stopifnot(identical(sc.nb$breaks, c("Net A", "none: Net B, Net C")), sc.nb$name == "Border")
+## a colour of its own, a label not in the plot (NOTE), the settings, and the border heading of data when aru.list has none
+fl.nb2 <- fl.nb; fl.nb2$plot.set_border <- "Net A=red; Net B; Net Z"
+out <- capture.output(r.nb2 <- batz.plot.bar_activity.site(d.nb, fig.list = fl.nb2, aru.list = al.nb, dir.save = NULL, bar.border.color = "grey20", bar.border.linewidth = 1, legend.border.title = "Net"))
+stopifnot(any(grepl("$plot.set_border label(s) not in the plot: Net Z", out, fixed = TRUE)), identical(r.nb2$plots[[1]]$border$color, c("red", "grey20")),
+          length(r.nb2$ggplots[[1]]$layers) == length(g.nb$layers) + 1, r.nb2$ggplots[[1]]$scales$get_scales("linetype")$name == "Net",
+          all(ggplot2::ggplot_build(r.nb2$ggplots[[1]])$data[[3]]$linewidth == 1))
+d.nb3 <- d.nb; d.nb3$net <- sub("^.*-", "", d.nb3$aru.name); fl.nb3 <- fl.nb; fl.nb3$plot.set_border <- "B; C"; fl.nb3$plot.set_border.header <- "net"
+stopifnot(identical(batz.plot.bar_activity.site(d.nb3, fig.list = fl.nb3, aru.list = al.nb, dir.save = NULL)$plots[[1]]$border$label, c("B", "C")))
+## no $plot.set_label: borders on side-by-side bars too; $pool = TRUE: NOTE, no border; blank / unknown heading: as before
+fl.nb4 <- fl.nb; fl.nb4$plot.set_label <- ""; stopifnot(!is.null(batz.plot.bar_activity.site(d.nb, fig.list = fl.nb4, aru.list = al.nb, dir.save = NULL)$plots[[1]]$border))
+fl.nb5 <- fl.nb; fl.nb5$pool <- TRUE; out <- capture.output(r.nb5 <- batz.plot.bar_activity.site(d.nb, fig.list = fl.nb5, aru.list = al.nb, dir.save = NULL))
+stopifnot(is.null(r.nb5$plots[[1]]$border), any(grepl("not used with $pool = TRUE", out, fixed = TRUE)))
+fl.nb6 <- fl.nb; fl.nb6$plot.set_label.header <- "nope"; fl.nb6$plot.set_color <- ""; fl.nb6$plot.set_border <- ""
+out <- capture.output(r.nb6 <- batz.plot.bar_activity.site(d.nb, fig.list = fl.nb6, aru.list = al.nb, dir.save = NULL))
+stopifnot(any(grepl("'nope' is not a heading of aru.list or data", out, fixed = TRUE)), identical(r.nb6$plots[[1]]$label.levels, c("Net A", "Net B", "Net C")),
+          is.null(r.nb6$plots[[1]]$border), is.null(r.nb6$ggplots[[1]]$scales$get_scales("linetype")))
+cat("plot.set_label.header / plot.set_border: passed\n")
 
 ## ---- a setting that must have a value, blank or missing in aes.plotopts: the built-in value (2026-12-11) ----
 ## (an older pltop: facpan.numcol blank or no row -> facet_wrap(ncol = NA) error before)

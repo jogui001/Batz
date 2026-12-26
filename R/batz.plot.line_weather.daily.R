@@ -709,7 +709,7 @@ batz.plot.line_weather.daily <- function(data,
       v <- vl[vl$night.label %in% nn, , drop = FALSE]; v$night.label <- factor(v$night.label, levels = nn)
       g <- ggplot2::ggplot(d, ggplot2::aes(x = hours))
       if (!is.null(cut.lines)) for (i in seq_len(nrow(cut.lines)))
-        g <- g + ggplot2::geom_hline(yintercept = cut.lines$y[i], colour = sty("cut.line.color", "black"), linewidth = sty("cut.line.linewidth", 0.6), linetype = cut.lines$lt[i])
+        g <- g + ggplot2::geom_hline(yintercept = cut.lines$y[i], colour = sty("cut.line.color", "grey60"), linewidth = sty("cut.line.linewidth", 0.6), linetype = cut.lines$lt[i])
       if (has["Precipitation"] && nrow(pd))
         g <- g + ggplot2::geom_rect(data = pd, ggplot2::aes(xmin = hours - bar.w / 2, xmax = hours + bar.w / 2,
                                                             ymin = to.y(clampv(0, axis.of("Precipitation")), axis.of("Precipitation")),

@@ -110,6 +110,10 @@ suppressWarnings(rm(list = ls(globalenv(), pattern = "^acme_weather"), envir = g
 batz.plot.line_weather.average(data = weather, suntimes = suntimes, dir.save = dir.out, project.name = "acme", save.auto = "generate 1")
 ok(length(ls(globalenv(), pattern = "^acme_weather\\.average")) == 1, "save.auto = \"generate 1\": one ggplot object")
 
+## ---- cut.line.color (2026-12-22): cut-off lines are grey60 by default -------------------
+hline.col <- function(r) { out <- NULL; g <- function(x) if (inherits(x, "ggplot")) { for (l in x$layers) if (inherits(l$geom, "GeomHline")) out <<- c(out, l$aes_params$colour) } else if (is.list(x)) lapply(x, g); g(r); unique(out) }
+ok(identical(hline.col(r1$plots), "grey60"), "cut-off lines grey60 by default")
+
 ## ---- 2. real files -------------------------------------------------------------------
 # weather  <- read.csv("weather.csv")                       # $weatherstation.data from batz.generate_weatherstation.data
 # suntimes <- read.csv("MAMM_IN25092_2suntimes.csv")         # from batz.generate_suntimes.arulist

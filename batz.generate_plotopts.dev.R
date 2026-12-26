@@ -13,7 +13,7 @@ dir.out <- file.path(tempdir(), "plotopts_test"); dir.create(dir.out, showWarnin
 ## 1. Every function with built-in settings: 13 batz.plot functions + batz.generate_aru.appendix
 f <- batz.generate_plotopts(project.name = "acme.2026", dir.save = dir.out)
 print(f)                                                    # 14 CSVs, then acme.2026_pltop.pooled.xlsx
-stopifnot(length(f) == 15, f[15] == "acme.2026_pltop.pooled.xlsx",
+stopifnot(length(f) == 16, f[16] == "acme.2026_pltop.pooled.xlsx",
           "acme.2026_pltop.generate_aru.appendix.csv" %in% f)
 x <- read.csv(file.path(dir.out, f[1]), check.names = FALSE)
 ## the override.value column is named after the project (2026-11-10)
@@ -48,7 +48,7 @@ print(Batz:::weather.daily.plotopts(w, "acme.2026", given = character(0), "batz.
 f7 <- batz.generate_plotopts(project.name = "acme.2026", file.format = "xlsx", dir.save = dir.out)
 stopifnot(identical(f7, "acme.2026_pltop.pooled.xlsx"))
 tabs <- readxl::excel_sheets(file.path(dir.out, f7)); print(tabs)
-stopifnot(length(tabs) == 16, all(grepl("^pltop\\.", tabs[1:14])), identical(tabs[15:16], c("function.inputs", "log")), all(nchar(tabs) <= 31))
+stopifnot(length(tabs) == 17, all(grepl("^pltop\\.", tabs[1:15])), identical(tabs[16:17], c("function.inputs", "log")), all(nchar(tabs) <= 31))
 xl <- as.data.frame(readxl::read_excel(file.path(dir.out, f7), "pltop.heatmap_aru.time", col_types = "text"))
 xl[is.na(xl)] <- ""
 cs <- read.csv(file.path(dir.out, "acme.2026_pltop.heatmap_aru.time.csv"), check.names = FALSE, colClasses = "character", na.strings = character(0))

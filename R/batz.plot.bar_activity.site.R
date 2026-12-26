@@ -359,6 +359,26 @@
 #'     \code{"North=blue;South=#d95f02"}). Any R colour name or hex code.
 #'     Labels without a colour, and values that are not colours (NOTE), take
 #'     the next colour of plotopts \code{legend.groupval.colors}.}
+#'   \item{Optional: \code{$plot.set_label.header}}{The heading of
+#'     \code{aru.list} (else of \code{data}) that holds the
+#'     \code{$plot.set_label} labels, e.g. \code{"aru.site"} to colour the
+#'     bars by site. Blank = \code{"aru.label"}. A heading in neither: NOTE,
+#'     \code{"aru.label"} is used.}
+#'   \item{Optional: \code{$plot.set_border}}{Labels whose bars get a border,
+#'     separated by ";" (double quotes and case ignored), e.g.
+#'     \code{"Net A; Net D"}; the other bars have none. The border takes
+#'     plotopts \code{bar.border.color} (black) and
+#'     \code{bar.border.linewidth}, or a colour of its own as
+#'     \code{label=colour} (e.g. \code{"Net A=black;Net D=red"}). Bars stay
+#'     side by side by \code{$aru.name}, so with two ARUs on a night one can
+#'     have a border and the other none while both take the colour of their
+#'     site. A legend lists the labels with and without a border (title:
+#'     plotopts \code{legend.border.title}). Labels not in the plot are left
+#'     out (NOTE). Not used with \code{$pool = TRUE} (NOTE). Blank (or
+#'     \code{FALSE}): no borders.}
+#'   \item{Optional: \code{$plot.set_border.header}}{The heading of
+#'     \code{aru.list} (else of \code{data}) that holds the
+#'     \code{$plot.set_border} labels. Blank = \code{"aru.label"}.}
 #'   \item{Optional: \code{$xaxe.title}, \code{$yaxe.title}}{Axis titles.}
 #'   \item{Optional: \code{$break.start}, \code{$break.end}}{Nights a
 #'     detector failed (m/d/Y, Y-m-d or m/d/y; several windows as ";" lists,
@@ -539,7 +559,8 @@
 #' plot's own value.
 #'
 #' Lines, points, bars and tiles (blank = the value shown in the plotopts
-#' tab): \code{bar.outline.color}, \code{bar.outline.linewidth}.
+#' tab): \code{bar.outline.color}, \code{bar.outline.linewidth} (every bar),
+#' \code{bar.border.color}, \code{bar.border.linewidth} (\code{$plot.set_border} bars).
 #' Colours: a name or #hex, "NA" = none; linewidth in mm; shape 0-25 or a
 #' name (circle, square, triangle ...); linetype solid, dashed, dotted,
 #' dotdash, longdash or twodash.
@@ -605,6 +626,7 @@ batz.plot.bar_activity.site <- function(data,
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, "batz.plot.bar_activity.site")   # data frame, settings .csv path or pooled .xlsx path
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_default_plotopts("batz.plot.bar_activity.site")   # built-in settings
   data <- special.strip(data, strip.special)$df
+  aru.raw <- aru.list                                            # all columns: $plot.set_label.header / $plot.set_border.header
   aru.list <- plotutil_aru_labels(aru.list, strip.special, "batz.plot.bar_activity.site")   # NULL, or $aru.name / $aru.label
   ## fig.list is a settings table, not data - stripped only when
   ## strip.special.plotopts = TRUE (2026-10-02, per Josh); otherwise checked
@@ -682,7 +704,8 @@ batz.plot.bar_activity.site <- function(data,
   FIG.LIST.OPTIONAL <- c("date.interval", "facet.label", "plot.group", "yaxe.trans", "loglabels", "y.scale",
                           "y.custom", "ymax", "legend", "plot.dimensions", "plot.zero",
                           "plot.zero_all.detections", "plot.zero_40khzmyo", "break.start", "break.end",
-                          "plot.set_label", "plot.set_color")
+                          "plot.set_label", "plot.set_color", "plot.set_label.header",
+                          "plot.set_border", "plot.set_border.header")
   AES.DEFAULT.REQUIRED <- c("category", "parameter", "default.value")
 
   ## "output.filename.pattern" deliberately removed from this required list
@@ -1029,7 +1052,12 @@ batz.plot.bar_activity.site <- function(data,
 
     ## $plot.set_label (2026-11-30, per Josh): bars by $aru.name, coloured and
     ## labelled by the ARU's $aru.label (from aru.list), with a legend
-    lab <- plotutil_label_set(pd, job, aru.list, group.col, job.label, FN,
+    ## $plot.set_border: the border label of every bar, read before the colour labels replace $aru.label
+    bh <- plotutil_label_header(pd, job, "plot.set_border.header", aru.raw, aru.list, strip.special, job.label, FN)
+    pd$border.label <- plotutil_label_of(pd[[if ("aru.name" %in% names(pd)) "aru.name" else group.col]], pd$date.parsed, bh$data.label, bh$aru.list)
+    lh <- plotutil_label_header(pd, job, "plot.set_label.header", aru.raw, aru.list, strip.special, job.label, FN)
+    if (lh$header != "aru.label") pd$aru.label <- lh$data.label
+    lab <- plotutil_label_set(pd, job, lh$aru.list, group.col, job.label, FN,
                               get.default("legend.groupval.colors"))
     if (isTRUE(lab$skip)) next
     if (isTRUE(lab$on)) {
@@ -1050,6 +1078,10 @@ batz.plot.bar_activity.site <- function(data,
     # own bar (drawn side-by-side/dodged at plotting time below) - see
     # Details/Follow-up 2026-08-28. ---
     pool.flag <- isTRUE(as.logical(job$pool))
+    border <- plotutil_border_set(job, pd$border.label, job.label, plotutil_style(get.default, "bar.border.color", "black"))
+    if (pool.flag && !is.null(border)) {
+      cat(sprintf("NOTE: '%s' - $plot.set_border is not used with $pool = TRUE.\n", job.label)); border <- NULL
+    }
     if (pool.flag && isTRUE(lab$on)) {                    # with labels: one pooled bar per $aru.label
       pd <- stats::aggregate(observation.count ~ spp.common + facet.panel.value + bar.type + date.parsed + aru.label,
                               data = pd, FUN = sum)
@@ -1173,7 +1205,7 @@ batz.plot.bar_activity.site <- function(data,
       y.upper.plot = trans.fn(y.upper), group.col = group.col,
       plot.sets.vals = plot.sets.vals, pool.flag = pool.flag,
       legend.flag = legend.flag,
-      label.flag = isTRUE(lab$on), label.levels = lab$levels, label.colors = lab$colors,
+      label.flag = isTRUE(lab$on), label.levels = lab$levels, label.colors = lab$colors, border = border,
       facet.plot = facet.plot.flag, facet.raw = ordered.levels,
       facet.ids = plotutil_facet_id(ordered.levels, facet.kind),
       resolved.legend.position = get.default("legend.position")  # exposed for testing the aes.style resolver (round nineteen)
@@ -1351,6 +1383,28 @@ batz.plot.bar_activity.site <- function(data,
             breaks = fill.legend.breaks, limits = fill.legend.limits,
             values = c(`All detections` = get.default("bar.alldetections.fill"),
                        `40kHzMyo` = get.default("bar.40khzmyo.fill")))
+      }
+
+      ## $plot.set_border: one more layer on top - the same bars, no fill, a
+      ## border on the listed labels (one layer per border colour)
+      if (!is.null(p$border)) {
+        kb <- function(x) tolower(trimws(as.character(x)))
+        bd <- p$pd[p$pd$bar.type == "All detections", , drop = FALSE]
+        bi <- match(kb(bd$border.label), kb(p$border$label))
+        bcol <- unique(p$border$color)
+        key.of <- vapply(bcol, function(cc) paste(p$border$label[p$border$color == cc], collapse = ", "), "")
+        rest <- sort(unique(bd$border.label[is.na(bi) & !is.na(bd$border.label)]))
+        keys <- c(unname(key.of), if (length(rest)) paste0("none: ", paste(rest, collapse = ", ")))
+        bd$border.key <- ifelse(is.na(bi), keys[length(keys)], key.of[match(p$border$color[bi], bcol)])
+        lt <- stats::setNames(c(rep("solid", length(bcol)), if (length(rest)) "blank"), keys)
+        for (cc in bcol) {
+          b1 <- bd; b1$border.line <- ifelse(!is.na(bi) & p$border$color[bi] == cc & b1$.alpha > 0, b1$border.key, ".none")
+          g <- g + ggplot2::geom_col(data = b1, ggplot2::aes(y = obs.plot, group = group.val, linetype = border.line), fill = NA, colour = cc,
+                                     linewidth = plotutil_style(get.default, "bar.border.linewidth", 0.6), width = bar.width.val, position = bar.position,
+                                     show.legend = c(linetype = TRUE, fill = FALSE, colour = FALSE, alpha = FALSE))
+        }
+        g <- g + ggplot2::scale_linetype_manual(name = plotutil_title(plotutil_style(get.default, "legend.border.title", "Border")), breaks = keys, limits = c(keys, ".none"), values = c(lt, .none = "blank"),
+          guide = ggplot2::guide_legend(order = 3, nrow = 1, override.aes = list(fill = "grey85", alpha = 1, colour = c(bcol, if (length(rest)) NA))))
       }
 
       g <- g + ggplot2::scale_alpha_identity() +                         # 0 bars transparent (plot.zero = FALSE)

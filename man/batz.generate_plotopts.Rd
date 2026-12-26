@@ -43,7 +43,8 @@ pooled workbook with a tab per function. Both: both.}
 
 \item{functions}{(optional, default = \code{""}) Character, default \code{""} (or \code{NULL}): every
 Batz plot function (\code{batz.plot.*}) and every other function with
-built-in settings (\code{batz.generate_aru.appendix}). Functions to
+built-in settings (\code{batz.generate_aru.appendix},
+\code{batz.generate_capture.appendix}). Functions to
 write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
 (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
 case and spaces are ignored, and a name that is part of exactly one plot
@@ -96,6 +97,8 @@ the plot functions, this covers \code{\link{batz.generate_aru.appendix}}
 \code{service.events}, \code{sm4.data}), which reads the pooled workbook
 (with its \verb{pltop.bullseye_clutter.mic} and \verb{pltop.heatmap_aru.time}
 tabs) through its \code{aes.plotopts} argument.
+It also covers \code{\link{batz.generate_capture.appendix}}
+(\verb{pltop.generate_capture.appendix}).
 The \code{$override.value} column is named after the project
 (\code{project.name}). Edit that column of the copy to customise a
 project's plots, then pass the file as the function's

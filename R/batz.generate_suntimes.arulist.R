@@ -6,7 +6,7 @@
 #' or blank), calculates
 #' sunset on that date, sunrise on that date, and sunrise on the following
 #' day. Sunset on \code{$date} through sunrise on \code{$date + 1} is that
-#' night's monitoring window.
+#' night's monitoring window. \code{years} gives whole years instead.
 #'
 #' @details
 #' \strong{Solar calculation.} Times are calculated in base R with the
@@ -67,6 +67,19 @@
 #'     output's \code{$date.start}/\code{$date.end} stay the deployment
 #'     dates.
 #' }
+#'
+#' \strong{Years} (\code{years}). With \code{years = ""} sun times are
+#' calculated for the ARUs' own dates (above). With years given, they are
+#' calculated for every day, January 1 to December 31, of each of those years,
+#' for every ARU, whatever its dates (a row with no usable dates is kept too).
+#' \code{"YYYY-YYYY"} is a range with both ends included:
+#' \code{c("1990", "1996-1998")} gives 1990, 1996, 1997 and 1998. A year given
+#' twice is used once. The output has one row per \code{$aru.name} and date:
+#' for an ARU with several rows in the ARU list, each date takes the row whose
+#' \code{$date.start} to \code{$date.end} holds it, else the row with the
+#' nearest dates (the first such row on a tie). \code{$date.start} /
+#' \code{$date.end} in the output stay the deployment dates.
+#' \code{sunregion.list} still applies only to the dates it gives.
 #'
 #' \strong{Sun region coordinates} (\code{sunregion.update = TRUE}). For each
 #' \code{$sunregion}, the rows' \code{$sunregion.longitude} /
@@ -176,6 +189,12 @@
 #'   region coordinates"). \code{FALSE} uses them as given.
 #' @param write.output (optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, write
 #'   \code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).
+#' @param years (optional, default = \code{""}) Years to calculate sun times for.
+#'   \code{""}: the ARUs' own dates only. Else a vector of years
+#'   (\code{"YYYY"}) and / or year ranges (\code{"YYYY-YYYY"}, both ends
+#'   included), e.g. \code{c("1990", "1996-1998")} for 1990, 1996, 1997 and 1998:
+#'   every day of each of those years, for every ARU (see Details, "Years").
+#'   Numbers (e.g. \code{2024:2026}) also work. Anything else stops the function.
 #' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
 #'   the function finishes (needs the beepr package). A vector of 1 or 3
 #'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
@@ -231,6 +250,10 @@
 #' result <- batz.generate_suntimes.arulist(dir.load = "path/to/data",
 #'                                          project.name = "myproject",
 #'                                          snake_case = TRUE)
+#'
+#' # every day of 1990, 1996, 1997 and 1998
+#' result <- batz.generate_suntimes.arulist(dir.load = "path/to/data",
+#'                                          years = c("1990", "1996-1998"))
 #' }
 #'
 #' @export
@@ -245,10 +268,12 @@ batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
                                            strip.special = TRUE,
                                            sunregion.update = FALSE,
                                            write.output = TRUE,
+                                           years = "",
                                            beep.finished = "FALSE") {
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (util_is.layered(sunregion.list)) sunregion.list <- util_df.layer(sunregion.list, "sunregion.list", "batz.generate_suntimes.arulist")
+  yrs <- suntimes.parse.years(years)   # NULL = the ARUs' own dates
   sv <- util_saver(save.auto, "batz.generate_suntimes.arulist")   # TRUE save / FALSE / "print" / "generate <n>"
   fixed <- if (is.null(sunregion.list)) NULL else suntimes.read.sunregion.list(sunregion.list, strip.special)
 
@@ -451,7 +476,7 @@ batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
   aru.list$calc.start <- aru.list$date.start; aru.list$calc.end <- aru.list$date.end
   aru.list$calc.start[use.r] <- rs[use.r]; aru.list$calc.end[use.r] <- re[use.r]
   bad <- is.na(aru.list$calc.start) | is.na(aru.list$calc.end) | aru.list$calc.end < aru.list$calc.start
-  if (any(bad)) {
+  if (is.null(yrs) && any(bad)) {
     cat("NOTE:", sum(bad), "row(s) excluded - no usable date range:",
         paste(aru.list$aru.name[bad], collapse = ", "), "\n\n")
     aru.list <- aru.list[!bad, , drop = FALSE]
@@ -525,11 +550,14 @@ batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
   aru.list$calc.long <- aru.list$sunregion.longitude
 
   ## ===========================================================================
-  ## expand each ARU row to one row per date in its range
+  ## expand each ARU row to one row per date in its range (years given: every
+  ## day of those years)
   ## ===========================================================================
+  year.dates <- if (is.null(yrs)) NULL else
+    do.call(c, lapply(yrs, function(y) seq(as.Date(sprintf("%04d-01-01", y)), as.Date(sprintf("%04d-12-31", y)), by = "day")))
   expand.one <- function(i) {
     row <- aru.list[i, ]
-    dates <- seq(row$calc.start, row$calc.end, by = "day")
+    dates <- if (is.null(yrs)) seq(row$calc.start, row$calc.end, by = "day") else year.dates
     data.frame(
       aru.name = row$aru.name, sunregion = row$sunregion,
       sunregion.type = row$sunregion.type,
@@ -543,6 +571,11 @@ batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
     )
   }
   aru.expand <- do.call(rbind, lapply(seq_len(nrow(aru.list)), expand.one))
+  if (!is.null(yrs)) {
+    ## one row per ARU and date: the ARU-list row holding the date, else the nearest one
+    aru.expand <- suntimes.nearest.row(aru.expand)
+    cat("NOTE: years - sun times for every day of ", paste(yrs, collapse = ", "), ".\n", sep = "")
+  }
   if (!is.null(fixed)) aru.expand <- suntimes.apply.sunregion.list(aru.expand, fixed)
 
   ## ===========================================================================
@@ -670,6 +703,43 @@ batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
 
   invisible(list(aru.suntimes = aru.suntimes, arulist = aru.list.used, efficiency = efficiency))
   })
+}
+
+
+#' Read the years input (internal)
+#'
+#' "" / NULL / NA -> NULL (the ARUs' own dates); else the sorted, distinct
+#' years of "YYYY" and "YYYY-YYYY" (both ends included). Stops on other text.
+#' @keywords internal
+#' @noRd
+suntimes.parse.years <- function(years) {
+  y <- trimws(unlist(strsplit(as.character(unlist(years)), "[,;]")))
+  y <- y[!is.na(y) & nzchar(y)]
+  if (!length(y)) return(NULL)
+  p <- strsplit(gsub("\\s", "", y), "-", fixed = TRUE)
+  bad <- !grepl("^[0-9]{4}(\\s*-\\s*[0-9]{4})?$", y)
+  bad[!bad] <- vapply(p[!bad], function(v) as.integer(v[1]) > as.integer(v[length(v)]), logical(1))
+  if (any(bad)) stop("batz.generate_suntimes.arulist: years not understood: ", paste0("\"", y[bad], "\"", collapse = ", "),
+                     " - use \"YYYY\" and / or \"YYYY-YYYY\" (first year first), e.g. c(\"1990\", \"1996-1998\").", call. = FALSE)
+  sort(unique(unlist(lapply(p, function(v) seq(as.integer(v[1]), as.integer(v[length(v)]))))))
+}
+
+
+#' One row per ARU and date (internal, years given)
+#'
+#' For an $aru.name with several ARU-list rows, each date keeps the row whose
+#' $date.start - $date.end holds it, else the nearest one (first on a tie).
+#' @keywords internal
+#' @noRd
+suntimes.nearest.row <- function(e) {
+  d <- as.numeric(e$date); d0 <- as.numeric(e$date.start); d1 <- as.numeric(e$date.end)
+  gap <- pmax(d0 - d, d - d1, 0)
+  gap[is.na(gap)] <- Inf
+  key <- paste(e$aru.name, d, sep = "|||")
+  o <- order(gap, seq_along(gap))
+  e <- e[sort(o[!duplicated(key[o])]), , drop = FALSE]
+  row.names(e) <- NULL
+  e
 }
 
 

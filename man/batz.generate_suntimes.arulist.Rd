@@ -16,6 +16,7 @@ batz.generate_suntimes.arulist(
   strip.special = TRUE,
   sunregion.update = FALSE,
   write.output = TRUE,
+  years = "",
   beep.finished = "FALSE"
 )
 }
@@ -81,6 +82,13 @@ region coordinates"). \code{FALSE} uses them as given.}
 \item{write.output}{(optional, default = \code{TRUE}) Logical, default \code{TRUE}. If \code{TRUE}, write
 \code{aru.suntimes} to an Excel file in \code{dir.save} (see Details).}
 
+\item{years}{(optional, default = \code{""}) Years to calculate sun times for.
+\code{""}: the ARUs' own dates only. Else a vector of years
+(\code{"YYYY"}) and / or year ranges (\code{"YYYY-YYYY"}, both ends
+included), e.g. \code{c("1990", "1996-1998")} for 1990, 1996, 1997 and 1998:
+every day of each of those years, for every ARU (see Details, "Years").
+Numbers (e.g. \code{2024:2026}) also work. Anything else stops the function.}
+
 \item{beep.finished}{(optional, default = \code{"FALSE"}) Sounds played when
 the function finishes (needs the beepr package). A vector of 1 or 3
 elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
@@ -134,7 +142,7 @@ its \code{$sunregion_date.start} to \code{$sunregion_date.end} range
 or blank), calculates
 sunset on that date, sunrise on that date, and sunrise on the following
 day. Sunset on \code{$date} through sunrise on \code{$date + 1} is that
-night's monitoring window.
+night's monitoring window. \code{years} gives whole years instead.
 }
 \details{
 \strong{Solar calculation.} Times are calculated in base R with the
@@ -195,6 +203,19 @@ either one blank uses its \code{$date.start} to \code{$date.end}. The
 output's \code{$date.start}/\code{$date.end} stay the deployment
 dates.
 }
+
+\strong{Years} (\code{years}). With \code{years = ""} sun times are
+calculated for the ARUs' own dates (above). With years given, they are
+calculated for every day, January 1 to December 31, of each of those years,
+for every ARU, whatever its dates (a row with no usable dates is kept too).
+\code{"YYYY-YYYY"} is a range with both ends included:
+\code{c("1990", "1996-1998")} gives 1990, 1996, 1997 and 1998. A year given
+twice is used once. The output has one row per \code{$aru.name} and date:
+for an ARU with several rows in the ARU list, each date takes the row whose
+\code{$date.start} to \code{$date.end} holds it, else the row with the
+nearest dates (the first such row on a tie). \code{$date.start} /
+\code{$date.end} in the output stay the deployment dates.
+\code{sunregion.list} still applies only to the dates it gives.
 
 \strong{Sun region coordinates} (\code{sunregion.update = TRUE}). For each
 \code{$sunregion}, the rows' \code{$sunregion.longitude} /
@@ -264,6 +285,10 @@ result$efficiency
 result <- batz.generate_suntimes.arulist(dir.load = "path/to/data",
                                          project.name = "myproject",
                                          snake_case = TRUE)
+
+# every day of 1990, 1996, 1997 and 1998
+result <- batz.generate_suntimes.arulist(dir.load = "path/to/data",
+                                         years = c("1990", "1996-1998"))
 }
 
 }
