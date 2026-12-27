@@ -108,30 +108,30 @@
 #' \dontrun{
 #' recode.table <- data.frame(in_ = c("test1", "test2"),
 #'                             out = c("out1", "banana"))
-#' batz.datawrangler_rename(c("test1", "test2", "test6"), recode.table)
+#' batz.prep_rename(c("test1", "test2", "test6"), recode.table)
 #' # "out1"   "banana" "test6"   (test6 has no match, stays unchanged)
 #'
 #' # matching is case-insensitive
-#' batz.datawrangler_rename(c("Test1", "TEST2"), recode.table)
+#' batz.prep_rename(c("Test1", "TEST2"), recode.table)
 #' # "out1"   "banana"
 #'
-#' batz.datawrangler_rename(my.dataframe, recode.table,
+#' batz.prep_rename(my.dataframe, recode.table,
 #'                           missing.count = TRUE, duplicates.list = TRUE)
 #'
 #' # reference table with a duplicate key ("test1" -> "out1" AND "coconut")
 #' dup.table <- data.frame(in_ = c("test1", "test1"), out = c("out1", "coconut"))
-#' batz.datawrangler_rename("test1", dup.table)                    # "out1"
-#' batz.datawrangler_rename("test1", dup.table, match.first = FALSE) # "coconut"
+#' batz.prep_rename("test1", dup.table)                    # "out1"
+#' batz.prep_rename("test1", dup.table, match.first = FALSE) # "coconut"
 #'
 #' # rename column headers instead of recoding values
 #' header.table <- data.frame(old = c("A", "B"), new = c("Alpha", "Beta"))
-#' batz.datawrangler_rename(my.dataframe, header.table, headers.rename = TRUE)
+#' batz.prep_rename(my.dataframe, header.table, headers.rename = TRUE)
 #' }
 #'
-#' @seealso \code{\link{batz.datawrangler_load.files}}
+#' @seealso \code{\link{batz.prep_load.files}}
 #'
 #' @export
-batz.datawrangler_rename <- function(data,
+batz.prep_rename <- function(data,
                                      recode.table,
                                      duplicates.count = FALSE,
                                      duplicates.list  = FALSE,
@@ -143,8 +143,8 @@ batz.datawrangler_rename <- function(data,
                                      beep.finished = "FALSE") {
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
-  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.datawrangler_rename")
-  if (!missing(recode.table) && util_is.layered(recode.table)) recode.table <- util_df.layer(recode.table, "recode.table", "batz.datawrangler_rename")
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.prep_rename")
+  if (!missing(recode.table) && util_is.layered(recode.table)) recode.table <- util_df.layer(recode.table, "recode.table", "batz.prep_rename")
 
   ## special characters (per Josh, 2026-09-30): strip every data-frame input
   ## up front (vectors pass through unchanged).

@@ -37,12 +37,12 @@ batz.generate_aru.appendix(
 \item{data}{(required) The Survey123 export workbook (\code{.xlsx}, one tab per
 form), a named list of data frames (one per form; other list elements,
 e.g. \code{$headers.db} and \code{$file} of the list returned by
-\code{\link{batz.merge_sitevisit.acoustics}}, are skipped), or a
+\code{\link{batz.prep_survey123.aru.list}}, are skipped), or a
 folder. For a
 folder, the \code{.xlsx} (sub-folders searched, \code{Archive} folders
 and \code{~$} lock files skipped) with the most form tabs is used, the
 newest if several tie (NOTE), e.g. the workbook written by
-\code{\link{batz.merge_sitevisit.acoustics}}; when \code{photo.dir} is
+\code{\link{batz.prep_survey123.aru.list}}; when \code{photo.dir} is
 \code{NULL} and the folder holds photos, it is also used as
 \code{photo.dir}.}
 
@@ -553,7 +553,7 @@ batz.generate_aru.appendix(data = "NABAT Test Data", project.name = "NA Bat",
 
 }
 \seealso{
-\code{\link{batz.merge_sitevisit.acoustics}},
+\code{\link{batz.prep_survey123.aru.list}},
 \code{\link{batz.plot.bullseye_clutter.mic}}, \code{\link{batz.plot.heatmap_aru.time}},
 \code{\link{batz.generate_suntimes.arulist}}
 }

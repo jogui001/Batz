@@ -64,7 +64,7 @@
 #'   row plotted (NOTE).
 #'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 #'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   workbook loaded with \code{batz.prep_load.files()} (its
 #'   \code{$fig.list} table). Headers are matched ignoring case and
 #'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
@@ -100,6 +100,10 @@
 #'   Every setting is read from the function call first, then a fig.list
 #'   column of the same name, then plotopts (\code{aes.style} column, then
 #'   \code{$default.value}).
+#' @param sm.logs (optional, default = \code{NULL}) Detector logs, to tell a night an ARU ran
+#'   without a bat from a night it did not run: the output of
+#'   \code{\link{batz.merge_sm.logfiles}}, or a folder of
+#'   \verb{*_Summary*.txt} files. See "Monitoring nights" in Details.
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. Put at the
 #'   start of every saved file name. A blank value leaves it out.
 #' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
@@ -185,10 +189,10 @@
 #'       \code{$spp.common}, \code{$date.parsed}, \code{$facet.panel.value}
 #'       (factor of facet titles), \code{$bar.type} (\code{"All detections"}
 #'       or \code{"40kHzMyo"}), \code{$group.val} and \code{$obs.plot} (bar
-#'       height on the transformed axis). When pooled, only
+#'       height on the transformed axis). With \code{$plot.pool} \code{"sum"} or \code{"mean"}, only
 #'       \code{$spp.common}, \code{$facet.panel.value}, \code{$bar.type},
 #'       \code{$date.parsed}, \code{$observation.count},
-#'       \code{$group.val} (\code{"pooled"}) and \code{$obs.plot}.}
+#'       \code{$group.val} (\code{"sum"} or \code{"mean"}) and \code{$obs.plot}.}
 #'     \item{\code{$panel.labels}, \code{$facpan}, \code{$spp.plot}}{Facet
 #'       titles, facet list and the species list used to filter.}
 #'     \item{\code{$date.start}, \code{$date.end}}{X-axis date window.}
@@ -198,8 +202,10 @@
 #'       and the transformed axis top.}
 #'     \item{\code{$group.col}, \code{$plot.sets.vals}}{Grouping column and
 #'       the selected \code{$plot.set} values.}
-#'     \item{\code{$pool.flag}, \code{$legend.flag}}{Resolved \code{$pool}
+#'     \item{\code{$pool}, \code{$legend.flag}}{Resolved \code{$plot.pool}
 #'       and \code{$legend}.}
+#'     \item{\code{$nights}, \code{$log.breaks}}{Monitoring nights by date
+#'       (\code{"mean"}), and the breaks found in \code{sm.logs}.}
 #'     \item{\code{$facet.plot}, \code{$facet.raw}, \code{$facet.ids}}{Facet
 #'       mode, facet names and their short IDs used in the file name.}
 #'     \item{\code{$resolved.legend.position}}{Resolved plotopts
@@ -213,8 +219,8 @@
 #'   One per facet:
 #'   \verb{<project.name>_<plot.name>_<facet>_<plot.set>_<YYYYMMDD>to<YYYYMMDD>_<TIMESTAMP>.png}.
 #'   The \code{<plot.set>} part is the selected values joined with "+", with
-#'   \code{-pooled} added when \code{$pool} is TRUE. A blank \code{$plot.set}
-#'   gives \code{all} (just \code{-pooled} when pooled).
+#'   \code{-stacked}, \code{-sum} or \code{-mean} added for that
+#'   \code{$plot.pool}. A blank \code{$plot.set} gives \code{all}.
 #'   Facet IDs are four-letter codes (\code{code4}), \code{AllDet} and
 #'   \code{40kMyo} (a 40kHzMyo drawn inside the "All detections" facet is not
 #'   counted). Spaces become "-" and characters Windows does not allow are
@@ -267,40 +273,50 @@
 #'     fig.list whose \code{$facet.label} holds these formats (and has no
 #'     \code{$facet.label_format}) is read as \code{$facet.label_format}
 #'     (WARNING).}
-#'   \item{\code{$facet.label}}{Optional. Alternative names for the panels
-#'     (or other labelled parts of the graph): a ";" list, either
-#'     \code{name=label} pairs (e.g. \code{"lano=Silver-haired;AllDet=All
-#'     bats"}; a name is matched to the panel's name, its label or its species code or name (AllDet = All detections), ignoring
-#'     case, spaces, dots and underscores) or labels in panel order. Panels not
-#'     given a label keep theirs; a NOTE names pairs that match no panel and
-#'     a count that doesn't match.}
-#'   \item{\code{$plot.set}}{One or more values of the \code{$plot.group}
-#'     column to include, separated by ";" (e.g.
-#'     \code{"CLERK; SUGARHILL; AYERS"}; spaces around each value are
-#'     ignored), matched ignoring case. Without a ";", values separated by
-#'     spaces are read (double quotes are treated as spaces), unless the
-#'     whole text is a value of the data (e.g. \code{"All ARUs"},
-#'     \code{"Times Square"}), which is read as one value. With
-#'     \code{\link{batz.generate.pltfr_bat.calls}} output ($plot.group
-#'     "group" = $aru.label), a value that is not an $aru.label but is an
-#'     $aru.name (e.g. \code{"NWS01"}) selects the rows recorded by that
-#'     ARU alone (NOTE). Blank = all values.}
-#'   \item{\code{$pool}}{TRUE sums \code{$observation.count} over all
-#'     selected \code{$plot.set} values into one bar per date and facet.
-#'     FALSE keeps one bar per value, side by side.}
+#'   \item{\code{$plot.set}}{
+#'     Chooses which sites, ARUs or groups are in the plot; only these are
+#'     plotted. Blank = all. Enter names from the \code{$plot.group} column,
+#'     separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+#'     \code{$aru.name} to plot only what that ARU recorded. They are drawn in
+#'     the order listed. Upper / lower case and spaces around a name are
+#'     ignored. A name that is not found is listed in a NOTE.}
+#'   \item{\code{$plot.group}}{
+#'     Optional. The column of \code{data} that holds the \code{$plot.set}
+#'     names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+#'     labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+#'     \code{heatmap_activity.site}, and \code{$community} in
+#'     \code{bar_activity.community}).}
+#'   \item{\code{$plot.pool}}{
+#'     Optional. How the data of the \code{$plot.set} names are treated. Blank
+#'     = \code{"dodge"}. \code{"separate"}: one plot for each name.
+#'     \code{"stacked"}: the names added into one bar, a colour for each.
+#'     \code{"sum"}: the names added into one bar, in one colour.
+#'     \code{"mean"}: the sum divided by the number of monitoring nights (each
+#'     ARU counts once for every night it ran; for a one-day interval, the
+#'     number of active ARUs). \code{"dodge"}: each name in its own bar,
+#'     column or panel; a name that was out but has no data keeps its space,
+#'     and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+#'     Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+#'     and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+#'     times, so only \code{"separate"} and \code{"dodge"}: any other value
+#'     prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+#'     read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+#'   \item{\code{$facet.label}}{
+#'     Optional. Other names for the panels or blocks of the plot:
+#'     \code{name=label} pairs separated by ";" (e.g.
+#'     \code{"lano=Silver-haired; AllDet=All bats"} or
+#'     \code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+#'     Case, spaces, dots and underscores in a name are ignored. Panels without
+#'     a label keep their name; a name that matches no panel is listed in a NOTE. Also
+#'     replaces the old \code{$group.labels} (still read, WARNING).}
 #'   \item{\code{$date.format}}{X-axis date label format (strftime style,
 #'     e.g. \code{"\%b-\%d/n\%Y"}). A literal "/n" becomes a line break.
 #'     Blank: the plotopts row \code{xaxe.labelformat}, else \code{"\%b-\%d"}.}
-#'   \item{\code{$date.start}, \code{$date.end}}{Date window of the plot.
-#'     Read as m/d/Y, Y-m-d or m/d/y. Several dates separated by ";" (e.g.
-#'     \code{"2026-06-26; 2026-06-28; 2026-06-29; 2026-07-01"} in both) give
-#'     one window per pair (first \code{$date.start} with first
-#'     \code{$date.end}, ...): only the days in the windows are plotted, side
-#'     by side, and the days between them are left out. With the same list
-#'     in both, or a list in one and the other blank, only those dates are
-#'     plotted. Otherwise the two lists must be the same length. A blank
-#'     \code{$date.start} is the first night in \code{data}, a blank
-#'     \code{$date.end} the last.}
+#'   \item{\code{$date.start}, \code{$date.end}}{
+#'     First and last night of the plot (m/d/Y, Y-m-d or m/d/y). Blank = the
+#'     first / last night in the data. Several dates separated by ";" in both
+#'     (or in one, the other blank) are several windows, first with first and
+#'     so on: only the nights in them are plotted.}
 #'   \item{Optional: \code{$date.interval}}{X-axis label dates, separated by
 #'     ";" (e.g. \code{"6/26/2026; 7/1/2026; 7/15/2026"}; m/d/Y, Y-m-d or
 #'     m/d/y). The dates within \code{$date.start} to \code{$date.end} are the
@@ -309,14 +325,10 @@
 #'     or not readable are left out (NOTE). Blank, or no readable date:
 #'     \code{$xaxe.interval} is used. With date windows, only listed dates that are plotted days are
 #'     labelled.}
-#'   \item{\code{$xaxe.interval}}{Number of evenly spaced labeled dates on
-#'     the X axis, from \code{$date.start} to \code{$date.end}. An unusable
-#'     value gives 2 labels (NOTE). With date windows, every plotted day is
-#'     labelled when there are no more days than \code{$xaxe.interval}.}
-#'   \item{Optional: \code{$plot.group}}{Column of \code{data} to filter and
-#'     group by. Blank or absent = \code{$group} (the \code{$aru.label} of a
-#'     \code{batz.generate.pltfr_bat.calls()} frame). A name that is not a column
-#'     of \code{data} skips the row (NOTE).}
+#'   \item{\code{$xaxe.interval}}{
+#'     Dates labelled on the X axis: a number = that many, evenly spaced;
+#'     \code{"2 day"} or \code{"1 week"} = one every 2 days or every week. Not
+#'     used when \code{$date.interval} holds dates.}
 #'   \item{Optional: \code{$yaxe.trans}}{Y-axis transform: \code{"none"},
 #'     \code{"log"} (log(x + 1)) or \code{"log10"} (log10(x + 1)). Other
 #'     values give \code{"none"} (NOTE).}
@@ -347,8 +359,9 @@
 #'     \code{$plot.set} and the dates) that is not listed is not plotted, and
 #'     "WARNING: <label> was not in the fig list but was in the data range so
 #'     was not plotted, if wanted add to figlist" is printed. Blank (or
-#'     \code{FALSE}): not used. With \code{$pool = TRUE}, the ARUs of each
-#'     label are summed into one bar per label. The bars are by the data's
+#'     \code{FALSE}): not used. With \code{$plot.pool} \code{"stacked"} the colours of the
+#'     stack are the labels; with \code{"sum"} or \code{"mean"} (one colour) the
+#'     labels only pick the ARUs. The bars are by the data's
 #'     \code{$aru.name} column (else the \code{$plot.group} column), and
 #'     \code{$plot.set} still picks the values first.}
 #'   \item{Optional: \code{$plot.set_color}}{Colours for the
@@ -374,7 +387,7 @@
 #'     have a border and the other none while both take the colour of their
 #'     site. A legend lists the labels with and without a border (title:
 #'     plotopts \code{legend.border.title}). Labels not in the plot are left
-#'     out (NOTE). Not used with \code{$pool = TRUE} (NOTE). Blank (or
+#'     out (NOTE). Not used with \code{$plot.pool} \code{"sum"} or \code{"mean"} (NOTE). Blank (or
 #'     \code{FALSE}): no borders.}
 #'   \item{Optional: \code{$plot.set_border.header}}{The heading of
 #'     \code{aru.list} (else of \code{data}) that holds the
@@ -397,6 +410,17 @@
 #' \code{$facet.panel}, \code{$facpan} and \code{$plot.order} columns are
 #' ignored (NOTE). Exact duplicate rows (every column the same) are removed
 #' before plotting (NOTE).
+#'
+#' \strong{Monitoring nights} (\code{$plot.pool = "mean"}). One monitoring night
+#' is one ARU on one night. The count comes from \code{data}'s own column when
+#' it has one (\code{$aru.monitoringnights_count} of
+#' \code{\link{batz.generate.pltfr_bat.calls}}, or
+#' \code{$monitoring.night_count}); \code{sm.logs} adds the nights an ARU ran but
+#' has no row in \code{data}. With neither, an ARU counts on the nights it has a
+#' record (NOTE). For data by week, month or year give \code{sm.logs} to
+#' \code{\link{batz.generate.pltfr_bat.calls}} instead.
+#' With \code{sm.logs} and a blank \code{$break.start}, the nights on which none
+#' of the plot's ARUs has a log record are shaded as breaks.
 #'
 #' \strong{plotopts (aes.plotopts).} Each setting is read from the first row
 #' whose \code{$parameter} matches the name (ignoring case and spaces).
@@ -445,7 +469,7 @@
 #'     filtered to the \code{$plot.set} values, the facet species (plus
 #'     Indiana bat or LUSO for \code{$myso}, plus 40kHzMyo) and the date
 #'     window. A row with no data left is skipped (NOTE).
-#'   \item With \code{$pool = TRUE}, counts are summed by species, facet, bar
+#'   \item With \code{$plot.pool} \code{"sum"} or \code{"mean"}, counts are summed by species, facet, bar
 #'     type and date.
 #'   \item Y axis: for \code{"regular"} and \code{"rounded"}, 5 breaks are
 #'     placed evenly along the (transformed) axis from 0 to \code{$ymax} and
@@ -457,9 +481,15 @@
 #'
 #' \strong{Drawing.}
 #' \itemize{
-#'   \item Bars are side by side only when \code{$pool} is FALSE and more
-#'     than one group value is present; side-by-side bars keep a constant
-#'     width (\code{bar.width}).
+#'   \item Bars are side by side with \code{$plot.pool} \code{"dodge"} and more
+#'     than one name. All bars are equally wide: a night is split into one place
+#'     per name out at the same time (the \code{$date.start} - \code{$date.end} of
+#'     \code{aru.list}, else the name's first to last night) plus
+#'     \code{bar.spacer} of a bar. Names never out at the same time share a
+#'     place, so ARUs moved from site to site keep full-width bars
+#'     (\code{bar.width}, also used for one bar per night). A \code{"stacked"}
+#'     plot is always on a regular Y axis (NOTE when \code{$yaxe.trans} is a
+#'     log).
 #'   \item The "All detections" bars are drawn first and the 40kHzMyo bars on
 #'     top, so the overlay is never hidden. With side-by-side bars each
 #'     40kHzMyo bar sits on its own site's (\code{$group.val}) bar.
@@ -571,6 +601,7 @@ batz.plot.bar_activity.site <- function(data,
                                         suntimes = batz.util_session.default("suntimes", NULL),
                                         fig.list = batz.util_session.default("fig.list", NULL),
                                         aes.plotopts = batz.util_session.default("pltop", NULL),
+                                        sm.logs = NULL,
                                         project.name = batz.util_session.default("project.name", "new.project"),
                                         save.auto = TRUE,
                                         dir.save = getwd(),
@@ -601,7 +632,7 @@ batz.plot.bar_activity.site <- function(data,
     fig.list <- data.frame(plot = TRUE, plot.type = "bar_activity.site", plot.name = "observations",
                            facet.header = "sppid", facet.plot = TRUE, facet.set = "AllDet", myso = FALSE,
                            all.detections = TRUE, `40khzmyo` = FALSE, facet.label_format = "common_name",
-                           plot.set = "", pool = TRUE, date.format = "",
+                           plot.set = "", plot.pool = "sum", date.format = "",
                            date.start = format(min(dd, na.rm = TRUE)), date.end = format(max(dd, na.rm = TRUE)),
                            xaxe.interval = "", check.names = FALSE, stringsAsFactors = FALSE)
     cat(sprintf("NOTE: %s - no fig.list given: one plot of \"All detections\" for every night (%s to %s), all groups pooled.\n",
@@ -626,6 +657,7 @@ batz.plot.bar_activity.site <- function(data,
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, "batz.plot.bar_activity.site")   # data frame, settings .csv path or pooled .xlsx path
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_default_plotopts("batz.plot.bar_activity.site")   # built-in settings
   data <- special.strip(data, strip.special)$df
+  log.nights <- util_sm.log_nights(sm.logs, FN)                  # nights each ARU ran (NULL without sm.logs)
   aru.raw <- aru.list                                            # all columns: $plot.set_label.header / $plot.set_border.header
   aru.list <- plotutil_aru_labels(aru.list, strip.special, "batz.plot.bar_activity.site")   # NULL, or $aru.name / $aru.label
   ## fig.list is a settings table, not data - stripped only when
@@ -690,7 +722,7 @@ batz.plot.bar_activity.site <- function(data,
   ## $facet.panel dropped (old files still load - see plotutil_figlist_legacy())
   FIG.LIST.REQUIRED <- c("plot.type", "plot.name", "facet.header", "facet.plot", "facet.set", "myso",
                           "all.detections", "40khzmyo", "facet.label_format",
-                          "plot.set", "pool", "date.format",
+                          "plot.set", "date.format",
                           "date.start", "date.end", "xaxe.interval")
   # Follow-up, 2026-09-23, per Josh (bug report: an explicit $yaxe.trans =
   # "log10" set in fig.list was silently ignored, rendering as if it were
@@ -701,7 +733,7 @@ batz.plot.bar_activity.site <- function(data,
   # whitespace/casing bug)" in Details.
   ## $plot.order/$facpan removed 2026-10-09 - $facet.set now sets the
   ## facets and their order
-  FIG.LIST.OPTIONAL <- c("date.interval", "facet.label", "plot.group", "yaxe.trans", "loglabels", "y.scale",
+  FIG.LIST.OPTIONAL <- c("plot.pool", "date.interval", "facet.label", "plot.group", "yaxe.trans", "loglabels", "y.scale",
                           "y.custom", "ymax", "legend", "plot.dimensions", "plot.zero",
                           "plot.zero_all.detections", "plot.zero_40khzmyo", "break.start", "break.end",
                           "plot.set_label", "plot.set_color", "plot.set_label.header",
@@ -811,19 +843,6 @@ batz.plot.bar_activity.site <- function(data,
     gsub('^"(.*)"$', "\\1", x)
   }
 
-  # Parses $plot.set (2026-08-28, renamed from $plot.sets 2026-09-23) into a
-  # character vector of one or more values - see @details above.
-  parse.plot.sets <- function(x, known = character(0)) {
-    x <- trimws(as.character(x))
-    if (length(x) == 0 || is.na(x) || !nzchar(x)) return(character(0))
-    x <- gsub('"', " ", x, fixed = TRUE)
-    ## a value with spaces that is a value of data (e.g. "All ARUs", "Times Square") is one value
-    if (!grepl(";", x, fixed = TRUE) && tolower(trimws(x)) %in% tolower(trimws(known))) return(trimws(x))
-    ## ";" list (2026-11-09); without a ";", values separated by spaces
-    vals <- if (grepl(";", x, fixed = TRUE)) trimws(strsplit(x, ";", fixed = TRUE)[[1]]) else strsplit(trimws(x), "\\s+")[[1]]
-    vals[nzchar(vals)]
-  }
-
   parse.flex.date <- function(x) {
     out <- as.Date(rep(NA_character_, length(x)))
     for (fmt in c("%m/%d/%Y", "%Y-%m-%d", "%m/%d/%y")) {
@@ -837,31 +856,8 @@ batz.plot.bar_activity.site <- function(data,
   ## $date.start / $date.end: one date each (a window), or lists of the same
   ## length ("2026-06-26; 2026-06-28" / "2026-06-26; 2026-06-28"): each pair is
   ## a window and only the days in the windows are plotted (gaps left out)
-  resolve.dates <- function(job, job.label) {
-    sp <- function(v) { x <- trimws(gsub('"', "", unlist(strsplit(as.character(v), "[;,]")))); x[!is.na(x) & nzchar(x) & toupper(x) != "NA"] }
-    ds <- parse.flex.date(sp(get.setting(job, "date.start"))); de <- parse.flex.date(sp(get.setting(job, "date.end")))
-    if (!length(ds) && !length(de)) {                              # both blank: every night in data
-      dd <- plotutil_parse_date(data$date)
-      return(list(start = min(dd, na.rm = TRUE), end = max(dd, na.rm = TRUE), days = NULL))
-    }
-    if (length(ds) > 1 && !length(de)) de <- ds                   # list of dates, blank end: only those dates
-    if (length(de) > 1 && !length(ds)) ds <- de
-    if (length(ds) <= 1 && length(de) <= 1) {                      # one blank: first / last night in data
-      dd <- plotutil_parse_date(data$date)
-      if (!length(ds) || is.na(ds[1])) ds <- min(dd, na.rm = TRUE)
-      if (!length(de) || is.na(de[1])) de <- max(dd, na.rm = TRUE)
-      return(list(start = ds[1], end = de[1], days = NULL))
-    }
-    if (length(ds) != length(de))
-      stop(sprintf("fig.list row '%s': $date.start has %d date(s) and $date.end has %d - give one date each, or the same number (one window per pair).",
-                   job.label, length(ds), length(de)), call. = FALSE)
-    if (any(is.na(ds) | is.na(de) | de < ds))
-      stop(sprintf("fig.list row '%s': a $date.start / $date.end pair is not a date or ends before it starts.", job.label), call. = FALSE)
-    days <- sort(unique(do.call(c, lapply(seq_along(ds), function(i) seq(ds[i], de[i], by = "day")))))
-    cat(sprintf("NOTE: '%s' - %d date window(s) in $date.start/$date.end: only these %d day(s) are plotted.\n",
-                job.label, length(ds), length(days)))
-    list(start = min(days), end = max(days), days = days)
-  }
+  resolve.dates <- function(job, job.label)
+    plotutil_date_window(get.setting(job, "date.start"), get.setting(job, "date.end"), plotutil_parse_date(data$date), job.label)
 
   ## Settings resolution (round nineteen, per Josh's 2026-09-16 follow-up):
   ## $aes.style names a FIXED column to check first (default "override.value"
@@ -939,12 +935,20 @@ batz.plot.bar_activity.site <- function(data,
                  n.fig.list.duplicates.removed, nrow(jobs)))
   }
 
+  ## $plot.pool: checked (ERROR and row left out when it can't be drawn); "separate" = one row per name
+  jobs <- plotutil_pool_rows(jobs, PLOT.TYPE, function(job, job.label) {
+    gc <- plotutil_group_col(job, data, c("group", "aru.label", "aru.name"), job.label); if (is.na(gc)) return(character(0))
+    n <- plotutil_set_names(job$plot.set, c(as.character(data[[gc]]), if ("aru.name" %in% names(data)) as.character(data$aru.name)), job.label)
+    if (length(n)) n else sort(unique(as.character(data[[gc]])))
+  })
+
   plots <- list()
 
   for (j in seq_len(nrow(jobs))) {
     job <- jobs[j, ]
     cur.job <- job
     job.label <- if (nzchar(trimws(job$plot.name))) job$plot.name else sprintf("row %d", j)
+    job.label <- plotutil_pool_title(job.label, job)
     job.key <- as.character(j)
 
     if (!plotutil_plot_type_ok(job$plot.type, "batz.plot.bar_activity.site")) {
@@ -987,26 +991,13 @@ batz.plot.bar_activity.site <- function(data,
     pd <- data
     pd$spp.common <- plotutil_recode_keep40k(pd$spp.id)
 
-    # --- $plot.group: which column of `data` to filter/group by (2026-08-28
-    # follow-up - see Details). Follow-up, 2026-09-23, per Josh: no longer a
-    # REQUIRED fig.list header - a blank value, or the column not existing
-    # in fig.list at all, now defaults to "group" (matching
-    # batz.generate.pltfr_bat.calls()'s own output column and
-    # batz.plot.barfloat_detect.1st.last()'s fixed grouping column) instead of
-    # skipping the row - see Details for the full history/judgment call. A
-    # row can still supply its own $plot.group value to override this. ---
-    group.col <- plotutil_job_text(job, "plot.group")             # blank, NA or "NA" -> ""
-    if (!nzchar(group.col)) {
-      group.col <- "group"
-    }
-    if (!(group.col %in% names(pd))) {
-      cat(sprintf("NOTE: fig.list row for '%s' has $plot.group = '%s', which is not a column of `data` - skipped.\n",
-                   job.label, group.col))
-      next
-    }
+    ## $plot.group: the column holding the $plot.set names; blank = $group ($aru.label of batz.generate.pltfr_bat.calls())
+    group.col <- plotutil_group_col(job, pd, c("group", "aru.label", "aru.name"), job.label)
+    if (is.na(group.col)) next
 
     known <- unique(unlist(lapply(intersect(c(group.col, "aru.name"), names(pd)), function(k) as.character(pd[[k]]))))
-    plot.sets.vals <- parse.plot.sets(job$plot.set, known)
+    plot.sets.vals <- plotutil_set_names(job$plot.set, known, job.label)
+    pd$.name <- as.character(pd[[group.col]])                      # the $plot.set name of every row
     if (length(plot.sets.vals) > 0) {
       g.val <- tolower(trimws(as.character(pd[[group.col]])))
       keep <- g.val %in% tolower(plot.sets.vals)
@@ -1022,14 +1013,17 @@ batz.plot.bar_activity.site <- function(data,
                       job.label, paste(sprintf("'%s'", plot.sets.vals[tolower(plot.sets.vals) %in% a.val[hit]]), collapse = ", "),
                       if (sum(tolower(plot.sets.vals) %in% a.val[hit]) > 1) "are" else "is", group.col,
                       paste(unique(as.character(pd[[group.col]][hit])), collapse = ", ")))
+          pd$.name[hit] <- plot.sets.vals[match(a.val[hit], by.aru)]
           keep <- keep | hit
         }
       }
+      plotutil_set_missing(plot.sets.vals, pd$.name[keep], job.label)
       pd <- pd[keep, , drop = FALSE]
     }
+    rd <- resolve.dates(job, job.label)
+    pd.all <- pd; pd.all$date.parsed <- parse.flex.date(pd.all$date)   # every species: the nights behind "mean", the ARUs behind sm.logs breaks
     if (myso.flag) {
       dd <- parse.flex.date(pd$date)
-      rd <- resolve.dates(job, job.label)
       in.range <- !is.na(dd) & dd >= rd$start & dd <= rd$end & (is.null(rd$days) | dd %in% rd$days)
       lu <- plotutil_myso_luso(pd$spp.common, spp.plot, facpan, in.range, "batz.plot.bar_activity.site", job.label)
       pd$spp.common <- lu$spp.common
@@ -1038,7 +1032,6 @@ batz.plot.bar_activity.site <- function(data,
     }
     pd <- pd[tolower(trimws(pd$spp.common)) %in% tolower(spp.plot), , drop = FALSE]
 
-    rd <- resolve.dates(job, job.label)
     date.start <- rd$start; date.end <- rd$end; date.days <- rd$days
     pd$date.parsed <- parse.flex.date(pd$date)
     pd <- pd[!is.na(pd$date.parsed) & pd$date.parsed >= date.start & pd$date.parsed <= date.end, , drop = FALSE]
@@ -1060,6 +1053,7 @@ batz.plot.bar_activity.site <- function(data,
     lab <- plotutil_label_set(pd, job, lh$aru.list, group.col, job.label, FN,
                               get.default("legend.groupval.colors"))
     if (isTRUE(lab$skip)) next
+    pd.lab0 <- pd
     if (isTRUE(lab$on)) {
       pd <- lab$pd; group.col <- lab$group.col
       if (nrow(pd) == 0) {
@@ -1071,26 +1065,40 @@ batz.plot.bar_activity.site <- function(data,
     khz.own.panel <- khz.flag && !alldect.flag
     pd$facet.panel.value <- ifelse(tolower(pd$spp.common) == "40khzmyo" & !khz.own.panel, "All detections", pd$spp.common)
     pd$bar.type <- ifelse(tolower(pd$spp.common) == "40khzmyo", "40kHzMyo", "All detections")
-    pd$group.val <- as.character(pd[[group.col]])
+    pd$group.val <- if (isTRUE(lab$on)) as.character(pd[[group.col]]) else pd$.name
 
-    # --- $pool: TRUE sums $observation.count across every selected $plot.set value into
-    # ONE pooled bar per date/panel; FALSE keeps each selected value as its
-    # own bar (drawn side-by-side/dodged at plotting time below) - see
-    # Details/Follow-up 2026-08-28. ---
-    pool.flag <- isTRUE(as.logical(job$pool))
+    ## $plot.pool: "dodge" / "stacked" keep every name's own rows; "sum" / "mean" add them into one bar per date and
+    ## panel ("mean": divided by the monitoring nights behind that date)
+    pool.mode <- job$.pool
+    pool.flag <- pool.mode %in% c("sum", "mean")
     border <- plotutil_border_set(job, pd$border.label, job.label, plotutil_style(get.default, "bar.border.color", "black"))
     if (pool.flag && !is.null(border)) {
-      cat(sprintf("NOTE: '%s' - $plot.set_border is not used with $pool = TRUE.\n", job.label)); border <- NULL
+      cat(sprintf("NOTE: '%s' - $plot.set_border is not used with $plot.pool = \"%s\".\n", job.label, pool.mode)); border <- NULL
     }
-    if (pool.flag && isTRUE(lab$on)) {                    # with labels: one pooled bar per $aru.label
-      pd <- stats::aggregate(observation.count ~ spp.common + facet.panel.value + bar.type + date.parsed + aru.label,
-                              data = pd, FUN = sum)
-      pd$group.val <- pd$aru.label
-    } else if (pool.flag) {
-      pd <- stats::aggregate(observation.count ~ spp.common + facet.panel.value + bar.type + date.parsed,
-                              data = pd, FUN = sum)
-      pd$group.val <- "pooled"
+    nights <- NULL
+    if (pool.mode == "mean") {
+      na.rows <- pd.all
+      if (isTRUE(lab$on)) {                                        # only the ARUs of the labels plotted
+        kk <- function(d) paste(tolower(trimws(if ("aru.name" %in% names(d)) d$aru.name else d$.name)), d$date.parsed)
+        off <- setdiff(kk(pd.lab0), kk(pd)); na.rows <- na.rows[!kk(na.rows) %in% off, , drop = FALSE]
+      }
+      nights <- plotutil_monitor_nights(na.rows, ".name", log.nights, job.label)
     }
+    if (pool.flag) {
+      if (isTRUE(lab$on)) cat(sprintf("NOTE: '%s' - $plot.pool = \"%s\" draws one colour: $plot.set_label only picks the ARUs.\n", job.label, pool.mode))
+      lab$on <- FALSE
+      pd <- stats::aggregate(observation.count ~ spp.common + facet.panel.value + bar.type + date.parsed, data = pd, FUN = sum)
+      pd$observation.count <- plotutil_pool_sum(pd$observation.count, pd$date.parsed, nights)
+      pd$group.val <- pool.mode
+    } else {                                                       # one row per name, date and panel
+      kc <- intersect(c("spp.common", "facet.panel.value", "bar.type", "date.parsed", "group.val", "aru.label", "border.label"), names(pd))
+      kv <- do.call(paste, c(lapply(pd[kc], as.character), sep = "\r"))
+      if (anyDuplicated(kv)) {
+        tot <- tapply(as.numeric(pd$observation.count), kv, sum, na.rm = TRUE)
+        pd <- pd[!duplicated(kv), , drop = FALSE]; pd$observation.count <- as.numeric(tot[unique(kv)])
+      }
+    }
+    group.levels <- plotutil_set_order(pd$group.val, plot.sets.vals)
 
     # --- $legend (2026-08-29 follow-up, round 2 - see Details): whether to
     # color each dodged bar by which $plot.set value it is. Optional
@@ -1118,6 +1126,14 @@ batz.plot.bar_activity.site <- function(data,
                    job.label, get.setting(job, "yaxe.trans")))
       yaxe.trans <- "none"
     }
+    if (pool.mode == "stacked" && yaxe.trans != "none") {
+      cat(sprintf("NOTE: '%s' - $plot.pool = \"stacked\" is drawn on a regular Y axis ($yaxe.trans = '%s' not used): on a log axis the heights of a stack can't be added up.\n",
+                  job.label, yaxe.trans))
+      yaxe.trans <- "none"
+    }
+    ## top of every bar: a stack is its names added up
+    bar.tops <- if (pool.mode == "stacked")
+      as.numeric(tapply(pd$observation.count, paste(pd$facet.panel.value, pd$bar.type, pd$date.parsed, sep = "\r"), sum, na.rm = TRUE)) else pd$observation.count
     loglabels <- isTRUE(as.logical(get.setting(job, "loglabels")))
 
     y.scale.mode <- tolower(trimws(get.setting(job, "y.scale")))
@@ -1129,7 +1145,7 @@ batz.plot.bar_activity.site <- function(data,
 
     ymax.raw <- suppressWarnings(as.numeric(get.setting(job, "ymax")))
     if (is.na(ymax.raw) || ymax.raw <= 0) {
-      ymax.raw <- max(pd$observation.count, na.rm = TRUE)
+      ymax.raw <- max(bar.tops, na.rm = TRUE)
       cat(sprintf("NOTE: '%s' - $ymax not given (or not a usable positive number) - defaulting to the max observed count in this plot's data (%s).\n",
                    job.label, ymax.raw))
     }
@@ -1174,7 +1190,7 @@ batz.plot.bar_activity.site <- function(data,
     }
     raw.breaks <- sort(unique(raw.breaks))
     # never let $ymax/$y.custom clip a real bar or a user-declared break
-    y.upper <- max(c(ymax.raw, raw.breaks, pd$observation.count), na.rm = TRUE)
+    y.upper <- max(c(ymax.raw, raw.breaks, bar.tops), na.rm = TRUE)
 
     pd$obs.plot <- trans.fn(pd$observation.count)
     ## plot.zero = FALSE: 0 bars are kept (bar positions unchanged) but drawn fully transparent
@@ -1203,7 +1219,8 @@ batz.plot.bar_activity.site <- function(data,
       facpan = facpan, spp.plot = spp.plot, date.start = date.start, date.end = date.end, date.days = date.days,
       khz.flag = khz.flag, break.pos = break.pos, break.labels = break.labels,
       y.upper.plot = trans.fn(y.upper), group.col = group.col,
-      plot.sets.vals = plot.sets.vals, pool.flag = pool.flag,
+      plot.sets.vals = plot.sets.vals, pool = pool.mode, group.levels = group.levels, nights = nights,
+      log.breaks = plotutil_log_breaks(log.nights, if ("aru.name" %in% names(pd.all)) pd.all$aru.name else pd.all$.name, date.start, date.end),
       legend.flag = legend.flag,
       label.flag = isTRUE(lab$on), label.levels = lab$levels, label.colors = lab$colors, border = border,
       facet.plot = facet.plot.flag, facet.raw = ordered.levels,
@@ -1253,13 +1270,8 @@ batz.plot.bar_activity.site <- function(data,
       if (!is.null(date.int)) {
         xaxe.breaks <- date.int
       } else {
-        xaxe.n.labels <- suppressWarnings(as.numeric(get.setting(p$job, "xaxe.interval")))
-        if (is.na(xaxe.n.labels) || xaxe.n.labels < 1) {
-          cat(sprintf("NOTE: '%s' - $xaxe.interval = '%s' is not a usable number of x-axis labels - defaulting to 2 (just date.start/date.end).\n",
-                       job.label, get.setting(p$job, "xaxe.interval")))
-          xaxe.n.labels <- 2
-        }
-        xaxe.breaks <- seq(p$date.start, p$date.end, length.out = round(xaxe.n.labels))
+        xaxe.breaks <- plotutil_xaxe_breaks(get.setting(p$job, "xaxe.interval"), p$date.start, p$date.end, job.label)
+        xaxe.n.labels <- length(xaxe.breaks)
       }
       ## date windows: the X axis holds only the listed days, side by side
       p$pd$x.val <- if (is.null(p$date.days)) p$pd$date.parsed else
@@ -1274,55 +1286,39 @@ batz.plot.bar_activity.site <- function(data,
       # 40kHzMyo second/on top) - see @details for the real overlay bug this
       # fixed.
       #
-      # $pool = FALSE (2026-08-28 follow-up - see Details): when more than
-      # one $plot.set value is selected and not pooled, each is drawn as
-      # its own bar, dodged side-by-side within the same date (via
-      # position_dodge2(), grouped by $group.val - the raw $plot.group
-      # column's value for that row). $pool = TRUE (or only one selected
-      # value to begin with) draws a single bar per date, same as before.
-      dodge.flag <- !isTRUE(p$pool.flag) && length(unique(p$pd$group.val)) > 1
+      # $plot.pool (2026-12-26, per Josh): "dodge" = every name its own bar; the
+      # bars of a night touch and bar.spacer (0.25 of a bar) separates the
+      # nights; a name out that night with no bar keeps its place
+      # (plotutil_dodge_slots()). "stacked" = the names on top of each other.
+      # "sum" / "mean" / "separate" (or one name) = one bar per night.
       bar.width.val <- as.numeric(get.default("bar.width"))
-      bar.position <- if (dodge.flag) {
-        # preserve = "single" (2026-08-29 follow-up, per Josh "keep the bar
-        # sizes constant"): see Details.
-        ggplot2::position_dodge2(width = bar.width.val, padding = 0.1, preserve = "single")
-      } else {
-        "identity"
+      stack.flag <- identical(p$pool, "stacked")
+      sl <- if (identical(p$pool, "dodge")) plotutil_dodge_slots(p$pd$group.val, p$pd$date.parsed, p$group.levels, aru.list) else list(k = 1L)
+      dodge.flag <- !stack.flag && identical(p$pool, "dodge") && length(unique(p$pd$group.val)) > 1
+      if (sl$k > 1) {
+        spacer <- suppressWarnings(as.numeric(plotutil_style(get.default, "bar.spacer", 0.25)))
+        if (is.na(spacer) || spacer < 0) spacer <- 0.25
+        bar.width.val <- 1 / (sl$k + spacer)
+        x0 <- if (is.null(p$date.days)) p$pd$date.parsed else match(as.numeric(p$pd$date.parsed), as.numeric(p$date.days))
+        p$pd$x.val <- x0 + (sl$slot - (sl$k + 1) / 2) * bar.width.val
       }
-
-      ## 40kHzMyo bars drawn inside "All detections" sit on top of their own
-      ## site's bar: the 40kHzMyo layer gets a row (transparent, 0 when there
-      ## is no 40kHzMyo) for every site/date bar of "All detections" in the
-      ## same panel, so both layers are dodged the same way.
-      if (dodge.flag && any(p$pd$bar.type == "40kHzMyo")) {
-        khz <- p$pd[p$pd$bar.type == "40kHzMyo", , drop = FALSE]
-        tmpl <- p$pd[p$pd$bar.type == "All detections" &
-                       as.character(p$pd$facet.panel.value) %in% as.character(khz$facet.panel.value), , drop = FALSE]
-        if (nrow(tmpl) > 0) {
-          k.key <- paste(khz$facet.panel.value, khz$x.val, khz$group.val)
-          t.key <- paste(tmpl$facet.panel.value, tmpl$x.val, tmpl$group.val)
-          fill.rows <- tmpl[!(t.key %in% k.key), , drop = FALSE]
-          if (nrow(fill.rows) > 0) {
-            fill.rows$bar.type <- "40kHzMyo"; fill.rows$spp.common <- "40khzmyo"
-            fill.rows$observation.count <- 0; fill.rows$obs.plot <- 0; fill.rows$.alpha <- 0
-            p$pd <- rbind(p$pd, fill.rows)
-          }
-        }
-      }
+      p$pd$group.val <- factor(p$pd$group.val, levels = p$group.levels)
+      bar.position <- if (stack.flag) "stack" else "identity"
+      p$bar.places <- sl$k
 
       # $legend / per-bar coloring (2026-08-29 follow-up, round 2 - see
-      # Details): when dodging (pool = FALSE, >1 selected $plot.set value)
+      # Details): when dodging or stacking (>1 selected $plot.set value)
       # AND $legend is on, every bar is FILLED with its own $plot.set
       # value's own color. The "40kHzMyo" bar keeps its own fixed color
       # regardless of which value it belongs to - both live in ONE combined
       # fill scale/legend, since fill can only be mapped to one variable at
       # a time.
-      show.groupval.color <- (isTRUE(p$legend.flag) && dodge.flag) || isTRUE(p$label.flag)   # $plot.set_label: always a legend
+      show.groupval.color <- (isTRUE(p$legend.flag) && dodge.flag) || stack.flag || isTRUE(p$label.flag)   # $plot.set_label: always a legend
 
       bar.out.col <- plotutil_style(get.default, "bar.outline.color", NA)        # bar outlines (blank: none)
       bar.out.lw  <- plotutil_style(get.default, "bar.outline.linewidth", 0.5)
       if (show.groupval.color) {
-        groupval.levels <- sort(unique(p$pd$group.val))
+        groupval.levels <- p$group.levels[p$group.levels %in% as.character(p$pd$group.val)]
         groupval.palette <- strsplit(get.default("legend.groupval.colors"), ";", fixed = TRUE)[[1]]
         groupval.palette <- trimws(groupval.palette[nzchar(trimws(groupval.palette))])
         if (length(groupval.palette) == 0) {
@@ -1338,11 +1334,13 @@ batz.plot.bar_activity.site <- function(data,
         names(groupval.colors) <- groupval.levels
 
         pd.fill <- p$pd
-        pd.fill$fill.val <- ifelse(pd.fill$bar.type == "40kHzMyo", "40kHzMyo", pd.fill$group.val)
+        pd.fill$fill.val <- ifelse(pd.fill$bar.type == "40kHzMyo", "40kHzMyo", as.character(pd.fill$group.val))
         if (isTRUE(p$label.flag)) {                       # colour and legend by $aru.label
           groupval.levels <- p$label.levels[p$label.levels %in% pd.fill$aru.label]
           groupval.colors <- p$label.colors[groupval.levels]
           pd.fill$fill.val <- ifelse(pd.fill$bar.type == "40kHzMyo", "40kHzMyo", pd.fill$aru.label)
+          if (stack.flag) pd.fill$group.val <- factor(paste(pd.fill$aru.label, pd.fill$group.val, sep = "\r"),
+            levels = unique(paste(pd.fill$aru.label, pd.fill$group.val, sep = "\r")[order(match(pd.fill$aru.label, groupval.levels), as.integer(pd.fill$group.val))]))
         }
         khz.fill <- get.default("bar.40khzmyo.fill")
 
@@ -1419,6 +1417,8 @@ batz.plot.bar_activity.site <- function(data,
           br <- if (!is.null(date.int)) intersect(format(date.int, "%Y-%m-%d"), lv) else
             if (length(lv) <= round(xaxe.n.labels) || round(xaxe.n.labels) < 2) lv else
             lv[unique(round(seq(1, length(lv), length.out = round(xaxe.n.labels))))]
+          if (sl$k > 1) ggplot2::scale_x_continuous(limits = c(0.4, length(lv) + 0.6), breaks = match(br, lv), expand = ggplot2::expansion(0),
+            labels = format(p$date.days, xaxe.date.labels.fmt)[match(br, lv)], name = paste0("\n", get.setting(p$job, "xaxe.title"))) else
           ggplot2::scale_x_discrete(limits = lv, breaks = br, drop = FALSE,
             labels = stats::setNames(format(p$date.days, xaxe.date.labels.fmt), lv),
             name = paste0("\n", get.setting(p$job, "xaxe.title")))
@@ -1453,6 +1453,9 @@ batz.plot.bar_activity.site <- function(data,
       brk.split <- function(v) { x <- trimws(gsub('"', "", unlist(strsplit(as.character(v), "[;,]")))); x[!is.na(x) & nzchar(x) & toupper(x) != "NA"] }
       b0 <- parse.flex.date(brk.split(get.setting(p$job, "break.start")))
       b1 <- parse.flex.date(brk.split(get.setting(p$job, "break.end")))
+      if (!length(b0) && !length(b1) && !is.null(p$log.breaks) && is.null(p$date.days)) {   # blank: the nights without a log record
+        b0 <- p$log.breaks$start; b1 <- p$log.breaks$end
+      }
       if (length(b0) || length(b1)) {
         if (length(b0) != length(b1) || any(is.na(c(b0, b1))) || any(b1 < b0)) {
           cat(sprintf("NOTE: '%s' - $break.start / $break.end must be dates in pairs (end on or after start) - not shaded.\n", job.label))
@@ -1487,12 +1490,12 @@ batz.plot.bar_activity.site <- function(data,
       ## <plot.name>_F_<facet.first>to<facet.last>_<plot.set>_<dates>_<TIMESTAMP>.png
       ## (faceted) or <plot.name>_<facet>_<plot.set>_<dates>_<TIMESTAMP>.png
       fname <- plotutil_figlist_filename(p$job$plot.name, p$facet.ids, p$facet.plot,
-                                     if (isTRUE(p$pool.flag)) paste0(paste(p$plot.sets.vals, collapse = "+"), "-pooled") else p$plot.sets.vals,
+                                     if (p$pool %in% c("stacked", "sum", "mean")) paste0(paste(if (length(p$plot.sets.vals)) p$plot.sets.vals else "all", collapse = "+"), "-", p$pool) else p$plot.sets.vals,
                                      p$date.start, p$date.end, fn.name = "batz.plot.bar_activity.site", project.name = project.name)
       fname <- file.path(dir.save, fname)
 
       dims <- plotutil_plot_dimensions(p$job, plot.inputs, job.label, "batz.plot.bar_activity.site", units = get.default("ggsave.units"))   # $plot.dimensions (returned in inches)
-      p$file <- fname; p$dims <- dims; plots[[job.key]] <- p
+      p$file <- fname; p$dims <- dims; p$pd$group.val <- as.character(p$pd$group.val); plots[[job.key]] <- p
       if (!is.null(dir.save)) sv$out(g, fname, function(.f) plotutil_ggsave(.f, plot = g,
         width = if (!is.null(dims)) dims[1] else as.numeric(get.default("plot.width")) + as.numeric(get.default("ggsave.width.pad")),
         height = if (!is.null(dims)) dims[2] else as.numeric(get.default("plot.height")) + as.numeric(get.default("ggsave.height.pad")),

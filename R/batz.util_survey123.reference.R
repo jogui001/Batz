@@ -2,7 +2,7 @@
 #'
 #' Header and choice tables for the Survey123 ARU forms, used by
 #' \code{\link{batz.generate_aru.appendix}} (and \code{survey123.ref.renamed()}
-#' also by \code{\link{batz.merge_sitevisit.acoustics}}). The master copy is
+#' also by \code{\link{batz.prep_survey123.aru.list}}). The master copy is
 #' the \code{survey123.headers} / \code{survey123.choices} tabs of the Batz
 #' reference tables workbook.
 #' \describe{

@@ -412,3 +412,38 @@ sm.logfile.save.arulist <- function(data.list, log, al, sv, dir.save, FN) {
   print(out, row.names = FALSE)
   invisible(out)
 }
+
+#' Nights each ARU ran, from its Song Meter log (internal)
+#'
+#' @param sm.logs \code{NULL}, the output of batz.merge_sm.logfiles() (list or
+#'   one of its data frames), or a folder of \verb{*_Summary*.txt} files.
+#' @return \code{NULL}, or a data frame: \code{$aru} (lower case),
+#'   \code{$night} (monitoring night, noon to noon). One row per ARU and night.
+#' @keywords internal
+#' @noRd
+util_sm.log_nights <- function(sm.logs, FN = "batz") {
+  if (is.null(sm.logs)) return(NULL)
+  if (is.character(sm.logs) && length(sm.logs) == 1) {
+    if (!dir.exists(sm.logs)) stop(FN, ": sm.logs folder not found: ", sm.logs, call. = FALSE)
+    d <- sm.logs
+    utils::capture.output(sm.logs <- batz.merge_sm.logfiles(dir.load = d, dir.sub = TRUE,
+      load.pattern = c("*_A_Summary*.txt", "*_B_Summary*.txt"), save.auto = FALSE))
+  }
+  tabs <- list()
+  walk <- function(x) if (is.data.frame(x)) {
+    k <- gsub("[^a-z0-9]", "", tolower(names(x)))
+    if (all(c("aruname", "date") %in% k)) tabs[[length(tabs) + 1]] <<- data.frame(aru = tolower(trimws(as.character(x[[match("aruname", k)]]))),
+      date = as.character(x[[match("date", k)]]), time = if ("time" %in% k) as.character(x[[match("time", k)]]) else NA_character_, stringsAsFactors = FALSE)
+  } else if (is.list(x)) for (e in x) walk(e)
+  walk(sm.logs)
+  if (!length(tabs)) stop(FN, ": sm.logs has no table with $aru.name and $date - give the output of batz.merge_sm.logfiles() or a folder of *_Summary.txt files.", call. = FALSE)
+  x <- unique(do.call(rbind, tabs))
+  ud <- unique(x$date); dt <- plotutil_parse_date(ud)[match(x$date, ud)]
+  hr <- suppressWarnings(as.numeric(sub(":.*$", "", x$time)))
+  out <- unique(data.frame(aru = x$aru, night = dt - ifelse(!is.na(hr) & hr < 12, 1, 0), stringsAsFactors = FALSE))
+  out <- out[!is.na(out$night) & nzchar(out$aru), , drop = FALSE]
+  rownames(out) <- NULL
+  if (!nrow(out)) { cat(sprintf("NOTE: %s - sm.logs has no readable nights - not used.\n", FN)); return(NULL) }
+  cat(sprintf("NOTE: %s - sm.logs: %d night(s) of %d ARU(s).\n", FN, nrow(out), length(unique(out$aru))))
+  out
+}

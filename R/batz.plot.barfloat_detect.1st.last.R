@@ -44,7 +44,7 @@
 #'   row plotted (NOTE).
 #'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 #'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   workbook loaded with \code{batz.prep_load.files()} (its
 #'   \code{$fig.list} table). Headers are matched ignoring case and
 #'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
@@ -223,21 +223,49 @@
 #'     fig.list whose \code{$facet.label} holds these formats (and has no
 #'     \code{$facet.label_format}) is read as \code{$facet.label_format}
 #'     (WARNING).}
-#'   \item{\code{$facet.label}}{Optional. Alternative names for the panels
-#'     (or other labelled parts of the graph): a ";" list, either
-#'     \code{name=label} pairs (e.g. \code{"lano=Silver-haired;AllDet=All
-#'     bats"}; a name is matched to the panel's name, its label or its species code or name (AllDet = All detections), ignoring
-#'     case, spaces, dots and underscores) or labels in panel order. Panels not
-#'     given a label keep theirs; a NOTE names pairs that match no panel and
-#'     a count that doesn't match.}
-#'   \item{\code{$plot.set}}{One ARU/group value. \code{data} is filtered on
-#'     \code{$group} and \code{suntimes} on \code{$aru.name} (ignoring case).
-#'     With batz.generate.pltfr_bat.calls output, an \code{$aru.name} that is not an \code{$aru.label} (e.g. \code{"NWS03"}) plots the rows recorded by that ARU alone (NOTE).
-#'     Blank = no filter.}
+#'   \item{\code{$plot.set}}{
+#'     Chooses which sites, ARUs or groups are in the plot; only these are
+#'     plotted. Blank = all. Enter names from the \code{$plot.group} column,
+#'     separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+#'     \code{$aru.name} to plot only what that ARU recorded. They are drawn in
+#'     the order listed. Upper / lower case and spaces around a name are
+#'     ignored. A name that is not found is listed in a NOTE.}
+#'   \item{\code{$plot.group}}{
+#'     Optional. The column of \code{data} that holds the \code{$plot.set}
+#'     names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+#'     labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+#'     \code{heatmap_activity.site}, and \code{$community} in
+#'     \code{bar_activity.community}).}
+#'   \item{\code{$plot.pool}}{
+#'     Optional. How the data of the \code{$plot.set} names are treated. Blank
+#'     = \code{"dodge"}. \code{"separate"}: one plot for each name.
+#'     \code{"stacked"}: the names added into one bar, a colour for each.
+#'     \code{"sum"}: the names added into one bar, in one colour.
+#'     \code{"mean"}: the sum divided by the number of monitoring nights (each
+#'     ARU counts once for every night it ran; for a one-day interval, the
+#'     number of active ARUs). \code{"dodge"}: each name in its own bar,
+#'     column or panel; a name that was out but has no data keeps its space,
+#'     and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+#'     Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+#'     and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+#'     times, so only \code{"separate"} and \code{"dodge"}: any other value
+#'     prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+#'     read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+#'   \item{\code{$facet.label}}{
+#'     Optional. Other names for the panels or blocks of the plot:
+#'     \code{name=label} pairs separated by ";" (e.g.
+#'     \code{"lano=Silver-haired; AllDet=All bats"} or
+#'     \code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+#'     Case, spaces, dots and underscores in a name are ignored. Panels without
+#'     a label keep their name; a name that matches no panel is listed in a NOTE. Also
+#'     replaces the old \code{$group.labels} (still read, WARNING).}
 #'   \item{\code{$date.format}}{X-axis date label format (strftime style,
 #'     e.g. \code{"\%b-\%d/n\%Y"}). A literal "/n" becomes a line break.}
-#'   \item{\code{$date.start}, \code{$date.end}}{Date window of the plot.
-#'     Read as m/d/Y, Y-m-d or m/d/y.}
+#'   \item{\code{$date.start}, \code{$date.end}}{
+#'     First and last night of the plot (m/d/Y, Y-m-d or m/d/y). Blank = the
+#'     first / last night in the data. Several dates separated by ";" in both
+#'     (or in one, the other blank) are several windows, first with first and
+#'     so on: only the nights in them are plotted.}
 #'   \item{Optional: \code{$date.interval}}{X-axis label dates, separated by
 #'     ";" (e.g. \code{"6/26/2026; 7/1/2026; 7/15/2026"}; m/d/Y, Y-m-d or
 #'     m/d/y). The dates within \code{$date.start} to \code{$date.end} are the
@@ -245,9 +273,10 @@
 #'     date within the window: no date labels, NOTE). Dates outside the window
 #'     or not readable are left out (NOTE). Blank, or no readable date:
 #'     \code{$xaxe.interval} is used.}
-#'   \item{\code{$xaxe.interval}}{Number of evenly spaced labeled dates on
-#'     the X axis, from \code{$date.start} to \code{$date.end}. An unusable
-#'     value gives 2 labels (NOTE).}
+#'   \item{\code{$xaxe.interval}}{
+#'     Dates labelled on the X axis: a number = that many, evenly spaced;
+#'     \code{"2 day"} or \code{"1 week"} = one every 2 days or every week. Not
+#'     used when \code{$date.interval} holds dates.}
 #'   \item{\code{$xaxe.title}}{X-axis title.}
 #'   \item{Optional: \code{$yaxe.title}, \code{$midnight}, \code{$time.zone},
 #'     \code{$yaxe.limit.min}, \code{$yaxe.limit.max}}{A non-blank value
@@ -512,7 +541,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
                                  "all.detections", "40khzmyo", "facet.label_format",
                                  "plot.set", "date.format", "date.start", "date.end",
                                  "xaxe.interval", "xaxe.title")
-  FIG.LIST.OPTIONAL <- c("date.interval", "facet.label", "plot.dimensions", "plot.zero",
+  FIG.LIST.OPTIONAL <- c("plot.group", "plot.pool", "date.interval", "facet.label", "plot.dimensions", "plot.zero",
                          "plot.zero_all.detections", "plot.zero_40khzmyo")   # read directly when present
   AES.DEFAULT.REQUIRED <- c("category", "parameter", "default.value")
 
@@ -739,12 +768,20 @@ batz.plot.barfloat_detect.1st.last <- function(data,
                  n.fig.list.duplicates.removed, nrow(jobs)))
   }
 
+  ## $plot.pool: checked (ERROR and row left out when it can't be drawn); "separate" = one row per name
+  jobs <- plotutil_pool_rows(jobs, "barfloat_detect.1st.last", function(job, job.label) {
+    gc <- plotutil_group_col(job, data, c("group", "aru.label", "aru.name"), job.label); if (is.na(gc)) return(character(0))
+    n <- plotutil_set_names(job$plot.set, c(as.character(data[[gc]]), if ("aru.name" %in% names(data)) as.character(data$aru.name)), job.label)
+    if (length(n)) n else sort(unique(as.character(data[[gc]])))
+  })
+
   plots <- list()
 
   for (j in seq_len(nrow(jobs))) {
     job <- jobs[j, ]
     cur.job <- job
     job.label <- if (nzchar(trimws(job$plot.name))) job$plot.name else sprintf("row %d", j)
+    job.label <- plotutil_pool_title(job.label, job)
     ## job.key (not job.label!) is the list key `plots`/`ggplots` are stored
     ## under - job.label is only a DISPLAY string (used in messages/plot
     ## titles/file names) and is NOT guaranteed unique across fig.list rows
@@ -801,15 +838,21 @@ batz.plot.barfloat_detect.1st.last <- function(data,
     pd <- data
     pd$spp.common <- plotutil_recode_keep40k(pd$spp.id)
 
-    plot.set.val <- trimws(job$plot.set)
-    if (nzchar(plot.set.val)) {
-      pd <- plotutil_set_by_aruname(pd, plot.set.val, "group", job.label, "batz.plot.barfloat_detect.1st.last")   # $aru.name as plot.set
-      pd <- pd[tolower(trimws(pd$group)) == tolower(plot.set.val), , drop = FALSE]
+    group.col <- plotutil_group_col(job, pd, c("group", "aru.label", "aru.name"), job.label)
+    if (is.na(group.col)) next
+    sets <- plotutil_set_names(job$plot.set, c(as.character(pd[[group.col]]), if ("aru.name" %in% names(pd)) as.character(pd$aru.name)), job.label)
+    plot.set.val <- paste(sets, collapse = "; ")
+    pd <- plotutil_set_by_aruname(pd, sets, group.col, job.label, "batz.plot.barfloat_detect.1st.last")   # $aru.name as plot.set
+    pd$group.val <- as.character(pd[[group.col]])
+    if (length(sets)) {
+      plotutil_set_missing(sets, pd$group.val, job.label)
+      pd <- pd[tolower(trimws(pd$group.val)) %in% tolower(sets), , drop = FALSE]
     }
+    dw <- plotutil_date_window(get.setting(job, "date.start"), get.setting(job, "date.end"), plotutil_parse_date(pd$date), job.label)
+    date.start <- dw$start; date.end <- dw$end
     if (myso.flag) {
       dd <- parse.flex.date(pd$date)
-      in.range <- !is.na(dd) & dd >= parse.flex.date(get.setting(job, "date.start")) &
-        dd <= parse.flex.date(get.setting(job, "date.end"))
+      in.range <- !is.na(dd) & dd >= date.start & dd <= date.end & (is.null(dw$days) | as.numeric(dd) %in% as.numeric(dw$days))
       lu <- plotutil_myso_luso(pd$spp.common, spp.plot, facpan, in.range, "batz.plot.barfloat_detect.1st.last", job.label)
       pd$spp.common <- lu$spp.common
       spp.plot <- lu$spp.plot
@@ -817,10 +860,9 @@ batz.plot.barfloat_detect.1st.last <- function(data,
     }
     pd <- pd[tolower(trimws(pd$spp.common)) %in% tolower(spp.plot), , drop = FALSE]
 
-    date.start <- parse.flex.date(get.setting(job, "date.start"))
-    date.end   <- parse.flex.date(get.setting(job, "date.end"))
     pd$date.parsed <- parse.flex.date(pd$date)
     pd <- pd[!is.na(pd$date.parsed) & pd$date.parsed >= date.start & pd$date.parsed <= date.end, , drop = FALSE]
+    if (!is.null(dw$days)) pd <- pd[as.numeric(pd$date.parsed) %in% as.numeric(dw$days), , drop = FALSE]
 
     tz <- get.setting(job, "time.zone")
 
@@ -848,8 +890,13 @@ batz.plot.barfloat_detect.1st.last <- function(data,
     # ggplot2 repeats them across every panel ----
     sdb <- suntimes
     sdb$date.parsed <- parse.flex.date(sdb$date)
-    if (nzchar(plot.set.val)) {
-      sdb <- sdb[tolower(trimws(sdb$aru.name)) == tolower(plot.set.val), , drop = FALSE]
+    ## the lines of the names' ARUs; several ARUs: each night's first one (one line, not one per ARU)
+    sun.of <- unique(tolower(trimws(c(sets, if (length(sets) && "aru.name" %in% names(pd)) unlist(strsplit(as.character(pd$aru.name), ";", fixed = TRUE))))))
+    if (length(sun.of)) sdb <- sdb[tolower(trimws(sdb$aru.name)) %in% sun.of, , drop = FALSE]
+    if (length(sets) > 1 && length(unique(sdb$aru.name)) > 1) {
+      sdb <- sdb[order(match(tolower(trimws(sdb$aru.name)), sun.of)), , drop = FALSE]
+      sdb <- sdb[!duplicated(sdb$date.parsed), , drop = FALSE]; sdb <- sdb[order(sdb$date.parsed), , drop = FALSE]
+      cat(sprintf("NOTE: '%s' - Dusk / Dawn are one ARU's per night (the first in $plot.set with sun times).\n", job.label))
     }
     sdb <- sdb[!is.na(sdb$date.parsed) & sdb$date.parsed >= date.start & sdb$date.parsed <= date.end, , drop = FALSE]
 
@@ -910,7 +957,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
       pd = pd,
       sdb = sdb,
       panel.labels = panel.labels,
-      facpan = facpan,
+      facpan = facpan, pool = job$.pool, sets = sets, group.levels = plotutil_set_order(pd$group.val, sets),
       spp.plot = spp.plot,
       y.start = y.start,
       y.end = y.end,
@@ -1010,13 +1057,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
       if (!is.null(date.int)) {
         xaxe.breaks <- date.int
       } else {
-        xaxe.n.labels <- suppressWarnings(as.numeric(get.setting(p$job, "xaxe.interval")))
-        if (is.na(xaxe.n.labels) || xaxe.n.labels < 1) {
-          cat(sprintf("NOTE: '%s' - $xaxe.interval = '%s' is not a usable number of x-axis labels - defaulting to 2 (just date.start/date.end).\n",
-                       job.label, get.setting(p$job, "xaxe.interval")))
-          xaxe.n.labels <- 2
-        }
-        xaxe.breaks <- seq(p$date.start, p$date.end, length.out = round(xaxe.n.labels))
+        xaxe.breaks <- plotutil_xaxe_breaks(get.setting(p$job, "xaxe.interval"), p$date.start, p$date.end, job.label)
       }
 
       # $panel.border.linewidth (Theme category, default "0.5" - matches
@@ -1180,7 +1221,26 @@ batz.plot.barfloat_detect.1st.last <- function(data,
         keep0 <- ifelse(p$pd$crossbar.type == "40kHzMyo", z.khz, z.all)
         p$pd <- p$pd[is.na(p$pd$observation.count) | p$pd$observation.count != 0 | keep0, , drop = FALSE]
       }
-      g <- ggplot2::ggplot(p$pd, ggplot2::aes(x = date.parsed)) +
+      ## $plot.pool = "dodge", several names: a floating bar for each, side by side (plotutil_dodge_slots()), a colour per name
+      p$pd$x.val <- p$pd$date.parsed; bar.w <- 0.9
+      p$pd$fill.val <- p$pd$crossbar.type
+      fill.values <- c("All detections" = get.default("crossbar.alldetections.fill"), "40kHzMyo" = get.default("crossbar.40khzmyo.fill"))
+      fill.title <- plotutil_title(get.default("crossbar.fill.legend.title"))
+      if (identical(p$pool, "dodge") && length(unique(p$pd$group.val)) > 1) {
+        sl <- plotutil_dodge_slots(p$pd$group.val, p$pd$date.parsed, p$group.levels)
+        if (sl$k > 1) {
+          spacer <- suppressWarnings(as.numeric(plotutil_style(get.default, "bar.spacer", 0.25))); if (is.na(spacer) || spacer < 0) spacer <- 0.25
+          bar.w <- 1 / (sl$k + spacer); p$pd$x.val <- p$pd$date.parsed + (sl$slot - (sl$k + 1) / 2) * bar.w
+        }
+        lv <- p$group.levels[p$group.levels %in% p$pd$group.val]
+        pal <- trimws(strsplit(as.character(plotutil_style(get.default, "legend.groupval.colors", "")), ";", fixed = TRUE)[[1]]); pal <- pal[!is.na(pal) & nzchar(pal)]
+        if (!length(pal)) pal <- c("#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e", "#e6ab02", "#a6761d", "#666666")
+        p$pd$fill.val <- ifelse(p$pd$crossbar.type == "40kHzMyo", "40kHzMyo", p$pd$group.val)
+        fill.values <- c(stats::setNames(rep_len(pal, length(lv)), lv), fill.values["40kHzMyo"])
+        fill.legend.limits <- c(lv, fill.legend.breaks); fill.legend.breaks <- fill.legend.limits
+        p$pd <- p$pd[order(p$pd$crossbar.type == "40kHzMyo"), , drop = FALSE]      # 40kHzMyo on top of its own name's bar
+      }
+      g <- ggplot2::ggplot(p$pd, ggplot2::aes(x = x.val)) +
         ggplot2::geom_line(data = p$sdb, ggplot2::aes(x = date.parsed, y = dusk.time, color = "Dusk"),
                              linetype = get.default("dusk.linetype"), linewidth = plotutil_style(get.default, "dusk.linewidth", 0.5), inherit.aes = FALSE) +
         midnight.layer +
@@ -1198,20 +1258,19 @@ batz.plot.barfloat_detect.1st.last <- function(data,
         # own default for daily-resolution data) makes the box size
         # predictable regardless of which/how many dates are present, so
         # the padding below is always enough.
-        ggplot2::geom_crossbar(ggplot2::aes(ymin = time.min, ymax = time.max, y = time.min, fill = crossbar.type),
+        ggplot2::geom_crossbar(ggplot2::aes(ymin = time.min, ymax = time.max, y = time.min, fill = fill.val, group = seq_along(x.val)),
                                  linewidth = as.numeric(get.default("crossbar.linewidth")),
                                  colour = plotutil_style(get.default, "crossbar.outline.color", "black"),
-                                 width = 0.9) +
+                                 width = bar.w) +
         ggplot2::scale_color_manual(name = plotutil_title(get.default("reference.line.legend.title")),
                                       values = c("Dawn" = get.default("dawn.color"),
                                                  "Midnight" = midnight.legend.color,
                                                  "Dusk" = get.default("dusk.color"))) +
         ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(shape = reference.line.override.shape))) +
-        ggplot2::scale_fill_manual(name = plotutil_title(get.default("crossbar.fill.legend.title")),
+        ggplot2::scale_fill_manual(name = fill.title,
                                      breaks = fill.legend.breaks,
                                      limits = fill.legend.limits,
-                                     values = c("All detections" = get.default("crossbar.alldetections.fill"),
-                                                "40kHzMyo" = get.default("crossbar.40khzmyo.fill"))) +
+                                     values = fill.values) +
         ggplot2::scale_y_datetime(limits = c(p$y.start, p$y.end),
                                     breaks = y.breaks,
                                     labels = y.break.labels,
@@ -1256,7 +1315,7 @@ batz.plot.barfloat_detect.1st.last <- function(data,
       ## File naming 2026-10-09, per Josh - see plotutil_figlist_filename():
       ## <plot.name>_F_<facet.first>to<facet.last>_<plot.set>_<dates>_<TIMESTAMP>.png
       ## (faceted) or <plot.name>_<facet>_<plot.set>_<dates>_<TIMESTAMP>.png
-      fname <- plotutil_figlist_filename(p$job$plot.name, p$facet.ids, p$facet.plot, trimws(p$job$plot.set),
+      fname <- plotutil_figlist_filename(p$job$plot.name, p$facet.ids, p$facet.plot, p$sets,
                                      p$date.start, p$date.end, fn.name = "batz.plot.barfloat_detect.1st.last", project.name = project.name)
       ## save into dir.save (default getwd(), i.e. unchanged behavior for
       ## existing callers) rather than always the working directory - see

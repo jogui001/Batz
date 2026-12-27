@@ -26,7 +26,7 @@ raw <- data.frame(SITE = sample(c("OLMN3", "OLMN7", "KA01", "Basecamp KA 6"), n,
                   `DATE-12` = format(as.Date("2025-07-01") + sample(0:3, n, TRUE), "%m/%d/%Y"),
                   TIME = sprintf("%02d:%02d:00", sample(c(19:23, 0:5), n, TRUE), sample(0:59, n, TRUE)),
                   LATITUDE = 2.5, YEAR = 2025, check.names = FALSE)
-v <- batz.datawrangler_format.vetted(raw, aru.recode = data.frame(o = "Basecamp KA 6", n = "KABC_06"),
+v <- batz.prep_format.vetted(raw, aru.recode = data.frame(o = "Basecamp KA 6", n = "KABC_06"),
                                      project = "South", latitude.sign = "south", write.output = FALSE)
 pf <- batz.generate.pltfr_bat.group(v, groupby.date = "date-12", write.output = FALSE)
 fl <- rd("fig.list_bar.bat.group.csv"); fl$plot.set <- "South"

@@ -6,6 +6,7 @@
 \usage{
 batz.generate.pltfr_bat.calls(
   data,
+  sm.logs = NULL,
   project.name = batz.util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = FALSE,
@@ -35,6 +36,14 @@ listed in Details. Headers may use "." or "_" (e.g.
 \code{canonicalize.headers()} and renamed to the dot spelling in the
 function's local copy only.
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
+\item{sm.logs}{(optional, default = \code{NULL}) Detector logs, to tell a night an ARU ran
+without a bat from a night it did not run: the output of
+\code{\link{batz.merge_sm.logfiles}}, or a folder of
+\verb{*_Summary*.txt} files. Every night an ARU ran then counts in
+\code{$aru.active_count} and \code{$aru.monitoringnights_count}, and a period
+an ARU label ran without a bat gets an "All Detections" row with 0 passes.
+Without it, only nights with a record count.}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the
 saved file name; \code{""} uses \code{"plotframe"}.}

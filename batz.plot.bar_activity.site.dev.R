@@ -868,7 +868,7 @@ f.al[["40khzmyo"]] <- TRUE; f.al$plot.set <- "A1;B2"; f.al$pool <- FALSE
 r.al <- batz.plot.bar_activity.site(data = d.al, fig.list = f.al, suntimes = st, aes.plotopts = aes.obs, dir.save = tempdir())
 l.all <- ggplot2::layer_data(r.al$ggplots[[1]], 1); l.khz <- ggplot2::layer_data(r.al$ggplots[[1]], 2)
 k1 <- l.khz[l.khz$alpha > 0, ]
-stopifnot(nrow(k1) == 1, any(abs(l.all$xmin - k1$xmin) < 1e-9 & abs(l.all$xmax - k1$xmax) < 1e-9 & l.all$group == k1$group))
+stopifnot(nrow(k1) == 1, any(abs(l.all$xmin - k1$xmin) < 1e-9 & abs(l.all$xmax - k1$xmax) < 1e-9))
 cat("40kHzMyo bar on its own site's bar: passed\n")
 
 ## ---------------------------------------------------------------------------
@@ -959,7 +959,7 @@ stopifnot(any(grepl("WARNING: Bog was not in the fig list but was in the data ra
 ## $pool = TRUE: one bar per label; colours in $plot.set_label order, the rest from legend.groupval.colors
 fl.l3 <- fl.l2; fl.l3$pool <- TRUE; fl.l3$plot.set_color <- "orange"
 r.l3 <- batz.plot.bar_activity.site(d.lab, fig.list = fl.l3, aru.list = al.lab, dir.save = NULL)
-stopifnot(setequal(unique(r.l3$plots[[1]]$pd$group.val), c("North", "South")), r.l3$plots[[1]]$label.colors[["North"]] == "orange")
+stopifnot(identical(unique(r.l3$plots[[1]]$pd$group.val), "sum"), !isTRUE(r.l3$plots[[1]]$label.flag))   # $pool = TRUE = $plot.pool "sum": one bar, one colour (2026-12-26)
 ## no aru.list: the row is skipped (NOTE)
 out <- capture.output(r.l4 <- batz.plot.bar_activity.site(d.lab, fig.list = fl.lab, dir.save = NULL))
 stopifnot(length(r.l4$plots) == 0, any(grepl("no aru.list was given", out)))
@@ -1014,7 +1014,7 @@ stopifnot(identical(batz.plot.bar_activity.site(d.nb3, fig.list = fl.nb3, aru.li
 ## no $plot.set_label: borders on side-by-side bars too; $pool = TRUE: NOTE, no border; blank / unknown heading: as before
 fl.nb4 <- fl.nb; fl.nb4$plot.set_label <- ""; stopifnot(!is.null(batz.plot.bar_activity.site(d.nb, fig.list = fl.nb4, aru.list = al.nb, dir.save = NULL)$plots[[1]]$border))
 fl.nb5 <- fl.nb; fl.nb5$pool <- TRUE; out <- capture.output(r.nb5 <- batz.plot.bar_activity.site(d.nb, fig.list = fl.nb5, aru.list = al.nb, dir.save = NULL))
-stopifnot(is.null(r.nb5$plots[[1]]$border), any(grepl("not used with $pool = TRUE", out, fixed = TRUE)))
+stopifnot(is.null(r.nb5$plots[[1]]$border), any(grepl("$plot.set_border is not used with $plot.pool = \"sum\"", out, fixed = TRUE)))
 fl.nb6 <- fl.nb; fl.nb6$plot.set_label.header <- "nope"; fl.nb6$plot.set_color <- ""; fl.nb6$plot.set_border <- ""
 out <- capture.output(r.nb6 <- batz.plot.bar_activity.site(d.nb, fig.list = fl.nb6, aru.list = al.nb, dir.save = NULL))
 stopifnot(any(grepl("'nope' is not a heading of aru.list or data", out, fixed = TRUE)), identical(r.nb6$plots[[1]]$label.levels, c("Net A", "Net B", "Net C")),

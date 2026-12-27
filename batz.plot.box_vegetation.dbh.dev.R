@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Dev / test script for batz.plot.box_vegetation.dbh() (Batz package).
 # Test data: the merged Survey123 workbook (made by
-# batz.merge_sitevisit.acoustics(), quad tab, $...dbh.overall columns) and a
+# batz.prep_survey123.aru.list(), quad tab, $...dbh.overall columns) and a
 # small made-up quad tab shaped like the example plot (Falmouth1/2).
 # Set merged.file to your merged workbook, then run the whole script.
 # =============================================================================

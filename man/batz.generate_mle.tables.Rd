@@ -32,7 +32,7 @@ and \code{$date.end} are needed only for ARUs listed with more than one
 label (e.g. an \verb{*arulist.csv}). When given, every table shows
 \code{$aru.label} as the Site, matched by the file's Site
 (\code{$aru.name}) and the night's date falling in \code{$date.start} -
-\code{$date.end} (see \code{\link{batz.datawrangler_rename_arulist}}).
+\code{$date.end} (see \code{\link{batz.prep_rename.arulist}}).
 \code{NULL}: the Site is the file's Site.
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
@@ -216,5 +216,5 @@ head(mle.merged)
 
 }
 \seealso{
-\code{\link{batz.batusa_recode.names}}, \code{\link{batz.datawrangler_rename_arulist}}
+\code{\link{batz.batusa_recode.names}}, \code{\link{batz.prep_rename.arulist}}
 }

@@ -14,7 +14,7 @@
 #     batz.<family>_<action>.<subject>() convention, the part before the "."
 #     is the ACTION (verb) and the part after is the SUBJECT (noun) - e.g.
 #     arumeta_generate.eventlog (generate = action, eventlog = subject),
-#     datawrangler_load.files (load = action, files = subject). Here the verb
+#     prep_load.files (load = action, files = subject). Here the verb
 #     is "recode" and the noun is "names", so this was normalized to
 #     batz.batusa_recode.names() (family = batusa, action = recode,
 #     subject = names). Flagging this rename to Josh per project convention -
@@ -77,7 +77,7 @@
 #      has no duplicate keys in any of the four match columns (confirmed
 #      programmatically), so first-vs-last-match tie-breaking never actually
 #      comes up on this data - if it ever did, the first matching row wins
-#      (same convention as batz.datawrangler_rename's match.first = TRUE).
+#      (same convention as batz.prep_rename's match.first = TRUE).
 #   5. grammar.dash = TRUE (default) leaves hyphens in the output value as
 #      given in the reference table. FALSE replaces every "-" in the
 #      returned value with a space (spec: "replace the hyphens in the result
@@ -86,14 +86,14 @@
 #      for matching regardless of this flag).
 #   6. data may be a plain vector or a data frame. A data frame is recoded
 #      element-wise across EVERY column (no column-selection argument, same
-#      convention as batz.datawrangler_rename) and comes back as a data
+#      convention as batz.prep_rename) and comes back as a data
 #      frame of the same dimensions with columns as character vectors.
 #   7. An input element with no match anywhere in the reference table is
 #      returned UNCHANGED (exactly as given, not normalized) - same
-#      pass-through convention as batz.datawrangler_rename.
+#      pass-through convention as batz.prep_rename.
 #   8. Unmatched-element reporting: X = every unmatched INSTANCE (not just
 #      distinct values, matching the "instances" convention already used in
-#      batz.datawrangler_rename's missing.count). The warning vector itself
+#      batz.prep_rename's missing.count). The warning vector itself
 #      is the UNIQUE unmatched values. Per spec ("Print the following
 #      warning with the 25 elements of the warning vector"), only the first
 #      25 unique unmatched values are shown in the printed warning; if there
@@ -101,7 +101,7 @@
 #      addition on top of the literal spec, flagged here).
 #   9. For a data frame input, unmatched-instance counting/reporting is done
 #      once across the WHOLE data frame (all columns flattened together),
-#      not per column - consistent with how batz.datawrangler_rename's
+#      not per column - consistent with how batz.prep_rename's
 #      missing.count/missing.list behave for data frame input.
 #   10. ADDED 2026-08-27, per Josh's request ("update batz.batusa_recode.names
 #      with new entries of All detections, 40KHzMyo, HiF, LoF, HiFrag,

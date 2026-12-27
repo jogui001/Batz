@@ -96,7 +96,7 @@
 #' log row with \code{$header.new} = the shared name.
 #'
 #' The conflict log is an attribute so the return value is always a plain
-#' data frame: \code{data <- batz.datawrangler_headers.acceptold(data, ...)}
+#' data frame: \code{data <- batz.prep_headers.acceptold(data, ...)}
 #' works whatever \code{log.file} is. The default \code{filename} is taken
 #' before \code{data} is cleaned.
 #'
@@ -106,18 +106,18 @@
 #' \dontrun{
 #' # clean renames (nothing is logged)
 #' d <- data.frame(ARU.serial = "SM4-01", Alldect = 12)
-#' d2 <- batz.datawrangler_headers.acceptold(d, function.name = "batz.example")
+#' d2 <- batz.prep_headers.acceptold(d, function.name = "batz.example")
 #' names(d2)  # "aru.serial" "all.detections"
 #'
 #' # old header with no confirmed replacement
 #' d <- data.frame(project_code = "SITE1")
-#' d2 <- batz.datawrangler_headers.acceptold(d, function.name = "batz.example",
+#' d2 <- batz.prep_headers.acceptold(d, function.name = "batz.example",
 #'                                            log.file = TRUE)
 #' attr(d2, "header.conflict.log")  # one row, header.new = "NOMATCH"
 #' }
 #'
 #' @export
-batz.datawrangler_headers.acceptold <- function(data,
+batz.prep_headers.acceptold <- function(data,
                                                 headers.table = NULL,
                                                 dir.load = NULL,
                                                 function.name,
@@ -130,11 +130,11 @@ batz.datawrangler_headers.acceptold <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   force(filename)   # its default deparse(substitute(data)) names the caller's object before data may change
-  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.datawrangler_headers.acceptold")
-  if (util_is.layered(headers.table)) headers.table <- util_df.layer(headers.table, "headers.table", "batz.datawrangler_headers.acceptold")
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.prep_headers.acceptold")
+  if (util_is.layered(headers.table)) headers.table <- util_df.layer(headers.table, "headers.table", "batz.prep_headers.acceptold")
 
   if (missing(function.name) || is.null(function.name) || !nzchar(function.name)) {
-    stop("batz.datawrangler_headers.acceptold(): 'function.name' is required - ",
+    stop("batz.prep_headers.acceptold(): 'function.name' is required - ",
          "pass the name of the batz function calling this (e.g. ",
          "\"batz.merge_vetted.acoustics\"), so any logged conflict can be traced ",
          "back to where it occurred.")
@@ -176,7 +176,7 @@ batz.datawrangler_headers.acceptold <- function(data,
     if (length(nonblank) == 0) {
       ## recognized old header, no confirmed replacement yet (blank in the
       ## reference table) - never rename to a blank target.
-      warning("batz.datawrangler_headers.acceptold(): column \"", nm.orig[i],
+      warning("batz.prep_headers.acceptold(): column \"", nm.orig[i],
               "\" is a recognized deprecated header with no confirmed ",
               "replacement yet (flagged for review) - left unchanged.",
               call. = FALSE)
@@ -189,7 +189,7 @@ batz.datawrangler_headers.acceptold <- function(data,
     } else if (length(nonblank) > 1) {
       ## genuine ambiguity: this old header standardizes to a key the
       ## reference table maps to more than one distinct new name.
-      warning("batz.datawrangler_headers.acceptold(): column \"", nm.orig[i],
+      warning("batz.prep_headers.acceptold(): column \"", nm.orig[i],
               "\" matches more than one possible replacement header (",
               paste(nonblank, collapse = "; "), ") - left unchanged, please resolve.",
               call. = FALSE)
@@ -211,7 +211,7 @@ batz.datawrangler_headers.acceptold <- function(data,
   dupe.targets <- unique(nm.new[duplicated(nm.new)])
   for (dt in dupe.targets) {
     hit <- which(nm.new == dt)
-    warning("batz.datawrangler_headers.acceptold(): renaming ",
+    warning("batz.prep_headers.acceptold(): renaming ",
             paste(sprintf('"%s"', nm.orig[hit]), collapse = " and "),
             " would both produce the column name \"", dt,
             "\" - left unchanged, please resolve.", call. = FALSE)

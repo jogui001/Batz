@@ -70,7 +70,7 @@ assigned in the calling environment.
 Makes \code{vetted.merged_summary.updated}: the same ARU x species
 summary as \code{vetted.merged_summary} from
 \code{\link{batz.merge_vetted.acoustics}}, from a merged table that has
-been changed since, e.g. after \code{\link{batz.datawrangler_rename_arulist}}
+been changed since, e.g. after \code{\link{batz.prep_rename.arulist}}
 added \code{$aru.label}. The ARU column is \code{$aru.name} or
 \code{$aru.label}.
 }
@@ -96,7 +96,7 @@ counted under \code{NA} (NOTE). Snake_case input gives snake_case output
 }
 \examples{
 \dontrun{
-vm <- batz.datawrangler_rename_arulist(vetted.merged, aru.list = "project_arulist.csv")
+vm <- batz.prep_rename.arulist(vetted.merged, aru.list = "project_arulist.csv")
 batz.generate_vetting.summary(vm, aru.name = "aru.label",
                               dir.save = "path/to/out", project.name = "Norcross")
 head(vetted.merged_summary.updated)
@@ -105,5 +105,5 @@ head(vetted.merged_summary.updated)
 }
 \seealso{
 \code{\link{batz.merge_vetted.acoustics}},
-\code{\link{batz.datawrangler_rename_arulist}}
+\code{\link{batz.prep_rename.arulist}}
 }

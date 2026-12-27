@@ -18,7 +18,7 @@
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param suntimes (optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Sun times for the ARUs, e.g.
 #'   from \code{\link{batz.generate_suntimes.arulist}} run on the ARU list of
-#'   \code{batz.merge_sitevisit.acoustics(generate.arulist = TRUE)}: a data
+#'   \code{batz.prep_survey123.aru.list(generate.arulist = TRUE)}: a data
 #'   frame or the path of its CSV. Needed for schedules that start or stop at
 #'   sunset or sunrise; its \code{$time.zone} also gives the local time of
 #'   the deployment history.
@@ -30,7 +30,7 @@
 #'   schedule with the name of one in the database replaces it.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param site.metadata (optional, default = \code{NULL}) Optional, default \code{NULL}. The site metadata from
-#'   \code{\link{batz.merge_sitevisit.acoustics}}: the list it returns, or
+#'   \code{\link{batz.prep_survey123.aru.list}}: the list it returns, or
 #'   the path of a workbook it wrote. Its \code{deployment history} tab gives
 #'   when and where each ARU was deployed and its \code{$aru.schedule}; its
 #'   \code{aru.scheduals} tab is added to the schedules. Without it (or for
@@ -417,7 +417,7 @@ plotframe.sm4.datetime <- function(date, time) {
 }
 
 
-#' Deployment history and schedules from batz.merge_sitevisit.acoustics output (internal)
+#' Deployment history and schedules from batz.prep_survey123.aru.list output (internal)
 #' @keywords internal
 #' @noRd
 plotframe.sm4.read.metadata <- function(x, FN) {
@@ -430,8 +430,8 @@ plotframe.sm4.read.metadata <- function(x, FN) {
   } else if (is.list(x)) {
     dh <- x[["deployment.history"]]; if (is.null(dh)) dh <- x[["deployment history"]]
     sc <- x[["aru.scheduals"]]
-  } else stop(FN, ": site.metadata must be the list from batz.merge_sitevisit.acoustics() or the path of its workbook.", call. = FALSE)
-  if (is.null(dh) || !nrow(dh)) stop(FN, ": site.metadata has no deployment history - re-run batz.merge_sitevisit.acoustics().", call. = FALSE)
+  } else stop(FN, ": site.metadata must be the list from batz.prep_survey123.aru.list() or the path of its workbook.", call. = FALSE)
+  if (is.null(dh) || !nrow(dh)) stop(FN, ": site.metadata has no deployment history - re-run batz.prep_survey123.aru.list().", call. = FALSE)
   if (is.null(sc)) sc <- data.frame()
   need <- c("aru.name", "date", "visit.reason", "aru.schedule")
   miss <- setdiff(need, names(dh))

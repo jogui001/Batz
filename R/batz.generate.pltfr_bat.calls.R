@@ -25,6 +25,13 @@
 #'   \code{canonicalize.headers()} and renamed to the dot spelling in the
 #'   function's local copy only.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
+#' @param sm.logs (optional, default = \code{NULL}) Detector logs, to tell a night an ARU ran
+#'   without a bat from a night it did not run: the output of
+#'   \code{\link{batz.merge_sm.logfiles}}, or a folder of
+#'   \verb{*_Summary*.txt} files. Every night an ARU ran then counts in
+#'   \code{$aru.active_count} and \code{$aru.monitoringnights_count}, and a period
+#'   an ARU label ran without a bat gets an "All Detections" row with 0 passes.
+#'   Without it, only nights with a record count.
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the
 #'   saved file name; \code{""} uses \code{"plotframe"}.
 #' @param dir.load (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder(s) searched for
@@ -295,6 +302,7 @@
 #'
 #' @export
 batz.generate.pltfr_bat.calls <- function(data,
+                                          sm.logs = NULL,
                                           project.name = batz.util_session.default("project.name", ""),
                                           dir.load = getwd(),
                                           dir.sub = FALSE,
@@ -356,7 +364,7 @@ batz.generate.pltfr_bat.calls <- function(data,
   if (!nrow(data)) stop("`data` has no rows to summarize.")
 
   ## ---- nights and minutes from noon --------------------------------------
-  noon.anchor <- as.POSIXct(batz.datawrangler_call.datetime(date = as.character(data[[groupby.date]]),
+  noon.anchor <- as.POSIXct(batz.prep_call.datetime(date = as.character(data[[groupby.date]]),
                                                              time = rep("120000", nrow(data))), tz = "UTC")
   night <- as.Date(format(noon.anchor, "%Y-%m-%d"))
   call.dt <- calls.parse.datetime(data$call.datetime)
@@ -377,7 +385,10 @@ batz.generate.pltfr_bat.calls <- function(data,
   rec <- data.frame(spp = as.character(data[[spp.id]])[idx], label = unlist(parts, use.names = FALSE),
                     aru = trimws(as.character(data$aru.name))[idx], serial = trimws(as.character(data$aru.serial))[idx],
                     date.str = as.character(data[[groupby.date]])[idx], night = night[idx], call = call.dt[idx],
-                    mins = mins2.noon[idx], stringsAsFactors = FALSE)
+                    mins = mins2.noon[idx], .log = FALSE, stringsAsFactors = FALSE)
+  ## sm.logs: every night an ARU ran without a record is a monitoring night too
+  lg <- util_sm.log_nights(sm.logs, FN)
+  if (!is.null(lg)) rec <- rbind(rec, calls.log_nights(lg, data, night, al, groupby.heading, groupby.date, rec, lab$deploy))
   ## labels that differ only in case: one label, the spelling used most often
   lk <- tolower(rec$label); tab <- table(lk, rec$label)
   pick <- stats::setNames(colnames(tab)[apply(tab, 1, which.max)], rownames(tab))
@@ -451,6 +462,7 @@ batz.generate.pltfr_bat.calls <- function(data,
   e.lab <- tolower(rec$label[ef1]); e.p0 <- as.numeric(rec$p0[ef1]); e.p1 <- as.numeric(rec$p1[ef1])
   names(e.lab) <- names(e.p0) <- names(e.p1) <- ek[ef1]
   act <- tapply(tolower(rec$aru), ek, unique)
+  rec0 <- rec[rec$.log, , drop = FALSE]                          # nights known only from sm.logs: counted above, no records
   ## an ARU that also has rows of its own (e.g. NWS03 in "NWS03;NWS01;NWS02") counts only on the nights those rows cover
   own <- if (!is.null(dep) && nrow(dep)) unique(dep[dep$single, c("aru", "lo", "hi")]) else NULL
   deployed.on <- function(a, p0, p1) {
@@ -487,12 +499,24 @@ batz.generate.pltfr_bat.calls <- function(data,
     out$mins2.noon.max <- as.numeric(tapply(rmax, k, function(v) if (all(is.na(v))) NA_real_ else max(v, na.rm = TRUE))[kk])
     out
   }
+  rec <- rec[!rec$.log, , drop = FALSE]
+  if (!nrow(rec)) stop(FN, ": no records left to summarize.", call. = FALSE)
   res <- build(rec)
   if (alldetections) {
     s <- tolower(trimws(rec$spp)); keep <- rep(TRUE, nrow(rec))
     if (trim.noise) keep <- keep & s != "noise"
     if (trim.noid) keep <- keep & s != "noid"
     res <- rbind(res, build(rec[keep, , drop = FALSE], "All Detections"))
+    if (nrow(rec0) && !sub.day) {                                  # monitored, no bats: an "All Detections" row of 0
+      z <- rec0[!duplicated(paste(rec0$label, rec0$effort, sep = "\r")), , drop = FALSE]
+      z <- z[!paste(z$label, z$effort, sep = "\r") %in% res$ek[res$species == "All Detections"], , drop = FALSE]
+      if (nrow(z)) {
+        res <- rbind(res, data.frame(date = z$date, period.start = NA_character_, species = "All Detections", aru.label = z$label,
+                                     ek = paste(z$label, z$effort, sep = "\r"), aru.detected_count = 0L, passes.total = 0,
+                                     mins2.noon.min = NA_real_, mins2.noon.max = NA_real_, stringsAsFactors = FALSE))
+        cat(sprintf("NOTE: %s - sm.logs: %d row(s) with 0 passes added for period(s) an ARU ran without a bat.\n", FN, nrow(z)))
+      }
+    }
   }
   m <- match(res$ek, eff$ek)
   out <- data.frame(date = res$date, period.start = res$period.start, species = res$species, aru.label = res$aru.label,
@@ -517,6 +541,43 @@ batz.generate.pltfr_bat.calls <- function(data,
   })
 }
 
+
+#' Rows for the nights an ARU ran without a record (internal)
+#'
+#' From util_sm.log_nights(): only ARUs of data or the aru.list, and only
+#' nights inside an aru.list row (any night of a data ARU without an aru.list).
+#' Labelled and dated as the records are.
+#' @keywords internal
+#' @noRd
+calls.log_nights <- function(lg, data, night, al, heading, groupby.date, rec, dep) {
+  k <- function(v) tolower(trimws(as.character(v)))
+  da <- trimws(as.character(data$aru.name))
+  lg <- lg[!paste(lg$aru, lg$night) %in% paste(k(da), night), , drop = FALSE]
+  if (!is.null(dep) && nrow(dep)) {
+    n <- as.numeric(lg$night)
+    lg <- lg[vapply(seq_len(nrow(lg)), function(i) any(dep$aru == lg$aru[i] & dep$lo <= n[i] & dep$hi >= n[i]), TRUE), , drop = FALSE]
+  } else lg <- lg[lg$aru %in% k(da), , drop = FALSE]
+  if (!nrow(lg)) return(rec[0, , drop = FALSE])
+  spell <- c(da, if (!is.null(al)) trimws(unlist(strsplit(as.character(al$aru), ";", fixed = TRUE))))
+  an <- spell[match(lg$aru, k(spell))]
+  ## serial and own label: the ARU's nearest record
+  near <- vapply(seq_along(an), function(i) { j <- which(k(da) == lg$aru[i]); if (length(j)) j[which.min(abs(as.numeric(night[j] - lg$night[i])))] else NA_integer_ }, 1L)
+  dd <- data.frame(aru.name = an, stringsAsFactors = FALSE)
+  j <- which(gsub("[^a-z0-9]", "", tolower(names(data))) == "arulabel")
+  if (length(j)) dd$aru.label <- ifelse(is.na(near), an, as.character(data[[j[1]]])[near])
+  utils::capture.output(lb <- calls.label(dd, lg$night, al, heading, "sm.logs"))
+  ## dates written as data writes them
+  ds <- as.character(data[[groupby.date]]); f <- ds[!is.na(ds) & nzchar(ds)][1]
+  known <- ds[match(lg$night, night)]
+  txt <- if (grepl("^[0-9]{4}-", f)) format(lg$night) else if (grepl("^0[0-9]/|/0[0-9]/", f)) format(lg$night, "%m/%d/%Y") else
+    sprintf("%d/%d/%s", as.integer(format(lg$night, "%m")), as.integer(format(lg$night, "%d")), format(lg$night, if (grepl("/[0-9]{2}$", f)) "%y" else "%Y"))
+  txt[!is.na(known)] <- known[!is.na(known)]
+  parts <- lapply(strsplit(lb$label, ";", fixed = TRUE), function(p) { p <- trimws(p); p[nzchar(p)] })
+  ix <- rep(seq_along(parts), lengths(parts))
+  data.frame(spp = NA_character_, label = unlist(parts, use.names = FALSE), aru = an[ix],
+             serial = trimws(as.character(data$aru.serial))[near][ix], date.str = txt[ix], night = lg$night[ix],
+             call = as.POSIXct(NA, tz = "UTC"), mins = NA_real_, .log = TRUE, stringsAsFactors = FALSE)
+}
 
 #' $call.datetime read with the first format that fits every value (internal)
 #' @keywords internal

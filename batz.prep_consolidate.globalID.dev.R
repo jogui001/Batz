@@ -1,5 +1,5 @@
 # =============================================================================
-# batz.datawrangler_consolidate.globalID.dev.R  -  dev/test script (2026-10-30, per Josh)
+# batz.prep_consolidate.globalID.dev.R  -  dev/test script (2026-10-30, per Josh)
 # Keep this file OUTSIDE the package's R/ folder.
 #
 # Gives every record of a site (project.name + aru.name) the GlobalID of that
@@ -14,7 +14,7 @@ dir.out  <- file.path(tempdir(), "consolidate.globalID.test"); dir.create(dir.ou
 
 ## ---- load the functions from the repo (no install needed) ------------------
 for (f in c("batz.util_survey123.reference.R", "batz.util_survey123.aruforms.R",
-            "batz.merge_sitevisit.acoustics.R", "batz.datawrangler_consolidate.globalID.R")) {
+            "batz.prep_survey123.aru.list.R", "batz.prep_consolidate.globalID.R")) {
   source(file.path(dir.repo, "R", f))
 }
 
@@ -23,14 +23,14 @@ x <- data.frame(project.name = c("P", "p ", "P", "P", NA),
                 aru.name     = c("A", "A", "A", "B", "B"),
                 globalid     = c("g1", "g2", "g3", "g4", "g5"),
                 date         = c("2026-07-10", "07/02/2026", NA, NA, "2026-01-01"))
-y <- batz.datawrangler_consolidate.globalID(x)
+y <- batz.prep_consolidate.globalID(x)
 print(y)
 stopifnot(identical(y$globalid_consolidate, c("g2", "g2", "g2", "g4", "g5")),  # earliest = g2; case/space ignored
           names(y)[4] == "globalid_consolidate")                               # placed after globalid
 
 ## ---- TEST 2: the merged FY26 workbook (habitat + service together) ---------
-m <- batz.merge_sitevisit.acoustics(dir.load = dir.data, dir.save = dir.out)   # already adds the column
-z <- batz.datawrangler_consolidate.globalID(m$file)                             # same thing, from the file
+m <- batz.prep_survey123.aru.list(dir.load = dir.data, dir.save = dir.out)   # already adds the column
+z <- batz.prep_consolidate.globalID(m$file)                             # same thing, from the file
 a <- rbind(data.frame(tab = "habitat", site = paste(z$habitat$project.name, z$habitat$aru.name),
                       date = as.Date(z$habitat$date.habitat.assessment), id = z$habitat$globalid,
                       cons = z$habitat$globalid_consolidate),
@@ -44,7 +44,7 @@ identical(m$service$globalid_consolidate, z$service$globalid_consolidate)
 
 ## ---- TEST 3: csv input, other headers ---------------------------------------
 write.csv(x, file.path(dir.out, "x.csv"), row.names = FALSE)
-batz.datawrangler_consolidate.globalID(file.path(dir.out, "x.csv"), header.combo = "aru.name")
+batz.prep_consolidate.globalID(file.path(dir.out, "x.csv"), header.combo = "aru.name")
 
 ## ---- TEST 4: nothing to consolidate (returns data unchanged with a NOTE) ---
-batz.datawrangler_consolidate.globalID(x, header.uniqueid = "nope")
+batz.prep_consolidate.globalID(x, header.uniqueid = "nope")

@@ -21,7 +21,7 @@
 #' @param fig.list (required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
 #'   \code{$plot.type}, \code{$plot.name}, \code{$plot.species},
 #'   \code{$plot.set}, \code{$xaxe.title}, \code{$yaxe.title}. Optional:
-#'   \code{$plot.year}, \code{$plot.group}, \code{$group.labels},
+#'   \code{$plot.year}, \code{$plot.group}, \code{$plot.pool}, \code{$facet.label},
 #'   \code{$community.exclude}, \code{$yaxe.title.right}. A row can also
 #'   override any \code{aes.plotopts} parameter with a column of the same
 #'   name. See Details.
@@ -35,7 +35,7 @@
 #'   row plotted (NOTE).
 #'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 #'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   workbook loaded with \code{batz.prep_load.files()} (its
 #'   \code{$fig.list} table). Headers are matched ignoring case and
 #'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
@@ -152,14 +152,42 @@
 #'     title.}
 #'   \item{\code{$plot.year}}{Optional. \code{$year} value to plot; blank =
 #'     \code{"all"} (all years pooled).}
-#'   \item{\code{$plot.group}}{Optional. Column that splits communities into
-#'     panels, e.g. \code{"project"}. Blank = one panel.}
-#'   \item{\code{$plot.set}}{Panels to include, as values of
-#'     \code{$plot.group} (e.g. \code{"South;North"}), drawn in this order;
-#'     without \code{$plot.group}, a list of communities. Values not found
-#'     give a NOTE. Blank = all (panels sorted).}
-#'   \item{\code{$group.labels}}{Optional. Panel headings, e.g.
-#'     \code{"South=Kajiado;North=NKRCP"}. Unlisted panels keep their value.}
+#'   \item{\code{$plot.set}}{
+#'     Chooses which sites, ARUs or groups are in the plot; only these are
+#'     plotted. Blank = all. Enter names from the \code{$plot.group} column,
+#'     separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+#'     \code{$aru.name} to plot only what that ARU recorded. They are drawn in
+#'     the order listed. Upper / lower case and spaces around a name are
+#'     ignored. A name that is not found is listed in a NOTE.}
+#'   \item{\code{$plot.group}}{
+#'     Optional. The column of \code{data} that holds the \code{$plot.set}
+#'     names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+#'     labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+#'     \code{heatmap_activity.site}, and \code{$community} in
+#'     \code{bar_activity.community}).}
+#'   \item{\code{$plot.pool}}{
+#'     Optional. How the data of the \code{$plot.set} names are treated. Blank
+#'     = \code{"dodge"}. \code{"separate"}: one plot for each name.
+#'     \code{"stacked"}: the names added into one bar, a colour for each.
+#'     \code{"sum"}: the names added into one bar, in one colour.
+#'     \code{"mean"}: the sum divided by the number of monitoring nights (each
+#'     ARU counts once for every night it ran; for a one-day interval, the
+#'     number of active ARUs). \code{"dodge"}: each name in its own bar,
+#'     column or panel; a name that was out but has no data keeps its space,
+#'     and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+#'     Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+#'     and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+#'     times, so only \code{"separate"} and \code{"dodge"}: any other value
+#'     prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+#'     read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+#'   \item{\code{$facet.label}}{
+#'     Optional. Other names for the panels or blocks of the plot:
+#'     \code{name=label} pairs separated by ";" (e.g.
+#'     \code{"lano=Silver-haired; AllDet=All bats"} or
+#'     \code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+#'     Case, spaces, dots and underscores in a name are ignored. Panels without
+#'     a label keep their name; a name that matches no panel is listed in a NOTE. Also
+#'     replaces the old \code{$group.labels} (still read, WARNING).}
 #'   \item{\code{$community.exclude}}{Optional. Communities to leave out.}
 #'   \item{\code{$xaxe.title}, \code{$yaxe.title}}{X-axis and left-axis
 #'     titles.}
@@ -325,7 +353,7 @@ batz.plot.bar_activity.community <- function(data,
                      "date.monitoringnight_detected", "project")
   FIG.LIST.REQUIRED <- c("plot.type", "plot.name", "plot.species", "plot.set",
                          "xaxe.title", "yaxe.title")
-  FIG.LIST.OPTIONAL <- c("plot.year", "plot.group", "group.labels", "community.exclude",
+  FIG.LIST.OPTIONAL <- c("plot.year", "plot.group", "plot.pool", "facet.label", "community.exclude",
                          "yaxe.title.right", "plot.dimensions", "plot.zero",
                          "plot.zero_sites.sampled", "plot.zero_sites.detected", "plot.zero_passes.per.night")
   AES.DEFAULT.REQUIRED <- c("category", "parameter", "default.value")
@@ -413,9 +441,20 @@ batz.plot.bar_activity.community <- function(data,
   if (have.gg && sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
   plots <- list(); ggplots <- list()
 
+  ## $plot.pool: checked (ERROR and row left out when it can't be drawn); "separate" = one row per name
+  set.known <- function(job) {                                     # the names of $plot.group, else the communities
+    g <- plotutil_job_text(job, "plot.group"); gc <- if (nzchar(g)) canonicalize.headers(data, g) else NULL
+    if (is.null(gc)) trimws(as.character(data$community)) else if (length(gc$missing)) character(0) else trimws(as.character(gc$df[[g]]))
+  }
+  jobs <- plotutil_pool_rows(jobs, PLOT.TYPE, function(job, job.label) {
+    n <- plotutil_set_names(job$plot.set, set.known(job), job.label)
+    if (length(n)) n else sort(unique(set.known(job)))
+  })
+
   for (j in seq_len(nrow(jobs))) {
     job <- jobs[j, , drop = FALSE]
     job.label <- if (blank(job$plot.name)) sprintf("row%d", j) else trimws(job$plot.name)
+    job.label <- plotutil_pool_title(job.label, job)
     if (!plotutil_plot_type_ok(job$plot.type, "batz.plot.bar_activity.community")) {
       cat(sprintf("NOTE: fig.list row '%s' has plot.type = '%s' - skipped.\n", job.label, job$plot.type))
       next
@@ -442,12 +481,10 @@ batz.plot.bar_activity.community <- function(data,
     } else {
       d$group <- ""
     }
-    sel <- split.list(job$plot.set)
+    on <- if (nzchar(group.col)) d$group else d$community
+    sel <- plotutil_set_names(job$plot.set, on, job.label)
     if (length(sel) > 0) {
-      on <- if (nzchar(group.col)) d$group else d$community
-      unknown <- sel[!key(sel) %in% key(on)]
-      if (length(unknown) > 0) cat(sprintf("NOTE: fig.list row '%s' - $plot.set value(s) not found: %s\n",
-                                           job.label, paste(unknown, collapse = ", ")))
+      plotutil_set_missing(sel, on, job.label)
       d <- d[key(on) %in% key(sel), , drop = FALSE]
     }
     excl <- split.list(if ("community.exclude" %in% names(job)) job$community.exclude else "")
@@ -458,6 +495,12 @@ batz.plot.bar_activity.community <- function(data,
     }
 
     ## one row per community (pooled across rows if a community appears twice in a group)
+    ## $plot.pool "sum" / "mean": the names added up - groups: one panel, communities: one bar
+    pool.mode <- job$.pool
+    if (pool.mode %in% c("sum", "mean")) {
+      if (nzchar(group.col)) d$group <- "" else d$community <- if (pool.mode == "sum") "Sum" else "Mean"
+      group.col <- ""
+    }
     agg.cols <- c("observation.count", "sites_sampled", "sites_detected",
                   "date.monitoringnight_sampled", "date.monitoringnight_detected")
     for (cc in agg.cols) d[[cc]] <- num(d[[cc]])
@@ -466,7 +509,8 @@ batz.plot.bar_activity.community <- function(data,
     if (nzchar(group.col) && length(sel) > 0) {
       o <- match(key(groups), key(sel)); groups <- groups[order(is.na(o), o, groups)]
     } else groups <- sort(groups)
-    bars <- bars[order(match(bars$group, groups), tolower(bars$community)), , drop = FALSE]
+    co <- if (!nzchar(group.col) && length(sel) > 0 && pool.mode == "dodge") match(key(bars$community), key(sel)) else rep(0L, nrow(bars))   # $plot.set order
+    bars <- bars[order(match(bars$group, groups), co, tolower(bars$community)), , drop = FALSE]
     rownames(bars) <- NULL
 
     passes.per <- key(get.setting(job, "passes.per"))
@@ -474,7 +518,8 @@ batz.plot.bar_activity.community <- function(data,
       stop(sprintf("%s: passes.per = '%s' - use 'sampled' or 'detected'.", FN, passes.per), call. = FALSE)
     }
     den <- if (passes.per == "sampled") bars$date.monitoringnight_sampled else bars$date.monitoringnight_detected
-    bars$passes.per.night <- ifelse(den > 0, bars$observation.count / den, 0)
+    bars$passes.per.night <- if (pool.mode == "sum") bars$observation.count else ifelse(den > 0, bars$observation.count / den, 0)
+    if (pool.mode == "sum") cat(sprintf("NOTE: '%s' - $plot.pool = \"sum\": the passes bars are total passes, not passes per night.\n", job.label))
 
     ## colors
     pairs <- split.list(get.setting(job, "community.colors"))
@@ -487,9 +532,8 @@ batz.plot.bar_activity.community <- function(data,
       bars$color[no.col] <- grDevices::hcl.colors(sum(no.col), "Dark 3")
     }
 
-    lab.pairs <- split.list(if ("group.labels" %in% names(job)) job$group.labels else "")
-    lab.map <- setNames(trimws(sub("^[^=]*=", "", lab.pairs)), key(sub("=.*$", "", lab.pairs)))
-    heading <- function(g) { h <- unname(lab.map[key(g)]); ifelse(is.na(h) | !nzchar(h), g, h) }
+    hd <- plotutil_facet_relabel(stats::setNames(groups, groups), if (nzchar(group.col)) plotutil_job_text(job, "facet.label") else "", job.label, FN)
+    heading <- function(g) unname(hd[match(as.character(g), names(hd))])
 
     l.breaks <- num.list(job, "yaxe.left.breaks")
     r.breaks <- num.list(job, "yaxe.right.breaks")

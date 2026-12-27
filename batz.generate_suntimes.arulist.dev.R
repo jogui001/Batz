@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Dev / test script for batz.generate_suntimes.arulist() (Batz package).
 # Tests the years input (F) and the three kinds of *arulist.csv:
-#   A. the ARU list written by batz.merge_sitevisit.acoustics(generate.arulist = TRUE)
+#   A. the ARU list written by batz.prep_survey123.aru.list(generate.arulist = TRUE)
 #      (no $sunregion.type / $schedule1 / $schedule2; has $sunregion_date.start/end)
 #   B. the same list, pooled sun region
 #   C. an older list with $sunregion.type and $schedule1/$schedule2, no sun-region dates
@@ -127,8 +127,8 @@ for (bad in list("96", "1998-1996", "1990-", "all"))
   ok(inherits(try(batz.generate_suntimes.arulist(dir.load = file.path(dir.out, "A"), write.output = FALSE, years = bad), silent = TRUE), "try-error"),
      paste0("F: years = \"", bad, "\" stops"))
 
-## the merged ARU list straight from batz.merge_sitevisit.acoustics():
-# m <- batz.merge_sitevisit.acoustics(dir.load = wd.Raw, dir.save = wd.out, generate.arulist = TRUE)
+## the merged ARU list straight from batz.prep_survey123.aru.list():
+# m <- batz.prep_survey123.aru.list(dir.load = wd.Raw, dir.save = wd.out, generate.arulist = TRUE)
 # st <- batz.generate_suntimes.arulist(dir.load = wd.out, dir.save = wd.out, project.name = "Bristol NH")
 
 ## errors

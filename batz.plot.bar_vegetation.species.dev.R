@@ -2,7 +2,7 @@
 # batz.plot.bar_vegetation.species.dev.R
 # -----------------------------------------------------------------------------
 # Dev / test script for batz.plot.bar_vegetation.species() (Batz package).
-# Test data: mergedsurvey123.xlsx (made by batz.merge_sitevisit.acoustics())
+# Test data: mergedsurvey123.xlsx (made by batz.prep_survey123.aru.list())
 # and a small made-up quad tab that matches the example plot (Falmouth1/2).
 # Set merged.file to your merged workbook, then run the whole script.
 # =============================================================================

@@ -12,7 +12,7 @@
 ## Help rule: every argument's text in man/*.Rd starts with "(required)" or "(optional, default = ...)".
 
 G1N <- c("data", "aru.list", "suntimes", "fig.list", "aes.plotopts", "weather")   # numbered, in this order
-G1 <- c("data", "date", "time", "weather", "aru.list", "fig.list", "aes.plotopts", "suntimes", "mic",
+G1 <- c("data", "date", "time", "weather", "aru.list", "fig.list", "aes.plotopts", "suntimes", "sm.logs", "mic",
         "recode.table", "aru.combo", "aru.recode", "community.recode", "headers.table", "equipment.inventory",
         "site.metadata", "aru.scheduals_new", "family.ref", "sunregion.list", "mobile.nights", "refdb")
 G2 <- c("project.name", "dir.load", "dir.sub", "load.pattern", "save.auto", "dir.save")
@@ -40,6 +40,7 @@ expected.order <- function(fm) {
 
 ns <- readLines("NAMESPACE")
 exported <- sub("export\\((.*)\\)", "\\1", grep("^export\\(", ns, value = TRUE))
+exported <- exported[!grepl("^batz\\.datawrangler_|^batz\\.merge_sitevisit\\.acoustics$|^batz\\.generate\\.aru\\.list_log\\.vettsheets$", exported)]   # old names of batz.prep_*: they only pass their inputs on
 env <- new.env()
 for (f in list.files("R", "\\.R$", full.names = TRUE)) sys.source(f, envir = env, keep.source = FALSE)
 
@@ -73,8 +74,8 @@ stopifnot(identical(names(formals(get("batz.plot.bar_activity.site", envir = env
           identical(names(formals(get("batz.plot.barline_meancalls.weather", envir = env)))[1:5], c("data", "aru.list", "fig.list", "aes.plotopts", "weather")),
           !any(vapply(exported, function(f) "arulist" %in% names(formals(get(f, envir = env))), TRUE)))
 ## TEST 4: named calls still reach the same arguments (order changes never affect named calls)
-f <- get("batz.datawrangler_rename_arulist", envir = env)
-mc <- match.call(f, quote(batz.datawrangler_rename_arulist(data = d, aru.list = a)))
+f <- get("batz.prep_rename.arulist", envir = env)
+mc <- match.call(f, quote(batz.prep_rename.arulist(data = d, aru.list = a)))
 stopifnot(identical(as.character(mc$data), "d"), identical(as.character(mc$aru.list), "a"))
 
 ## TEST 5: session defaults - project.name, api.key (api.weather), suntimes, fig.list, aes.plotopts (pltop)

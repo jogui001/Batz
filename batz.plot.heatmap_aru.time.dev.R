@@ -233,7 +233,7 @@ rl <- batz.plot.heatmap_aru.time(data = pf, fig.list = list(fig.list = fx, descr
 ok(length(rl$ggplots) == 1 && hm(rl$plots[[1]]$y.end) == "08:00", "fig.list = list of tables: its $fig.list table is used")
 rp <- batz.plot.heatmap_aru.time(data = pf, fig.list = xl, suntimes = st, dir.save = dir.out, save.auto = FALSE)                               # NOTE: read from file
 ok(length(rp$ggplots) == 1, "fig.list = path to the .xlsx: its fig.list tab is read")
-fs <- fx; names(fs) <- gsub(".", "_", names(fs), fixed = TRUE)                                                     # as batz.datawrangler_load.files() gives
+fs <- fx; names(fs) <- gsub(".", "_", names(fs), fixed = TRUE)                                                     # as batz.prep_load.files() gives
 rs <- batz.plot.heatmap_aru.time(data = pf, fig.list = fs, suntimes = st, dir.save = dir.out, save.auto = FALSE)
 ok(hm(rs$plots[[1]]$y.end) == "08:00" && hm(rs$plots[[1]]$y.start) == "19:00",
    "snake_case headers (time_end): optional settings still read")

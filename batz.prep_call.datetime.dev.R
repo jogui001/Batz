@@ -1,12 +1,12 @@
-# batz.datawrangler_call.datetime.dev.R
+# batz.prep_call.datetime.dev.R
 #
 # DEV / TEST VERSION - Batz project
 #
-# Family:  batz.datawrangler_*   (general-purpose data-cleanup helpers)
+# Family:  batz.prep_*   (general-purpose data-cleanup helpers)
 # Action:  call                 (per Josh's own name - "call" here means
 #                                 the datetime of a bat CALL/recording, not
 #                                 an action verb - see the function name
-#                                 itself: batz.datawrangler_call.datetime())
+#                                 itself: batz.prep_call.datetime())
 # Subject: datetime
 #
 # Purpose: given two parallel vectors $date and $time (e.g. the $date/$time
@@ -82,7 +82,7 @@
 #  8. Returns a plain character vector (matches "Returns the merged date
 #     time for every element" literally) - not a list/data frame, and no
 #     auto-assign-into-caller's-environment side effect, following the
-#     same "plain utility" precedent as batz.datawrangler_rename() rather
+#     same "plain utility" precedent as batz.prep_rename() rather
 #     than the list-returning convention used by the merge/load functions.
 # ---------------------------------------------------------------------------
 

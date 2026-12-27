@@ -39,7 +39,7 @@
 # log.file (see the 2026-08-20 note above for the load.pattern/dir.sub change).
 #
 # NOTE (2026-08-19, per Josh): dir.path renamed to dir.load, to match the
-# parameter name used by batz.datawrangler_load.files for the same concept
+# parameter name used by batz.prep_load.files for the same concept
 # (directory to search/load from) - names should be constant across functions.
 #
 # NOTE (2026-08-20, per Josh): cross-function optional-input naming pass -
@@ -140,7 +140,7 @@
 #      column (e.g. a date/time field) comes back as POSIXct from readxl but
 #      as plain text from read.csv, and R's rbind/merge cannot combine
 #      differently-typed columns of the same name directly. Matches the
-#      character-based approach already used in batz.datawrangler_rename.
+#      character-based approach already used in batz.prep_rename.
 #   5. **Superseded 2026-09-14 (see STANDARDIZED note above) - was: raw
 #      column names preserved exactly, no automatic renaming.** Combining
 #      data frames within a category uses a fill-by-NA row bind (a small

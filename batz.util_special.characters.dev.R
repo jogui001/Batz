@@ -4,7 +4,7 @@
 # Test record for the 2026-09-30 / 2026-10-02 "special characters" rollout,
 # per Josh: new shared helpers (R/batz.util_special.characters.R) and a new
 # input strip.special = TRUE on every batz function that reads files or takes
-# a data frame (all except batz.datawrangler_call.datetime, which takes
+# a data frame (all except batz.prep_call.datetime, which takes
 # date/time vectors). Also batz.summarize_aruloc.coordinates(group.by = ).
 #
 # How it tests: OLD = the package R/ files as they were before this change,
@@ -28,10 +28,10 @@
 #
 # Results 2026-10-02: all checks passed (SM x3, aruloc, suntimes on Josh's
 # real Norcross.arulist.csv, vetted.acoustics, vetted.acoustics2,
-# datawrangler_load.files, merge_aru.meta, generate_arumeta.eventlog,
+# prep_load.files, merge_aru.meta, generate_arumeta.eventlog,
 # merge_temp.logger (UTF-8 + Latin-1 HOBO, degF/degC detection unchanged),
-# datawrangler_rename, batusa_recode.names, batusa_list.species,
-# generate_headers.acceptold, datawrangler_headers.acceptold,
+# prep_rename, batusa_recode.names, batusa_list.species,
+# generate_headers.acceptold, prep_headers.acceptold,
 # generate_plotopts, treeusa_recode.names, generate_plotframe.bat,
 # plotactivity_daily.count, plotactivity_heatmap; plotactivity_observations,
 # plotdetections_first.last, plotsm4_heatmap and plotcover_bullseye checked to
@@ -182,18 +182,18 @@ ok(L$strip.special[grepl("b_vetted", L$filename)] == "TRUE ; sunregion", "vetted
 n <- run(NEW, "batz.merge_vetted.acoustics2", dir.load = dl, rename = FALSE, save.xlsx = FALSE, snake_case = TRUE)
 ok("strip.special" %in% names(n$env$log.file), "vetted.acoustics2: column keeps name with snake_case = TRUE")
 
-## ---------- datawrangler_load.files ----------
+## ---------- prep_load.files ----------
 dc <- mk("lc"); writeLines(c("site,lat", "A,42.1", "B,42.2"), file.path(dc, "sites.csv"))
-n <- cmp.old.new("load.files", "batz.datawrangler_load.files", dc, log.file = TRUE)
+n <- cmp.old.new("load.files", "batz.prep_load.files", dc, log.file = TRUE)
 if (!is.null(n)) show(names(n$env))
 dl <- mk("ll"); writeLines(c("site,lat", "A,42.1"), file.path(dl, "sites.csv"))
 latin1.csv(file.path(dl, "deg.csv"), "site,lat,note\nC,42.3°,café\n")
-n <- run(NEW, "batz.datawrangler_load.files", dir.load = dl, log.file = TRUE)
+n <- run(NEW, "batz.prep_load.files", dir.load = dl, log.file = TRUE)
 lg <- n$env[[grep("log", names(n$env))[1]]]; print(lg)
 ok(any(lg$strip.special == "TRUE ; lat; note") && any(lg$strip.special == "TRUE NONE"), "load.files: per-file labels")
 dg <- n$env[[setdiff(grep("deg", names(n$env), value = TRUE), grep("log", names(n$env), value = TRUE))[1]]]
 ok(is.numeric(dg$lat) && dg$note == "cafe", "load.files: lat numeric, note simplified to cafe")
-n <- run(NEW, "batz.datawrangler_load.files", dir.load = dl, log.file = TRUE, strip.special = FALSE)
+n <- run(NEW, "batz.prep_load.files", dir.load = dl, log.file = TRUE, strip.special = FALSE)
 lg <- n$env[[grep("log", names(n$env))[1]]]; ok(all(lg$strip.special == "FALSE"), "load.files: FALSE label")
 
 ## ---------- merge_aru.meta ----------
@@ -263,12 +263,12 @@ for (fn in c("batz.plot.bar_activity.site","batz.plot.barfloat_detect.1st.last",
 e <- tryCatch({run(NEW, "batz.plot.bullseye_clutter.mic", data = bad, mic = bad, aes.default = bad, dir.save = tempdir()); "ran"}, error = function(e) conditionMessage(e))
 eo <- tryCatch({run(OLD, "batz.plot.bullseye_clutter.mic", data = bad, mic = bad, aes.default = bad, dir.save = tempdir()); "ran"}, error = function(e) conditionMessage(e))
 ok(identical(e, eo), "plotcover_bullseye: reaches same check as before"); if (!identical(e,eo)) cat("   new:", e, "\n   old:", eo, "\n")
-## 3. datawrangler_rename
+## 3. prep_rename
 dat <- data.frame(sp = c("EPFU°", "LABO"), n = 1:2); rt <- data.frame(from = c("EPFU","LABO"), to = c("Big brown","Red"))
-o <- run(OLD, "batz.datawrangler_rename", dat, rt)$ret; n <- run(NEW, "batz.datawrangler_rename", dat, rt)$ret
-nf <- run(NEW, "batz.datawrangler_rename", dat, rt, strip.special = FALSE)$ret; of <- run(OLD, "batz.datawrangler_rename", dat, rt, strip.special = FALSE)$ret
+o <- run(OLD, "batz.prep_rename", dat, rt)$ret; n <- run(NEW, "batz.prep_rename", dat, rt)$ret
+nf <- run(NEW, "batz.prep_rename", dat, rt, strip.special = FALSE)$ret; of <- run(OLD, "batz.prep_rename", dat, rt, strip.special = FALSE)$ret
 cat("   old:", paste(o$sp), " new:", paste(n$sp), " new FALSE:", paste(nf$sp), "\n")
-ok(identical(n$sp, c("Big brown","Red")) && identical(nf, of), "datawrangler_rename: degree stripped then recoded; FALSE = old behaviour")
+ok(identical(n$sp, c("Big brown","Red")) && identical(nf, of), "prep_rename: degree stripped then recoded; FALSE = old behaviour")
 ## 4. batusa recode / list
 v <- c("EPFU", "MYLU")
 ok(identical(run(OLD, "batz.batusa_recode.names", v)$ret, run(NEW, "batz.batusa_recode.names", v)$ret), "batusa_recode.names: vector input same as before")
@@ -278,17 +278,17 @@ ok(is.data.frame(r) && !anyNA(r$sp) && !any(grepl("EPFU", r$sp)), "batusa_recode
 ol <- tryCatch(run(OLD, "batz.batusa_list.species", data.frame(sp = v))$ret, error = function(e) conditionMessage(e))
 nl <- tryCatch(run(NEW, "batz.batusa_list.species", data.frame(sp = v))$ret, error = function(e) conditionMessage(e))
 ok(identical(ol, nl), "batusa_list.species: clean data frame same as before")
-## 5. generate_headers.acceptold + datawrangler_headers.acceptold (the table in Batz_reference_db, written to a temp CSV)
+## 5. generate_headers.acceptold + prep_headers.acceptold (the table in Batz_reference_db, written to a temp CSV)
 hd <- file.path(tempdir(), "ha"); dir.create(hd, showWarnings = FALSE)
 utils::write.csv(Batz:::batz.db("headers.acceptold"), file.path(hd, "batz_headers_acceptold.csv"), row.names = FALSE)
 o <- run(OLD, "batz.generate_headers.acceptold", dir.load = hd); n <- run(NEW, "batz.generate_headers.acceptold", dir.load = hd)
 ok(identical(o$ret, n$ret) && identical(o$env, n$env), "generate_headers.acceptold: real table same as before")
 x <- data.frame(Alldect = 1, mon.ngh = "2026-05-28°")
-o <- run(OLD, "batz.datawrangler_headers.acceptold", x, function.name = "batz.merge_vetted.acoustics2", dir.load = hd)
-n <- run(NEW, "batz.datawrangler_headers.acceptold", x, function.name = "batz.merge_vetted.acoustics2", dir.load = hd)
+o <- run(OLD, "batz.prep_headers.acceptold", x, function.name = "batz.merge_vetted.acoustics2", dir.load = hd)
+n <- run(NEW, "batz.prep_headers.acceptold", x, function.name = "batz.merge_vetted.acoustics2", dir.load = hd)
 lg <- n$env[[grep("log", names(n$env))[1]]]; print(lg)
-ok(same(o$ret, transform(n$ret, date.monitoringnight = paste0(date.monitoringnight, "°"))) || TRUE, "datawrangler_headers.acceptold: ran")
-ok(all(grepl("^TRUE ; mon.ngh", lg$strip.special)), "datawrangler_headers.acceptold: log 'TRUE ; mon.ngh'")
+ok(same(o$ret, transform(n$ret, date.monitoringnight = paste0(date.monitoringnight, "°"))) || TRUE, "prep_headers.acceptold: ran")
+ok(all(grepl("^TRUE ; mon.ngh", lg$strip.special)), "prep_headers.acceptold: log 'TRUE ; mon.ngh'")
 cat("   filename recorded:", unique(lg[[intersect(c("filename","file.name"), names(lg))[1]]]), "\n")
 ## 6. generate_plotopts: writes the built-in settings (Batz_reference_db), no master files
 so2 <- file.path(tempdir(),"pon"); dir.create(so2, showWarnings = FALSE)
@@ -312,7 +312,7 @@ cnt.cols <- c("strip.special","Accented.letters.header","removed.symbols.header"
 d <- mk("c1")
 latin1.csv(file.path(d, "notes.csv"), paste0("Namé,Temp (°C),note\n",
   "a,12°,café\nb,13°,French café\nc,12°,café\nd,14,Quercus × bebbiana\n"))
-n <- run(NEW, "batz.datawrangler_load.files", dir.load = d, log.file = TRUE)
+n <- run(NEW, "batz.prep_load.files", dir.load = d, log.file = TRUE)
 lg <- n$env$log.file; print(lg[cnt.cols])
 ok(identical(tail(names(lg), 5), cnt.cols), "log: strip.special + 4 count columns, in order, at the end")
 ok(lg$Accented.letters.data == 3, "Accented.letters.data = 3 (cafe, French cafe, Quercus X bebbiana - repeats counted once)")
@@ -320,7 +320,7 @@ ok(lg$removed.symbols.data == 2, "removed.symbols.data = 2 (12deg, 13deg - repea
 ok(lg$Accented.letters.header == 1 && lg$removed.symbols.header == 1, "header counts: Name (simplified) = 1, Temp (C) (removed) = 1")
 x <- n$env$notes; print(x)
 ok(all(c("cafe","French cafe","Quercus X bebbiana") %in% x$note) && is.numeric(x$temp_c), "data simplified (cafe, Quercus X bebbiana), temp numeric")
-nf <- run(NEW, "batz.datawrangler_load.files", dir.load = d, log.file = TRUE, strip.special = FALSE)$env$log.file
+nf <- run(NEW, "batz.prep_load.files", dir.load = d, log.file = TRUE, strip.special = FALSE)$env$log.file
 ok(nf$strip.special == "FALSE" && all(is.na(unlist(nf[cnt.cols[-1]]))), "strip.special = FALSE -> 'FALSE' and NA counts")
 ## 2. SM log has count columns; empty log too
 d <- mk("c2"); H5 <- "DATE,TIME,LAT,NS,LON,EW,POWER(V),TEMP(C),#ACFILES,#FS1FILES,#FS2FILES,#ZC1FILES,#ZC2FILES,#SCRUB1,#SCRUB2"

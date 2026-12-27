@@ -32,7 +32,7 @@ ok(any(grepl("NOTE: batz.x - fig.list is a list - its 'fig.list' table is used."
 ## in a function: arulist given as the list from read_excel() of every tab
 wb <- list(readme = ds, arulist = data.frame(aru.name = "A1", aru.label = "North"))
 d <- data.frame(aru.name = "A1", date = "2026-07-01")
-r <- batz.datawrangler_rename_arulist(aru.list = wb, data = list(merged = d))
-ok(identical(r$aru.label, "North"), "batz.datawrangler_rename_arulist: aru.list and data given as lists")
+r <- batz.prep_rename.arulist(aru.list = wb, data = list(merged = d))
+ok(identical(r$aru.label, "North"), "batz.prep_rename.arulist: aru.list and data given as lists")
 
 cat("\nAll util_df.layer() checks passed.\n")

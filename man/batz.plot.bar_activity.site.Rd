@@ -10,6 +10,7 @@ batz.plot.bar_activity.site(
   suntimes = batz.util_session.default("suntimes", NULL),
   fig.list = batz.util_session.default("fig.list", NULL),
   aes.plotopts = batz.util_session.default("pltop", NULL),
+  sm.logs = NULL,
   project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -83,7 +84,7 @@ skipped (NOTE). A fig.list with no \code{$plot} column has every
 row plotted (NOTE).
 \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 (its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
+workbook loaded with \code{batz.prep_load.files()} (its
 \code{$fig.list} table). Headers are matched ignoring case and
 "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
@@ -120,6 +121,11 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 Every setting is read from the function call first, then a fig.list
 column of the same name, then plotopts (\code{aes.style} column, then
 \code{$default.value}).}
+
+\item{sm.logs}{(optional, default = \code{NULL}) Detector logs, to tell a night an ARU ran
+without a bat from a night it did not run: the output of
+\code{\link{batz.merge_sm.logfiles}}, or a folder of
+\verb{*_Summary*.txt} files. See "Monitoring nights" in Details.}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. Put at the
 start of every saved file name. A blank value leaves it out.}
@@ -217,10 +223,10 @@ or \code{"row N"}) and the \code{fig.list} row.}
 \code{$spp.common}, \code{$date.parsed}, \code{$facet.panel.value}
 (factor of facet titles), \code{$bar.type} (\code{"All detections"}
 or \code{"40kHzMyo"}), \code{$group.val} and \code{$obs.plot} (bar
-height on the transformed axis). When pooled, only
+height on the transformed axis). With \code{$plot.pool} \code{"sum"} or \code{"mean"}, only
 \code{$spp.common}, \code{$facet.panel.value}, \code{$bar.type},
 \code{$date.parsed}, \code{$observation.count},
-\code{$group.val} (\code{"pooled"}) and \code{$obs.plot}.}
+\code{$group.val} (\code{"sum"} or \code{"mean"}) and \code{$obs.plot}.}
 \item{\code{$panel.labels}, \code{$facpan}, \code{$spp.plot}}{Facet
 titles, facet list and the species list used to filter.}
 \item{\code{$date.start}, \code{$date.end}}{X-axis date window.}
@@ -230,8 +236,10 @@ titles, facet list and the species list used to filter.}
 and the transformed axis top.}
 \item{\code{$group.col}, \code{$plot.sets.vals}}{Grouping column and
 the selected \code{$plot.set} values.}
-\item{\code{$pool.flag}, \code{$legend.flag}}{Resolved \code{$pool}
+\item{\code{$pool}, \code{$legend.flag}}{Resolved \code{$plot.pool}
 and \code{$legend}.}
+\item{\code{$nights}, \code{$log.breaks}}{Monitoring nights by date
+(\code{"mean"}), and the breaks found in \code{sm.logs}.}
 \item{\code{$facet.plot}, \code{$facet.raw}, \code{$facet.ids}}{Facet
 mode, facet names and their short IDs used in the file name.}
 \item{\code{$resolved.legend.position}}{Resolved plotopts
@@ -245,8 +253,8 @@ Files written: one PNG per plot in \code{dir.save}. Faceted:
 One per facet:
 \verb{<project.name>_<plot.name>_<facet>_<plot.set>_<YYYYMMDD>to<YYYYMMDD>_<TIMESTAMP>.png}.
 The \code{<plot.set>} part is the selected values joined with "+", with
-\code{-pooled} added when \code{$pool} is TRUE. A blank \code{$plot.set}
-gives \code{all} (just \code{-pooled} when pooled).
+\code{-stacked}, \code{-sum} or \code{-mean} added for that
+\code{$plot.pool}. A blank \code{$plot.set} gives \code{all}.
 Facet IDs are four-letter codes (\code{code4}), \code{AllDet} and
 \code{40kMyo} (a 40kHzMyo drawn inside the "All detections" facet is not
 counted). Spaces become "-" and characters Windows does not allow are
@@ -308,40 +316,50 @@ naming the row. Non-species facets keep their own name. An older
 fig.list whose \code{$facet.label} holds these formats (and has no
 \code{$facet.label_format}) is read as \code{$facet.label_format}
 (WARNING).}
-\item{\code{$facet.label}}{Optional. Alternative names for the panels
-(or other labelled parts of the graph): a ";" list, either
-\code{name=label} pairs (e.g. \code{"lano=Silver-haired;AllDet=All
-    bats"}; a name is matched to the panel's name, its label or its species code or name (AllDet = All detections), ignoring
-case, spaces, dots and underscores) or labels in panel order. Panels not
-given a label keep theirs; a NOTE names pairs that match no panel and
-a count that doesn't match.}
-\item{\code{$plot.set}}{One or more values of the \code{$plot.group}
-column to include, separated by ";" (e.g.
-\code{"CLERK; SUGARHILL; AYERS"}; spaces around each value are
-ignored), matched ignoring case. Without a ";", values separated by
-spaces are read (double quotes are treated as spaces), unless the
-whole text is a value of the data (e.g. \code{"All ARUs"},
-\code{"Times Square"}), which is read as one value. With
-\code{\link{batz.generate.pltfr_bat.calls}} output ($plot.group
-"group" = $aru.label), a value that is not an $aru.label but is an
-$aru.name (e.g. \code{"NWS01"}) selects the rows recorded by that
-ARU alone (NOTE). Blank = all values.}
-\item{\code{$pool}}{TRUE sums \code{$observation.count} over all
-selected \code{$plot.set} values into one bar per date and facet.
-FALSE keeps one bar per value, side by side.}
+\item{\code{$plot.set}}{
+Chooses which sites, ARUs or groups are in the plot; only these are
+plotted. Blank = all. Enter names from the \code{$plot.group} column,
+separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+\code{$aru.name} to plot only what that ARU recorded. They are drawn in
+the order listed. Upper / lower case and spaces around a name are
+ignored. A name that is not found is listed in a NOTE.}
+\item{\code{$plot.group}}{
+Optional. The column of \code{data} that holds the \code{$plot.set}
+names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+\code{heatmap_activity.site}, and \code{$community} in
+\code{bar_activity.community}).}
+\item{\code{$plot.pool}}{
+Optional. How the data of the \code{$plot.set} names are treated. Blank
+= \code{"dodge"}. \code{"separate"}: one plot for each name.
+\code{"stacked"}: the names added into one bar, a colour for each.
+\code{"sum"}: the names added into one bar, in one colour.
+\code{"mean"}: the sum divided by the number of monitoring nights (each
+ARU counts once for every night it ran; for a one-day interval, the
+number of active ARUs). \code{"dodge"}: each name in its own bar,
+column or panel; a name that was out but has no data keeps its space,
+and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+times, so only \code{"separate"} and \code{"dodge"}: any other value
+prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+\item{\code{$facet.label}}{
+Optional. Other names for the panels or blocks of the plot:
+\code{name=label} pairs separated by ";" (e.g.
+\code{"lano=Silver-haired; AllDet=All bats"} or
+\code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+Case, spaces, dots and underscores in a name are ignored. Panels without
+a label keep their name; a name that matches no panel is listed in a NOTE. Also
+replaces the old \code{$group.labels} (still read, WARNING).}
 \item{\code{$date.format}}{X-axis date label format (strftime style,
 e.g. \code{"\%b-\%d/n\%Y"}). A literal "/n" becomes a line break.
 Blank: the plotopts row \code{xaxe.labelformat}, else \code{"\%b-\%d"}.}
-\item{\code{$date.start}, \code{$date.end}}{Date window of the plot.
-Read as m/d/Y, Y-m-d or m/d/y. Several dates separated by ";" (e.g.
-\code{"2026-06-26; 2026-06-28; 2026-06-29; 2026-07-01"} in both) give
-one window per pair (first \code{$date.start} with first
-\code{$date.end}, ...): only the days in the windows are plotted, side
-by side, and the days between them are left out. With the same list
-in both, or a list in one and the other blank, only those dates are
-plotted. Otherwise the two lists must be the same length. A blank
-\code{$date.start} is the first night in \code{data}, a blank
-\code{$date.end} the last.}
+\item{\code{$date.start}, \code{$date.end}}{
+First and last night of the plot (m/d/Y, Y-m-d or m/d/y). Blank = the
+first / last night in the data. Several dates separated by ";" in both
+(or in one, the other blank) are several windows, first with first and
+so on: only the nights in them are plotted.}
 \item{Optional: \code{$date.interval}}{X-axis label dates, separated by
 ";" (e.g. \code{"6/26/2026; 7/1/2026; 7/15/2026"}; m/d/Y, Y-m-d or
 m/d/y). The dates within \code{$date.start} to \code{$date.end} are the
@@ -350,14 +368,10 @@ date within the window: no date labels, NOTE). Dates outside the window
 or not readable are left out (NOTE). Blank, or no readable date:
 \code{$xaxe.interval} is used. With date windows, only listed dates that are plotted days are
 labelled.}
-\item{\code{$xaxe.interval}}{Number of evenly spaced labeled dates on
-the X axis, from \code{$date.start} to \code{$date.end}. An unusable
-value gives 2 labels (NOTE). With date windows, every plotted day is
-labelled when there are no more days than \code{$xaxe.interval}.}
-\item{Optional: \code{$plot.group}}{Column of \code{data} to filter and
-group by. Blank or absent = \code{$group} (the \code{$aru.label} of a
-\code{batz.generate.pltfr_bat.calls()} frame). A name that is not a column
-of \code{data} skips the row (NOTE).}
+\item{\code{$xaxe.interval}}{
+Dates labelled on the X axis: a number = that many, evenly spaced;
+\code{"2 day"} or \code{"1 week"} = one every 2 days or every week. Not
+used when \code{$date.interval} holds dates.}
 \item{Optional: \code{$yaxe.trans}}{Y-axis transform: \code{"none"},
 \code{"log"} (log(x + 1)) or \code{"log10"} (log10(x + 1)). Other
 values give \code{"none"} (NOTE).}
@@ -388,8 +402,9 @@ plotted, in that legend order; a label of an ARU in the plot's data range (after
 \code{$plot.set} and the dates) that is not listed is not plotted, and
 "WARNING: \if{html}{\out{<label>}} was not in the fig list but was in the data range so
 was not plotted, if wanted add to figlist" is printed. Blank (or
-\code{FALSE}): not used. With \code{$pool = TRUE}, the ARUs of each
-label are summed into one bar per label. The bars are by the data's
+\code{FALSE}): not used. With \code{$plot.pool} \code{"stacked"} the colours of the
+stack are the labels; with \code{"sum"} or \code{"mean"} (one colour) the
+labels only pick the ARUs. The bars are by the data's
 \code{$aru.name} column (else the \code{$plot.group} column), and
 \code{$plot.set} still picks the values first.}
 \item{Optional: \code{$plot.set_color}}{Colours for the
@@ -415,7 +430,7 @@ side by side by \code{$aru.name}, so with two ARUs on a night one can
 have a border and the other none while both take the colour of their
 site. A legend lists the labels with and without a border (title:
 plotopts \code{legend.border.title}). Labels not in the plot are left
-out (NOTE). Not used with \code{$pool = TRUE} (NOTE). Blank (or
+out (NOTE). Not used with \code{$plot.pool} \code{"sum"} or \code{"mean"} (NOTE). Blank (or
 \code{FALSE}): no borders.}
 \item{Optional: \code{$plot.set_border.header}}{The heading of
 \code{aru.list} (else of \code{data}) that holds the
@@ -438,6 +453,17 @@ is used as \code{$facet.header}, \code{$Alldect} /
 \code{$facet.panel}, \code{$facpan} and \code{$plot.order} columns are
 ignored (NOTE). Exact duplicate rows (every column the same) are removed
 before plotting (NOTE).
+
+\strong{Monitoring nights} (\code{$plot.pool = "mean"}). One monitoring night
+is one ARU on one night. The count comes from \code{data}'s own column when
+it has one (\code{$aru.monitoringnights_count} of
+\code{\link{batz.generate.pltfr_bat.calls}}, or
+\code{$monitoring.night_count}); \code{sm.logs} adds the nights an ARU ran but
+has no row in \code{data}. With neither, an ARU counts on the nights it has a
+record (NOTE). For data by week, month or year give \code{sm.logs} to
+\code{\link{batz.generate.pltfr_bat.calls}} instead.
+With \code{sm.logs} and a blank \code{$break.start}, the nights on which none
+of the plot's ARUs has a log record are shaded as breaks.
 
 \strong{plotopts (aes.plotopts).} Each setting is read from the first row
 whose \code{$parameter} matches the name (ignoring case and spaces).
@@ -486,7 +512,7 @@ one row per species/group/date, summing \code{$observation.count}
 filtered to the \code{$plot.set} values, the facet species (plus
 Indiana bat or LUSO for \code{$myso}, plus 40kHzMyo) and the date
 window. A row with no data left is skipped (NOTE).
-\item With \code{$pool = TRUE}, counts are summed by species, facet, bar
+\item With \code{$plot.pool} \code{"sum"} or \code{"mean"}, counts are summed by species, facet, bar
 type and date.
 \item Y axis: for \code{"regular"} and \code{"rounded"}, 5 breaks are
 placed evenly along the (transformed) axis from 0 to \code{$ymax} and
@@ -498,9 +524,15 @@ never below the largest bar or break.
 
 \strong{Drawing.}
 \itemize{
-\item Bars are side by side only when \code{$pool} is FALSE and more
-than one group value is present; side-by-side bars keep a constant
-width (\code{bar.width}).
+\item Bars are side by side with \code{$plot.pool} \code{"dodge"} and more
+than one name. All bars are equally wide: a night is split into one place
+per name out at the same time (the \code{$date.start} - \code{$date.end} of
+\code{aru.list}, else the name's first to last night) plus
+\code{bar.spacer} of a bar. Names never out at the same time share a
+place, so ARUs moved from site to site keep full-width bars
+(\code{bar.width}, also used for one bar per night). A \code{"stacked"}
+plot is always on a regular Y axis (NOTE when \code{$yaxe.trans} is a
+log).
 \item The "All detections" bars are drawn first and the 40kHzMyo bars on
 top, so the overlay is never hidden. With side-by-side bars each
 40kHzMyo bar sits on its own site's (\code{$group.val}) bar.

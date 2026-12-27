@@ -23,7 +23,7 @@ batz.plot.box_vegetation.dbh(
 }
 \arguments{
 \item{data}{(required) The quad tab: a data frame, the list returned by
-\code{\link{batz.merge_sitevisit.acoustics}} (its \code{$quad} is used),
+\code{\link{batz.prep_survey123.aru.list}} (its \code{$quad} is used),
 or the path to the merged workbook (\code{.xlsx}; sheet \code{quad}).
 Needs \code{$aru.name} and the DBH columns; \code{$project.name} when
 \code{project.name} is given.}
@@ -138,7 +138,7 @@ row per tree or snag: \code{$site}, \code{$type}, \code{$column},
 \description{
 Draws the diameter at breast height (DBH) of the trees and snags measured
 in the \code{quad} tab of the Survey123 site-visit workbook made by
-\code{\link{batz.merge_sitevisit.acoustics}}: one box per site
+\code{\link{batz.prep_survey123.aru.list}}: one box per site
 (\code{$aru.name}) and type, snags and trees side by side, sites on the X
 axis, DBH on the Y axis. Trees: \code{$vegetation.tree_tree1.dbh.overall}
 ... \code{tree3.dbh.overall}; snags: \code{$vegetation.snag_snag1.dbh.overall}
@@ -170,7 +170,7 @@ as well as these: \code{site.column}, \code{tree.columns},
 
 \strong{DBH values.} One value per tree or snag: its \code{.overall}
 column (the square root of the sum of the squared DBH of each trunk, made
-by \code{\link{batz.merge_sitevisit.acoustics}}). When a workbook has no
+by \code{\link{batz.prep_survey123.aru.list}}). When a workbook has no
 \code{.overall} column, it is worked out the same way from the DBH column
 (e.g. \code{"6;8;10"} gives 14.142). Values that are not numbers are left
 out.
@@ -219,6 +219,6 @@ batz.plot.box_vegetation.dbh(m, project.name = "Falmouth", size = "powerpoint",
 }
 }
 \seealso{
-\code{\link{batz.merge_sitevisit.acoustics}},
+\code{\link{batz.prep_survey123.aru.list}},
 \code{\link{batz.plot.bar_vegetation.species}}
 }

@@ -11,7 +11,7 @@
 #'   \code{$site.latitude}, \code{$site.longitude} (decimal degrees). Headers
 #'   are matched ignoring case and "." / "_" / spaces. \code{$aru.name},
 #'   \code{$latitude} and \code{$longitude} are accepted in their place
-#'   (e.g. an ARU list from \code{\link{batz.merge_sitevisit.acoustics}});
+#'   (e.g. an ARU list from \code{\link{batz.prep_survey123.aru.list}});
 #'   when both are present, \code{$site}, \code{$site.latitude} and
 #'   \code{$site.longitude} are used.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).

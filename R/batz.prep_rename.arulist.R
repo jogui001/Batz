@@ -70,19 +70,19 @@
 #' \dontrun{
 #' merged  <- read.csv("merged.csv")
 #' arulist <- read.csv("Norcross.arulist.csv")
-#' merged  <- batz.datawrangler_rename_arulist(merged, arulist)
+#' merged  <- batz.prep_rename.arulist(merged, arulist)
 #' table(merged$aru.name, merged$aru.label)
 #' }
 #'
 #' @export
-batz.datawrangler_rename_arulist <- function(data,
+batz.prep_rename.arulist <- function(data,
                                              aru.list,
                                              beep.finished = "FALSE") {
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
-  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.datawrangler_rename_arulist")
-  if (!missing(aru.list) && util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.datawrangler_rename_arulist")
-  FN <- "batz.datawrangler_rename_arulist"
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.prep_rename.arulist")
+  if (!missing(aru.list) && util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.prep_rename.arulist")
+  FN <- "batz.prep_rename.arulist"
   if (is.character(aru.list) && length(aru.list) == 1) {
     if (!file.exists(aru.list)) stop(FN, ": aru.list file not found: ", aru.list, call. = FALSE)
     aru.list <- special.read.csv(aru.list, stringsAsFactors = FALSE, check.names = FALSE)

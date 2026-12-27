@@ -50,7 +50,7 @@
 #' \code{"input file is missing these headers: ..."}.
 #'
 #' \strong{Optional headers} (e.g. an ARU list written by
-#' \code{\link{batz.merge_sitevisit.acoustics}} with
+#' \code{\link{batz.prep_survey123.aru.list}} with
 #' \code{generate.arulist = TRUE}):
 #' \itemize{
 #'   \item \code{$sunregion.type}: \code{"fixed.unique"} or

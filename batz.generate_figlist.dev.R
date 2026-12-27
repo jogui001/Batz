@@ -54,7 +54,10 @@ f3 <- batz.generate_figlist(functions = "", dir.save = NULL)
 ok(nrow(f3$fig.list) == nrow(f$fig.list) && identical(f3$fig.list$plot.type, f$fig.list$plot.type), "functions = \"\": all plot types")
 
 ## $plot.dimensions: a heading for every plot type, right after $plot.name, with an example size (2026-11-09)
-ok(identical(names(f$fig.list)[match("plot.name", names(f$fig.list)) + 1], "plot.dimensions"), "$plot.dimensions after $plot.name")
+ok(identical(names(f$fig.list)[match("plot.set", names(f$fig.list)) + 0:2], c("plot.set", "plot.group", "plot.pool")), "$plot.set, $plot.group, $plot.pool side by side")
+hw <- sub("[._].*$", "", names(f$fig.list)); ok(!any(duplicated(rle(hw)$values)), "headings with the same first word side by side")
+ds <- function(h) f$descriptions$description[f$descriptions$header == h]
+ok(!any(grepl("\nplot\\.", vapply(c("plot.set", "plot.group", "plot.pool", "facet.label", "date.start", "xaxe.interval"), ds, ""))), "one explanation for the shared headings")
 bw <- f$fig.list$plot.type != "barline_meancalls.weather"   # barline_meancalls.weather: size from plot.width / plot.height
 ok(all(f$fig.list$plot.dimensions[bw] != "NA"), "every plot type (but barline_meancalls.weather) has an example $plot.dimensions")
 ok(all(ex.of(f$fig.list$plot.zero[bw]) == "FALSE"), "every plot type (but barline_meancalls.weather) has $plot.zero = FALSE")

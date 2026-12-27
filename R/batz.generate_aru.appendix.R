@@ -13,12 +13,12 @@
 #' @param data (required) The Survey123 export workbook (\code{.xlsx}, one tab per
 #'   form), a named list of data frames (one per form; other list elements,
 #'   e.g. \code{$headers.db} and \code{$file} of the list returned by
-#'   \code{\link{batz.merge_sitevisit.acoustics}}, are skipped), or a
+#'   \code{\link{batz.prep_survey123.aru.list}}, are skipped), or a
 #'   folder. For a
 #'   folder, the \code{.xlsx} (sub-folders searched, \code{Archive} folders
 #'   and \code{~$} lock files skipped) with the most form tabs is used, the
 #'   newest if several tie (NOTE), e.g. the workbook written by
-#'   \code{\link{batz.merge_sitevisit.acoustics}}; when \code{photo.dir} is
+#'   \code{\link{batz.prep_survey123.aru.list}}; when \code{photo.dir} is
 #'   \code{NULL} and the folder holds photos, it is also used as
 #'   \code{photo.dir}.
 #' @param aes.plotopts (optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) The plot-settings (plotopts) tables used to lay out
@@ -476,7 +476,7 @@
 #' the PDF is skipped with a warning. With \code{word = FALSE} the Word file
 #' is written to a temporary folder and deleted.
 #'
-#' @seealso \code{\link{batz.merge_sitevisit.acoustics}},
+#' @seealso \code{\link{batz.prep_survey123.aru.list}},
 #'   \code{\link{batz.plot.bullseye_clutter.mic}}, \code{\link{batz.plot.heatmap_aru.time}},
 #'   \code{\link{batz.generate_suntimes.arulist}}
 #'
@@ -786,7 +786,7 @@ batz.generate_aru.appendix <- function(data,
     xl <- xl[n.forms == max(n.forms)]
     if (max(n.forms) < 2 && length(xl) > 1)
       stop("Found ", length(xl), " .xlsx files in ", data.dir, " but none has the site-form tabs (quad, habitat/deploy, service). ",
-           "Merge the Survey123 exports first with batz.merge_sitevisit.acoustics(), or pass `data` = the workbook path.", call. = FALSE)
+           "Merge the Survey123 exports first with batz.prep_survey123.aru.list(), or pass `data` = the workbook path.", call. = FALSE)
     if (length(xl) > 1) {
       xl <- xl[order(file.mtime(xl), decreasing = TRUE)]
       cat("NOTE: ", length(xl), " workbooks with site-form tabs in the data folder - using the newest: ", basename(xl[1]),
@@ -811,7 +811,7 @@ batz.generate_aru.appendix <- function(data,
     names(tabs.in) <- sheets
   } else if (is.list(data) && !is.data.frame(data) && length(data) > 0 && !is.null(names(data))) {
     ## only the data-frame elements are tabs: the list from
-    ## batz.merge_sitevisit.acoustics() also holds $headers.db (a list of
+    ## batz.prep_survey123.aru.list() also holds $headers.db (a list of
     ## tables), $file and others, which are skipped
     is.tab <- vapply(data, is.data.frame, logical(1))
     if (!any(is.tab)) stop("`data` is a list with no data frames - give the Survey123 .xlsx or a named list of data frames.", call. = FALSE)

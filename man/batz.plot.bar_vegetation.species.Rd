@@ -23,7 +23,7 @@ batz.plot.bar_vegetation.species(
 }
 \arguments{
 \item{data}{(required) The quad tab: a data frame, the list returned by
-\code{\link{batz.merge_sitevisit.acoustics}} (its \code{$quad} is used),
+\code{\link{batz.prep_survey123.aru.list}} (its \code{$quad} is used),
 or the path to the merged workbook (\code{.xlsx}; sheet \code{quad}).
 Needs \code{$aru.name} and the species columns; \code{$project.name}
 when \code{project.name} is given.}
@@ -144,7 +144,7 @@ Counts the tree species (\code{$vegetation.tree_tree1.species},
 and sapling species (\code{$vegetation.sapling_species1},
 \code{$vegetation.sapling_species2}, \code{$vegetation.sapling_species3})
 in the \code{quad} tab of the Survey123 site-visit workbook made by
-\code{\link{batz.merge_sitevisit.acoustics}}, and draws one panel for
+\code{\link{batz.prep_survey123.aru.list}}, and draws one panel for
 saplings above one panel for trees: species on the X axis, number of each
 species on the Y axis, one color per site (\code{$aru.name}), bars
 stacked or side by side. Snags (\code{$vegetation.snag_snag1.dbh} ...
@@ -197,7 +197,7 @@ species (alphabetical) and the same Y axis.
 
 \strong{DBH labels} (\code{DBH = TRUE}). Each tree's DBH is its
 \code{$vegetation.tree_treeN.dbh.overall} (the DBH of all its trunks
-combined, made by \code{\link{batz.merge_sitevisit.acoustics}}; worked out
+combined, made by \code{\link{batz.prep_survey123.aru.list}}; worked out
 from \code{$vegetation.tree_treeN.dbh} when there is no \code{.overall}
 column), matched to the species in \code{$vegetation.tree_treeN.species};
 snags use \code{$vegetation.snag_snagN.dbh.overall}. The mean is printed
@@ -247,5 +247,5 @@ batz.plot.bar_vegetation.species(m, project.name = "Falmouth",
 }
 }
 \seealso{
-\code{\link{batz.merge_sitevisit.acoustics}}
+\code{\link{batz.prep_survey123.aru.list}}
 }

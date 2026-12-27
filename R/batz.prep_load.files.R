@@ -155,23 +155,23 @@
 #'
 #' @examples
 #' \dontrun{
-#' batz.datawrangler_load.files()
+#' batz.prep_load.files()
 #' # everything in the current directory is now loaded as separate objects
 #'
-#' result <- batz.datawrangler_load.files("path/to/raw/data", dir.sub = TRUE,
+#' result <- batz.prep_load.files("path/to/raw/data", dir.sub = TRUE,
 #'                                         header.match = TRUE, log.file = TRUE,
 #'                                         objects.max = 50)
 #' result$my.file
 #' result$log.file
 #'
 #' # only the suntimes and arulist CSVs, as the objects suntimes and arulist
-#' batz.datawrangler_load.files("path/to/raw/data", load.pattern = c("*suntimes*csv", "*arulist*csv"))
+#' batz.prep_load.files("path/to/raw/data", load.pattern = c("*suntimes*csv", "*arulist*csv"))
 #' }
 #'
-#' @seealso \code{\link{batz.datawrangler_rename}}
+#' @seealso \code{\link{batz.prep_rename}}
 #'
 #' @export
-batz.datawrangler_load.files <- function(dir.load = getwd(),
+batz.prep_load.files <- function(dir.load = getwd(),
                                          dir.sub           = FALSE,
                                          load.pattern      = "",
                                          duplicates.remove = TRUE,
@@ -185,11 +185,11 @@ batz.datawrangler_load.files <- function(dir.load = getwd(),
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   dots <- list(...)
   if ("pattern" %in% names(dots)) {                       # old argument name
-    cat("WARNING: batz.datawrangler_load.files - argument 'pattern' is now called load.pattern - used as load.pattern.\n")
+    cat("WARNING: batz.prep_load.files - argument 'pattern' is now called load.pattern - used as load.pattern.\n")
     if (missing(load.pattern)) load.pattern <- dots$pattern
     dots$pattern <- NULL
   }
-  if (length(dots)) stop("batz.datawrangler_load.files: unknown argument(s): ", paste(names(dots), collapse = ", "), call. = FALSE)
+  if (length(dots)) stop("batz.prep_load.files: unknown argument(s): ", paste(names(dots), collapse = ", "), call. = FALSE)
 
   ## header standardization (per Josh, 2026-09-14 project preference) - see
   ## @details "Header standardization" above. Applied once, right after a
@@ -277,7 +277,7 @@ batz.datawrangler_load.files <- function(dir.load = getwd(),
     NULL
   }
 
-  all.files <- util_files.list(dir.load, pattern = "\\.(csv|xlsx)$", dir.sub = dir.sub, FN = "batz.datawrangler_load.files")
+  all.files <- util_files.list(dir.load, pattern = "\\.(csv|xlsx)$", dir.sub = dir.sub, FN = "batz.prep_load.files")
 
   cat("Scanning", util_dir.label(dir.load), "(dir.sub =", dir.sub, ") ...\n")
 

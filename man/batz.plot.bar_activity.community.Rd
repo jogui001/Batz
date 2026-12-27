@@ -32,7 +32,7 @@ A list (e.g. a workbook read one tab per element, or another function's list out
 \item{fig.list}{(required, unless \code{fig.list} is an object in your R session) Data frame, one row per plot. Required columns:
 \code{$plot.type}, \code{$plot.name}, \code{$plot.species},
 \code{$plot.set}, \code{$xaxe.title}, \code{$yaxe.title}. Optional:
-\code{$plot.year}, \code{$plot.group}, \code{$group.labels},
+\code{$plot.year}, \code{$plot.group}, \code{$plot.pool}, \code{$facet.label},
 \code{$community.exclude}, \code{$yaxe.title.right}. A row can also
 override any \code{aes.plotopts} parameter with a column of the same
 name. See Details.
@@ -46,7 +46,7 @@ skipped (NOTE). A fig.list with no \code{$plot} column has every
 row plotted (NOTE).
 \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 (its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
+workbook loaded with \code{batz.prep_load.files()} (its
 \code{$fig.list} table). Headers are matched ignoring case and
 "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
@@ -183,14 +183,42 @@ and exact duplicate rows are removed.}
 title.}
 \item{\code{$plot.year}}{Optional. \code{$year} value to plot; blank =
 \code{"all"} (all years pooled).}
-\item{\code{$plot.group}}{Optional. Column that splits communities into
-panels, e.g. \code{"project"}. Blank = one panel.}
-\item{\code{$plot.set}}{Panels to include, as values of
-\code{$plot.group} (e.g. \code{"South;North"}), drawn in this order;
-without \code{$plot.group}, a list of communities. Values not found
-give a NOTE. Blank = all (panels sorted).}
-\item{\code{$group.labels}}{Optional. Panel headings, e.g.
-\code{"South=Kajiado;North=NKRCP"}. Unlisted panels keep their value.}
+\item{\code{$plot.set}}{
+Chooses which sites, ARUs or groups are in the plot; only these are
+plotted. Blank = all. Enter names from the \code{$plot.group} column,
+separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+\code{$aru.name} to plot only what that ARU recorded. They are drawn in
+the order listed. Upper / lower case and spaces around a name are
+ignored. A name that is not found is listed in a NOTE.}
+\item{\code{$plot.group}}{
+Optional. The column of \code{data} that holds the \code{$plot.set}
+names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+\code{heatmap_activity.site}, and \code{$community} in
+\code{bar_activity.community}).}
+\item{\code{$plot.pool}}{
+Optional. How the data of the \code{$plot.set} names are treated. Blank
+= \code{"dodge"}. \code{"separate"}: one plot for each name.
+\code{"stacked"}: the names added into one bar, a colour for each.
+\code{"sum"}: the names added into one bar, in one colour.
+\code{"mean"}: the sum divided by the number of monitoring nights (each
+ARU counts once for every night it ran; for a one-day interval, the
+number of active ARUs). \code{"dodge"}: each name in its own bar,
+column or panel; a name that was out but has no data keeps its space,
+and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+times, so only \code{"separate"} and \code{"dodge"}: any other value
+prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+\item{\code{$facet.label}}{
+Optional. Other names for the panels or blocks of the plot:
+\code{name=label} pairs separated by ";" (e.g.
+\code{"lano=Silver-haired; AllDet=All bats"} or
+\code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+Case, spaces, dots and underscores in a name are ignored. Panels without
+a label keep their name; a name that matches no panel is listed in a NOTE. Also
+replaces the old \code{$group.labels} (still read, WARNING).}
 \item{\code{$community.exclude}}{Optional. Communities to leave out.}
 \item{\code{$xaxe.title}, \code{$yaxe.title}}{X-axis and left-axis
 titles.}

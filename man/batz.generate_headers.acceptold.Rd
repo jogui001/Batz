@@ -56,7 +56,7 @@ Reads the package's header-rename reference table: each old column-name
 spelling (\code{$header.old}), its current name (\code{$header.new}), and
 which \code{batz} functions accept it as input (\code{$functions.in}) or
 produced it as output (\code{$functions.out}).
-\code{\link{batz.datawrangler_headers.acceptold}} uses this table to
+\code{\link{batz.prep_headers.acceptold}} uses this table to
 rename old headers when data are loaded.
 }
 \details{
@@ -75,7 +75,7 @@ of the four required columns is missing.
 \item \code{NA} values become \code{""} and surrounding white space is
 trimmed.
 \item A blank \code{$header.new} means "known old header, no confirmed
-replacement". \code{\link{batz.datawrangler_headers.acceptold}} never
+replacement". \code{\link{batz.prep_headers.acceptold}} never
 renames to a blank name; it leaves the column as is and warns.
 }
 }
@@ -90,5 +90,5 @@ subset(headers.table, header.new == "")
 
 }
 \seealso{
-\code{\link{batz.datawrangler_headers.acceptold}}
+\code{\link{batz.prep_headers.acceptold}}
 }

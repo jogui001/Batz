@@ -80,18 +80,18 @@
 #'
 #' @examples
 #' \dontrun{
-#' vetted.merged$call.datetime <- batz.datawrangler_call.datetime(
+#' vetted.merged$call.datetime <- batz.prep_call.datetime(
 #'   vetted.merged$date, vetted.merged$time)
 #'
 #' ## day-first dates
-#' batz.datawrangler_call.datetime(c("01/02/2025", "13/02/2025"),
+#' batz.prep_call.datetime(c("01/02/2025", "13/02/2025"),
 #'   c("21:21:44", "22:00:00"), date.format.in = "\%d/\%m/\%Y")
 #' }
 #'
 #' @seealso \code{\link{batz.merge_vetted.acoustics}}
 #'
 #' @export
-batz.datawrangler_call.datetime <- function(date,
+batz.prep_call.datetime <- function(date,
                                             time,
                                             date.format.in = c("%Y%m%d"),
                                             time.format.in = c("%H%M%S"),

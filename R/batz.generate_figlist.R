@@ -192,7 +192,7 @@ batz.generate_figlist <- function(project.name = batz.util_session.default("proj
   ## "optional_<example>" (e.g. "optional_2026-04-03"); heading not used = "NA"
   ex <- tryCatch(batz.db("figlist.all"), error = function(e) NULL)
   ## examples for headings with none in FIGLIST_all yet
-  EXAMPLE.FALLBACK <- c(plot.set_label = "TRUE", plot.set_color = "#1b9e77;#d95f02;#7570b3",
+  EXAMPLE.FALLBACK <- c(plot.group = "aru.label", plot.pool = "dodge", plot.set_label = "TRUE", plot.set_color = "#1b9e77;#d95f02;#7570b3",
                         plot.set_label.header = "aru.site", plot.set_border = "Net A;Net D", plot.set_border.header = "aru.label")
   for (i in seq_along(functions)) {
     req <- heads[[functions[i]]]$required; opt <- heads[[functions[i]]]$optional

@@ -60,7 +60,7 @@ ok(identical(names(Batz:::special.read.csv(fx3)), c("id", "n")), "the \"data\" t
 v <- data.frame(`Site` = c("BRI1", "BRI1", "BRI2"), `Manual ID` = c("EPFU", "LABO", "EPFU"),
                 `DATE-12` = c("2026-06-01", "2026-06-01", "2026-06-02"), check.names = FALSE)
 dv <- new.dir("vetted")
-x <- batz.datawrangler_format.vetted(v, dir.save = dv, project.name = "acme")
+x <- batz.prep_format.vetted(v, dir.save = dv, project.name = "acme")
 fv <- list.files(dv, full.names = TRUE)
 ok(length(fv) == 1 && grepl("^acme_vetted\\.format_20260601to20260602_[0-9]{14}\\.xlsx$", basename(fv)), "format.vetted: saved as .xlsx")
 ok(identical(readxl::excel_sheets(fv), c("data", "function.inputs", "log")), "format.vetted tabs: data, function.inputs, log")
@@ -72,11 +72,11 @@ print(head(lg))
 ok(all(c("source", "type", "message") %in% names(lg)) && any(lg$source == "console") && any(lg$source == "function log"),
    "log: console lines (source / type / message), then the function's own log rows")
 dg <- new.dir("gen")
-x <- batz.datawrangler_format.vetted(v, dir.save = dg, project.name = "acme", save.auto = "generate")
+x <- batz.prep_format.vetted(v, dir.save = dg, project.name = "acme", save.auto = "generate")
 ok(exists("acme_vetted.format_20260601to20260602", globalenv()) &&
      identical(names(acme_vetted.format_20260601to20260602), c("data", "function.inputs", "log")) && !length(list.files(dg)),
    "save.auto = \"generate\": the workbook as a list of its tabs, nothing saved")
-x <- batz.datawrangler_format.vetted(v, dir.save = dg, save.auto = FALSE)
+x <- batz.prep_format.vetted(v, dir.save = dg, save.auto = FALSE)
 ok(!length(list.files(dg)), "save.auto = FALSE: nothing saved")
 
 ## ---- 4. an *arulist.xlsx is found and read by the arulist readers ----------------

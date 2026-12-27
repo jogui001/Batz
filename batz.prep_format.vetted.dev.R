@@ -1,5 +1,5 @@
-## batz.datawrangler_format.vetted.dev.R
-## Dev/test script for batz.datawrangler_format.vetted() - added 2026-10-21, per Josh.
+## batz.prep_format.vetted.dev.R
+## Dev/test script for batz.prep_format.vetted() - added 2026-10-21, per Josh.
 ##
 ## KEEP THIS FILE OUTSIDE THE PACKAGE'S R/ FOLDER - it has top-level code that
 ## reads test-data paths and would break devtools::load_all()/document().
@@ -15,7 +15,7 @@ file.data <- "South_North_combined_vetted_1.csv"
 dir.out   <- tempdir()
 
 for (f in c("batz.util_standardize.headers.R", "batz.util_special.characters.R",
-            "batz.datawrangler_format.vetted.R")) {
+            "batz.prep_format.vetted.R")) {
   source(file.path(dir.pkg, f))
 }
 
@@ -43,7 +43,7 @@ north.raw <- make.raw(north.clean)
 stopifnot(all(south.raw$LATITUDE >= 0, na.rm = TRUE), "SITE" %in% names(south.raw))
 
 ## ---- TEST 1: South - headers, community, project, latitudes -------------------
-s <- batz.datawrangler_format.vetted(south.raw, project = "South", latitude.sign = "south",
+s <- batz.prep_format.vetted(south.raw, project = "South", latitude.sign = "south",
                                      dir.save = dir.out)
 stopifnot(identical(names(s), names(south.clean)))
 stopifnot(identical(s$aru.name, south.clean$aru.name), identical(s$species, south.clean$species))
@@ -53,7 +53,7 @@ stopifnot(length(list.files(dir.out, "^South_vetted\\.format_[0-9]{8}to[0-9]{8}_
 pass("South: headers lower-cased and renamed, $community/$project match the hand-cleaned file, latitudes south, CSV saved")
 
 ## ---- TEST 2: North - Basecamp recode, BC suffix dropped, latitudes kept -------
-n <- batz.datawrangler_format.vetted(north.raw, aru.recode = basecamp, project = "North",
+n <- batz.prep_format.vetted(north.raw, aru.recode = basecamp, project = "North",
                                      latitude.sign = "north", write.output = FALSE)
 stopifnot(identical(n$aru.name, north.clean$aru.name), identical(n$community, north.clean$community))
 stopifnot(isTRUE(all.equal(n$latitude, north.clean$latitude)))
@@ -70,24 +70,24 @@ pass("South + North output equals South_North_combined_vetted_1.csv row for row"
 lg <- attr(s, "format.log")
 stopifnot(all(c("step", "rows.changed", "note") %in% names(lg)), "community" %in% lg$step)
 x <- south.clean; x$community[1:5] <- ""; x$community[6] <- "ZZ"
-k <- batz.datawrangler_format.vetted(x, write.output = FALSE)
+k <- batz.prep_format.vetted(x, write.output = FALSE)
 stopifnot(identical(k$community[1:5], south.clean$community[1:5]), k$community[6] == "ZZ")
-k2 <- batz.datawrangler_format.vetted(x, write.output = FALSE, community.overwrite = TRUE)
+k2 <- batz.prep_format.vetted(x, write.output = FALSE, community.overwrite = TRUE)
 stopifnot(identical(k2$community, south.clean$community))
 pass("format.log attached; blanks filled, other $community values kept unless community.overwrite = TRUE")
 
 ## ---- TEST 5: options off / edge cases ------------------------------------------
-y <- batz.datawrangler_format.vetted(south.raw, headers.lower = FALSE, headers.rename = NULL,
+y <- batz.prep_format.vetted(south.raw, headers.lower = FALSE, headers.rename = NULL,
                                      community.add = FALSE, write.output = FALSE)
 stopifnot(identical(names(y), names(south.raw)))
-z <- batz.datawrangler_format.vetted(south.raw, headers.rename = c(site = "aru.name", "in file" = "aru.name"),
+z <- batz.prep_format.vetted(south.raw, headers.rename = c(site = "aru.name", "in file" = "aru.name"),
                                      write.output = FALSE)                    # 2nd rename skipped
 stopifnot(sum(names(z) == "aru.name") == 1)
-sn <- batz.datawrangler_format.vetted(south.raw, write.output = FALSE, snake_case = TRUE)
+sn <- batz.prep_format.vetted(south.raw, write.output = FALSE, snake_case = TRUE)
 stopifnot(all(c("aru_name", "date_12", "in_file") %in% names(sn)))
-e <- tryCatch(batz.datawrangler_format.vetted(south.raw, headers.rename = c("aru.name")), error = conditionMessage)
+e <- tryCatch(batz.prep_format.vetted(south.raw, headers.rename = c("aru.name")), error = conditionMessage)
 stopifnot(grepl("named vector", e))
-d <- batz.datawrangler_format.vetted(south.raw, duplicates.remove = TRUE, write.output = FALSE)
+d <- batz.prep_format.vetted(south.raw, duplicates.remove = TRUE, write.output = FALSE)
 stopifnot(nrow(d) == nrow(unique(south.raw)))
 pass("steps can be switched off; clashing rename skipped; snake_case; bad headers.rename stops; duplicates.remove")
 

@@ -33,7 +33,7 @@ A list (e.g. a workbook read one tab per element, or another function's list out
 
 \item{suntimes}{(optional, default = \code{suntimes} if that object is in your R session, else \code{NULL}) Optional, default \code{NULL}. Sun times for the ARUs, e.g.
 from \code{\link{batz.generate_suntimes.arulist}} run on the ARU list of
-\code{batz.merge_sitevisit.acoustics(generate.arulist = TRUE)}: a data
+\code{batz.prep_survey123.aru.list(generate.arulist = TRUE)}: a data
 frame or the path of its CSV. Needed for schedules that start or stop at
 sunset or sunrise; its \code{$time.zone} also gives the local time of
 the deployment history.
@@ -47,7 +47,7 @@ schedule with the name of one in the database replaces it.
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
 
 \item{site.metadata}{(optional, default = \code{NULL}) Optional, default \code{NULL}. The site metadata from
-\code{\link{batz.merge_sitevisit.acoustics}}: the list it returns, or
+\code{\link{batz.prep_survey123.aru.list}}: the list it returns, or
 the path of a workbook it wrote. Its \code{deployment history} tab gives
 when and where each ARU was deployed and its \code{$aru.schedule}; its
 \code{aru.scheduals} tab is added to the schedules. Without it (or for

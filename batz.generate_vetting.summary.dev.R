@@ -64,7 +64,7 @@ e <- try(batz.generate_vetting.summary(vm[, -2], aru.name = "aru.label", save.au
 ok(inherits(e, "try-error") && grepl("no \\$aru.label column", e), "no $aru.label column: stops")
 
 ## ---- 2. real files -------------------------------------------------------------------
-# vm <- batz.datawrangler_rename_arulist(vetted.merged, aru.list = "C:/.../project_arulist.csv")
+# vm <- batz.prep_rename.arulist(vetted.merged, aru.list = "C:/.../project_arulist.csv")
 # batz.generate_vetting.summary(vm, aru.name = "aru.label", dir.save = "C:/.../out", project.name = "<project>")
 # head(vetted.merged_summary.updated)
 

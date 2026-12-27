@@ -150,7 +150,7 @@ standardize.headers <- function(x) {
 
 ## ---- config for this test run -------------------------------------------
 ## NOTE (2026-08-19, per Josh): renamed from "path" to "dir.load" to match
-## the parameter name used by batz.datawrangler_load.files - same concept
+## the parameter name used by batz.prep_load.files - same concept
 ## (directory to search/load from), should use the same name across functions.
 ##
 ## NOTE (2026-08-20, per Josh): cross-function optional-input naming pass -

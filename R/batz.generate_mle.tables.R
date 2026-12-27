@@ -15,7 +15,7 @@
 #'   label (e.g. an \verb{*arulist.csv}). When given, every table shows
 #'   \code{$aru.label} as the Site, matched by the file's Site
 #'   (\code{$aru.name}) and the night's date falling in \code{$date.start} -
-#'   \code{$date.end} (see \code{\link{batz.datawrangler_rename_arulist}}).
+#'   \code{$date.end} (see \code{\link{batz.prep_rename.arulist}}).
 #'   \code{NULL}: the Site is the file's Site.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. First part of the
@@ -160,7 +160,7 @@
 #'   skipped, \code{$mle.merged_log.file}. \code{mle.merged} (and the log)
 #'   are also assigned in the calling environment.
 #'
-#' @seealso \code{\link{batz.batusa_recode.names}}, \code{\link{batz.datawrangler_rename_arulist}}
+#' @seealso \code{\link{batz.batusa_recode.names}}, \code{\link{batz.prep_rename.arulist}}
 #'
 #' @examples
 #' \dontrun{
@@ -287,11 +287,11 @@ batz.generate_mle.tables <- function(aru.list = NULL,
     mle.merged <- mle.merged[order(blk, mle.merged$row.type == "all nights", mle.merged$date), , drop = FALSE]
     rownames(mle.merged) <- NULL
     ## aru.list: $aru.label of each night by $aru.name and $date.start - $date.end
-    ## (batz.datawrangler_rename_arulist); each "All <n> Nights" row takes the label of its nights
+    ## (batz.prep_rename.arulist); each "All <n> Nights" row takes the label of its nights
     if (!is.null(aru.list)) {
       night <- mle.merged$row.type == "night"
       lab <- rep(NA_character_, nrow(mle.merged))
-      nl <- batz.datawrangler_rename_arulist(aru.list = aru.list,
+      nl <- batz.prep_rename.arulist(aru.list = aru.list,
                                              data = data.frame(aru.name = mle.merged$aru.name[night],
                                                                date = format(mle.merged$date[night], "%Y-%m-%d"),
                                                                stringsAsFactors = FALSE))

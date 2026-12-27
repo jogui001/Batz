@@ -63,7 +63,7 @@ skipped (NOTE). A fig.list with no \code{$plot} column has every
 row plotted (NOTE).
 \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 (its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
+workbook loaded with \code{batz.prep_load.files()} (its
 \code{$fig.list} table). Headers are matched ignoring case and
 "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
@@ -217,22 +217,47 @@ other values are skipped with a NOTE. Rows with a blank
 (NOTE).}
 \item{\code{$plot.name}}{Plot title and part of the file name. Blank
 gives \code{"row N"}.}
-\item{\code{$plot.set}}{One ARU, or several separated by ";" (e.g.
-\code{"CLERK; SUGARHILL; CEMETERY; AYERS"}). \code{data} and
-\code{suntimes} are filtered on \code{$aru.name}, ignoring case,
-spaces, dots and underscores. With more than one ARU, each gets its own panel
-(in the order listed, 2 per row, titled with the ARU name as in
-\code{data}) and the plot height grows with the rows of panels.
-Blank = every ARU in \code{data}, one panel each. ARUs not in
-\code{data} are named in a NOTE.}
-\item{\code{$facet.label}}{Optional. Alternative names for the ARU
-panels: a ";" list, either \code{name=label} pairs (e.g.
-\code{"CLERK=Clerk Rd;SUGARHILL=Sugar Hill"}; a name is matched to the
-ARU name ignoring case, spaces, dots and underscores) or labels in
-\code{$plot.set} order. ARUs not given a label keep their name.}
-\item{\code{$date.start}, \code{$date.end}}{Date window of the plot
-(m/d/Y, Y-m-d or m/d/y). Both are needed: a blank or unreadable date
-leaves no rows. A row with no data left makes no plot (NOTE).}
+\item{\code{$plot.set}}{
+Chooses which sites, ARUs or groups are in the plot; only these are
+plotted. Blank = all. Enter names from the \code{$plot.group} column,
+separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+\code{$aru.name} to plot only what that ARU recorded. They are drawn in
+the order listed. Upper / lower case and spaces around a name are
+ignored. A name that is not found is listed in a NOTE.}
+\item{\code{$plot.group}}{
+Optional. The column of \code{data} that holds the \code{$plot.set}
+names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+\code{heatmap_activity.site}, and \code{$community} in
+\code{bar_activity.community}).}
+\item{\code{$plot.pool}}{
+Optional. How the data of the \code{$plot.set} names are treated. Blank
+= \code{"dodge"}. \code{"separate"}: one plot for each name.
+\code{"stacked"}: the names added into one bar, a colour for each.
+\code{"sum"}: the names added into one bar, in one colour.
+\code{"mean"}: the sum divided by the number of monitoring nights (each
+ARU counts once for every night it ran; for a one-day interval, the
+number of active ARUs). \code{"dodge"}: each name in its own bar,
+column or panel; a name that was out but has no data keeps its space,
+and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+times, so only \code{"separate"} and \code{"dodge"}: any other value
+prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+\item{\code{$facet.label}}{
+Optional. Other names for the panels or blocks of the plot:
+\code{name=label} pairs separated by ";" (e.g.
+\code{"lano=Silver-haired; AllDet=All bats"} or
+\code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+Case, spaces, dots and underscores in a name are ignored. Panels without
+a label keep their name; a name that matches no panel is listed in a NOTE. Also
+replaces the old \code{$group.labels} (still read, WARNING).}
+\item{\code{$date.start}, \code{$date.end}}{
+First and last night of the plot (m/d/Y, Y-m-d or m/d/y). Blank = the
+first / last night in the data. Several dates separated by ";" in both
+(or in one, the other blank) are several windows, first with first and
+so on: only the nights in them are plotted.}
 \item{Optional: \code{$date.interval}}{X-axis label dates, separated by
 ";" (e.g. \code{"6/26/2026; 7/1/2026; 7/15/2026"}; m/d/Y, Y-m-d or
 m/d/y). The dates within \code{$date.start} to \code{$date.end} are the
@@ -243,11 +268,10 @@ or not readable are left out (NOTE). Blank, or no readable date:
 \item{\code{$date.format}}{X-axis date label format (strftime style).
 A literal "/n" becomes a line break. Blank gives \code{"\%b-\%d"}
 (NOTE).}
-\item{\code{$xaxe.interval}}{A number: that many evenly spaced labeled
-dates from \code{$date.start} to \code{$date.end}. Or
-\code{"N day"} / \code{"N week"} (e.g. \code{"2 day"}): a label every
-N days or weeks from \code{$date.start}. Anything else gives 2 labels
-(NOTE).}
+\item{\code{$xaxe.interval}}{
+Dates labelled on the X axis: a number = that many, evenly spaced;
+\code{"2 day"} or \code{"1 week"} = one every 2 days or every week. Not
+used when \code{$date.interval} holds dates.}
 \item{\code{$xaxe.title}, \code{$yaxe.title}}{Axis titles.}
 \item{\code{$time.start}, \code{$time.end}, \code{$time.interval}}{
 Optional Y-axis settings, see "Y axis". Like every setting, they can

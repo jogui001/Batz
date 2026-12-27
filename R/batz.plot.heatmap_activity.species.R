@@ -14,6 +14,15 @@
 #' \code{$plot.type = "heatmap_activity.species"} makes one faceted plot or one plot
 #' per facet (see \strong{fig.list} below).
 #'
+#' \strong{Monitoring nights} (\code{$plot.pool = "mean"}). One monitoring night
+#' is one ARU on one night. The count comes from \code{data}'s own column when
+#' it has one (\code{$aru.monitoringnights_count} of
+#' \code{\link{batz.generate.pltfr_bat.calls}}, or
+#' \code{$monitoring.night_count}); \code{sm.logs} adds the nights an ARU ran but
+#' has no row in \code{data}. With neither, an ARU counts on the nights it has a
+#' record (NOTE). For data by week, month or year give \code{sm.logs} to
+#' \code{\link{batz.generate.pltfr_bat.calls}} instead.
+#'
 #' \strong{Where each setting comes from.} Every setting (\code{date.col}
 #' through \code{time.interval}, plus plotopts-only settings such as
 #' \code{plot.width}) is taken from, in order: (1) the function call: the
@@ -129,18 +138,47 @@
 #'     \code{"common_name"}). An
 #'     older fig.list whose \code{$facet.label} holds these formats is read
 #'     as \code{$facet.label_format} (WARNING).}
-#'   \item{\code{$facet.label}}{Optional. Alternative names for the panels
-#'     (or other labelled parts of the graph): a ";" list, either
-#'     \code{name=label} pairs (e.g. \code{"lano=Silver-haired;AllDet=All
-#'     bats"}; a name is matched to the panel's name, its label or its species code or name (AllDet = All detections), ignoring
-#'     case, spaces, dots and underscores) or labels in panel order. Panels not
-#'     given a label keep theirs; a NOTE names pairs that match no panel and
-#'     a count that doesn't match.}
-#'   \item{\code{$plot.set}}{\code{$group} value(s) to plot, separated by
-#'     \code{;} or \code{,} (several are summed, with a NOTE); blank = all.
-#'     With batz.generate.pltfr_bat.calls output, an \code{$aru.name} that is not an \code{$aru.label} (e.g. \code{"NWS03"}) plots the rows recorded by that ARU alone (NOTE).}
-#'   \item{\code{$date.start}, \code{$date.end}}{Date range; blank = range
-#'     of the data.}
+#'   \item{\code{$plot.set}}{
+#'     Chooses which sites, ARUs or groups are in the plot; only these are
+#'     plotted. Blank = all. Enter names from the \code{$plot.group} column,
+#'     separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+#'     \code{$aru.name} to plot only what that ARU recorded. They are drawn in
+#'     the order listed. Upper / lower case and spaces around a name are
+#'     ignored. A name that is not found is listed in a NOTE.}
+#'   \item{\code{$plot.group}}{
+#'     Optional. The column of \code{data} that holds the \code{$plot.set}
+#'     names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+#'     labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+#'     \code{heatmap_activity.site}, and \code{$community} in
+#'     \code{bar_activity.community}).}
+#'   \item{\code{$plot.pool}}{
+#'     Optional. How the data of the \code{$plot.set} names are treated. Blank
+#'     = \code{"dodge"}. \code{"separate"}: one plot for each name.
+#'     \code{"stacked"}: the names added into one bar, a colour for each.
+#'     \code{"sum"}: the names added into one bar, in one colour.
+#'     \code{"mean"}: the sum divided by the number of monitoring nights (each
+#'     ARU counts once for every night it ran; for a one-day interval, the
+#'     number of active ARUs). \code{"dodge"}: each name in its own bar,
+#'     column or panel; a name that was out but has no data keeps its space,
+#'     and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+#'     Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+#'     and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+#'     times, so only \code{"separate"} and \code{"dodge"}: any other value
+#'     prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+#'     read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+#'   \item{\code{$facet.label}}{
+#'     Optional. Other names for the panels or blocks of the plot:
+#'     \code{name=label} pairs separated by ";" (e.g.
+#'     \code{"lano=Silver-haired; AllDet=All bats"} or
+#'     \code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+#'     Case, spaces, dots and underscores in a name are ignored. Panels without
+#'     a label keep their name; a name that matches no panel is listed in a NOTE. Also
+#'     replaces the old \code{$group.labels} (still read, WARNING).}
+#'   \item{\code{$date.start}, \code{$date.end}}{
+#'     First and last night of the plot (m/d/Y, Y-m-d or m/d/y). Blank = the
+#'     first / last night in the data. Several dates separated by ";" in both
+#'     (or in one, the other blank) are several windows, first with first and
+#'     so on: only the nights in them are plotted.}
 #'   \item{Optional: \code{$date.interval}}{X-axis label dates, separated by
 #'     ";" (e.g. \code{"6/26/2026; 7/1/2026; 7/15/2026"}; m/d/Y, Y-m-d or
 #'     m/d/y). The dates within \code{$date.start} to \code{$date.end} are the
@@ -181,7 +219,7 @@
 #'   row plotted (NOTE).
 #'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 #'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   workbook loaded with \code{batz.prep_load.files()} (its
 #'   \code{$fig.list} table). Headers are matched ignoring case and
 #'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
@@ -208,6 +246,10 @@
 #'   \code{legend.text.size}, \code{strip.text.size} (panel titles),
 #'   \code{strip.text.face}): a blank row keeps the function's own value; the
 #'   \code{.x} / \code{.y} rows override the general one for that axis.
+#' @param sm.logs (optional, default = \code{NULL}) Detector logs, to tell a night an ARU ran
+#'   without a bat from a night it did not run: the output of
+#'   \code{\link{batz.merge_sm.logfiles}}, or a folder of
+#'   \verb{*_Summary*.txt} files. See "Monitoring nights" in Details.
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 #'   of the file name when \code{fig.list = NULL} (fig.list plots are named
 #'   from \code{$plot.name}).
@@ -354,6 +396,7 @@
 batz.plot.heatmap_activity.species <- function(data,
                                                fig.list = batz.util_session.default("fig.list", NULL),
                                                aes.plotopts = batz.util_session.default("pltop", NULL),
+                                               sm.logs = NULL,
                                                project.name = batz.util_session.default("project.name", "new.project"),
                                                save.auto = TRUE,
                                                dir.save = getwd(),
@@ -448,6 +491,7 @@ batz.plot.heatmap_activity.species <- function(data,
   }
 
   ## ---- data columns that don't depend on settings
+  log.nights <- util_sm.log_nights(sm.logs, FN)                  # nights each ARU ran (NULL without sm.logs)
   data <- util_pltfr.calls_in(data, "batz.plot.heatmap_activity.species")   # old $obs / $observations.count (WARNING)
   std <- standardize.headers(names(data))
   count.idx <- match("observation_count", std)
@@ -467,9 +511,16 @@ batz.plot.heatmap_activity.species <- function(data,
                            "date.start", "date.end")
     fl.canon <- canonicalize.headers(fig.list, FIG.LIST.REQUIRED)
     if (length(fl.canon$missing) > 0) stop("fig.list is missing these headers: ", paste(fl.canon$missing, collapse = ", "))
-    fig.list <- canonicalize.headers(fl.canon$df, c(arg.names, names(OPT.DEFAULTS)))$df
+    fig.list <- canonicalize.headers(fl.canon$df, c("plot.group", "plot.pool", arg.names, names(OPT.DEFAULTS)))$df
     rows <- fig.list[!is.na(fig.list$plot.type) & nzchar(trimws(fig.list$plot.type)), , drop = FALSE]
     rows <- rows[!duplicated(rows), , drop = FALSE]
+    ## $plot.pool: checked (ERROR and row left out when it can't be drawn); "separate" = one row per name
+    rows <- plotutil_pool_rows(rows, PLOT.TYPE, function(job, job.label) {
+      gc <- plotutil_group_col(job, data, c("group", "aru.label", "aru.name"), job.label); if (is.na(gc)) return(character(0))
+      n <- plotutil_set_names(job$plot.set, c(as.character(data[[gc]]), if ("aru.name" %in% names(data)) as.character(data$aru.name)), job.label)
+      if (length(n)) n else sort(unique(as.character(data[[gc]])))
+    })
+    if (!nrow(rows)) { cat("No plots were generated - see the messages above.\n"); return(invisible(list(data = NULL, plots = list(), files = character(0)))) }
     jobs <- list()
     for (j in seq_len(nrow(rows))) {
       if (!plotutil_plot_type_ok(rows$plot.type[j], FN)) {
@@ -490,6 +541,7 @@ batz.plot.heatmap_activity.species <- function(data,
   for (jb in jobs) {
     job <- jb$job
     job.label <- if (is.null(job)) "data" else if (nzchar(trimws(job$plot.name))) trimws(job$plot.name) else sprintf("row %d", jb$row)
+    if (!is.null(job)) job.label <- plotutil_pool_title(job.label, job)
 
     ## ---- resolve this job's settings
     date.col.j <- setting(job, "date.col")
@@ -531,9 +583,18 @@ batz.plot.heatmap_activity.species <- function(data,
     }
 
     ## ---- records for this job's date/time columns
-    data.j <- plotutil_set_by_aruname(data, strsplit(as.character(job$plot.set), "[;,]")[[1]],   # $aru.name as plot.set
-                                      names(data)[group.idx], job.label, FN)
-    rec <- heatmap2.records(data.j, std, count.idx[1], group.idx, spp.idx, date.col.j, time.col.j,
+    data.j <- data; std.j <- std; group.j <- group.idx; sets <- character(0)
+    if (!is.null(job)) {
+      gc <- plotutil_group_col(job, data, c("group", "aru.label", "aru.name"), job.label)
+      if (nzchar(plotutil_job_text(job, "plot.group")) && is.na(gc)) next
+      if (!is.na(gc)) {
+        group.j <- match(gc, names(data))
+        sets <- plotutil_set_names(job$plot.set, c(as.character(data[[gc]]), if ("aru.name" %in% names(data)) as.character(data$aru.name)), job.label)
+        data.j <- plotutil_set_by_aruname(data, sets, gc, job.label, FN)   # $aru.name as plot.set
+        plotutil_set_missing(sets, data.j[[gc]], job.label)
+      }
+    }
+    rec <- heatmap2.records(data.j, std.j, count.idx[1], group.j, spp.idx, date.col.j, time.col.j,
                             night.mode, day.offset, bin.mins)
     if (is.null(rec)) next
 
@@ -564,19 +625,24 @@ batz.plot.heatmap_activity.species <- function(data,
       if (isTRUE(as.logical(job$all.detections)) && !("All detections" %in% facets)) facets <- c("All detections", facets)
       if (isTRUE(as.logical(job[["40khzmyo"]])) && !("40khzmyo" %in% facets)) facets <- c(facets, "40khzmyo")
 
-      ## plot.set -> $group value(s)
-      sets <- trimws(strsplit(as.character(job$plot.set), "[;,]")[[1]])
-      sets <- sets[!is.na(sets) & nzchar(sets)]
-      if (length(sets) > 0) {
-        rec <- rec[tolower(rec$group) %in% tolower(sets), , drop = FALSE]
-        if (length(sets) > 1) cat(sprintf("NOTE: %s - '%s' plot.set has %d groups - their counts are summed.\n", FN, job.label, length(sets)))
-      }
+      ## the $plot.set names; $plot.pool: "dodge" = a panel for each, "sum" / "mean" = added up
+      if (length(sets) > 0) rec <- rec[tolower(trimws(rec$group)) %in% tolower(sets), , drop = FALSE]
+      if (!nrow(rec)) { cat(sprintf("NOTE: %s - '%s' matched 0 rows of data - no plot.\n", FN, job.label)); next }
+      pool.mode <- job$.pool
       blank <- function(v) length(v) == 0 || is.na(v) || !nzchar(trimws(as.character(v)))
-      d.start <- if (blank(job$date.start)) NA else heatmap2.parse.date(job$date.start, "date.start")
-      d.end <- if (blank(job$date.end)) NA else heatmap2.parse.date(job$date.end, "date.end")
-      if (is.na(d.start)) d.start <- min(rec$date)
-      if (is.na(d.end)) d.end <- max(rec$date)
+      dw <- plotutil_date_window(job$date.start, job$date.end, rec$date, job.label)
+      d.start <- dw$start; d.end <- dw$end
+      if (!is.null(dw$days)) rec <- rec[as.numeric(rec$date) %in% as.numeric(dw$days), , drop = FALSE]
       rec <- rec[rec$date >= d.start & rec$date <= d.end, , drop = FALSE]
+      if (!nrow(rec)) { cat(sprintf("NOTE: %s - '%s' matched 0 rows of data - no plot.\n", FN, job.label)); next }
+      if (pool.mode == "mean") {
+        dn <- plotutil_parse_date(as.character(data.j[[if ("date" %in% std) match("date", std) else match(standardize.headers(date.col.j), std)]]))
+        nr <- data.j; nr$date.parsed <- dn; nr$.name <- if (is.na(group.j)) "all" else as.character(data.j[[group.j]])
+        if (length(sets)) nr <- nr[tolower(trimws(nr$.name)) %in% tolower(sets), , drop = FALSE]
+        nights <- plotutil_monitor_nights(nr, ".name", log.nights, job.label)
+        rec$count <- plotutil_pool_sum(rec$count, rec$date, nights)
+      }
+      name.levels <- if (pool.mode == "dodge") plotutil_set_order(rec$group, sets) else character(0)
 
       ## species of each record, as facet names
       simple <- function(x) gsub("[^a-z0-9]", "", tolower(as.character(x)))
@@ -607,13 +673,18 @@ batz.plot.heatmap_activity.species <- function(data,
       labs <- plotutil_facet_labels(facets, setting(job, "facet.label_format"), job.label, FN, alt = plotutil_job_text(job, "facet.label"))
       ids <- plotutil_facet_id(facets, "sppid")
       set.tok <- if (length(sets) > 0) sets else ""
+      if (pool.mode %in% c("sum", "mean")) set.tok <- paste0(paste(if (length(sets)) sets else "all", collapse = "+"), "-", pool.mode)
+      ## "dodge" with several names: a panel per name (and species), titled "<name>" or "<name> - <species>"
+      by.name <- length(name.levels) > 1
+      pan <- function(n, fl) if (length(facets) == 1 || !faceted) n else paste(n, "-", fl)
       if (faceted) {
         allrec <- do.call(rbind, lapply(facets, function(fc) {
-          s <- facet.recs[[fc]]; if (nrow(s) == 0) return(NULL); s$facet <- labs[[fc]]; s }))
+          s <- facet.recs[[fc]]; if (nrow(s) == 0) return(NULL)
+          s$facet <- if (by.name) pan(name.levels[match(tolower(trimws(s$group)), tolower(trimws(name.levels)))], labs[[fc]]) else labs[[fc]]; s }))
         if (is.null(allrec)) {
           cat(sprintf("NOTE: %s - '%s' matched 0 rows of data - no plot.\n", FN, job.label)); next
         }
-        plot.units <- list(list(rec = allrec, facets = unname(labs[facets]), faceted = TRUE, title = job.label,
+        plot.units <- list(list(rec = allrec, facets = if (by.name) unlist(lapply(facets, function(fc) pan(name.levels, labs[[fc]]))) else unname(labs[facets]), faceted = TRUE, title = job.label,
                                 fname = plotutil_figlist_filename(job$plot.name, ids, TRUE, set.tok, d.start, d.end, fn.name = FN),
                                 d.start = d.start, d.end = d.end))
       } else {
@@ -624,9 +695,9 @@ batz.plot.heatmap_activity.species <- function(data,
             cat(sprintf("NOTE: %s - '%s' facet '%s' has no data in range - no plot for it.\n", FN, job.label, labs[[facets[k]]]))
             next
           }
-          s$facet <- labs[[facets[k]]]
+          s$facet <- if (by.name) name.levels[match(tolower(trimws(s$group)), tolower(trimws(name.levels)))] else labs[[facets[k]]]
           plot.units[[length(plot.units) + 1]] <- list(
-            rec = s, facets = unname(labs[[facets[k]]]), faceted = FALSE, title = job.label,
+            rec = s, facets = if (by.name) name.levels else unname(labs[[facets[k]]]), faceted = by.name, title = if (by.name) paste(job.label, "-", labs[[facets[k]]]) else job.label,
             fname = plotutil_figlist_filename(job$plot.name, ids[k], FALSE, set.tok, d.start, d.end, fn.name = FN),
             d.start = d.start, d.end = d.end)
         }

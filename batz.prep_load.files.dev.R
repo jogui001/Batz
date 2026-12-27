@@ -1,9 +1,9 @@
 # =============================================================================
-# batz.datawrangler_load.files.dev.R
+# batz.prep_load.files.dev.R
 # -----------------------------------------------------------------------------
-# Dev script for batz.datawrangler_load.files() - tested against real test
+# Dev script for batz.prep_load.files() - tested against real test
 # data before being wrapped into the final function
-# (batz.datawrangler_load.files.R).
+# (batz.prep_load.files.R).
 #
 # Purpose (per spec): load every .csv and .xlsx file in a directory (and its
 # subdirectories, if dir.sub = TRUE) into R. A .csv, or an .xlsx with only one
@@ -11,9 +11,9 @@
 # (one data frame per sheet). Each resulting object is named the same as its
 # input file (extension stripped).
 #
-# NAME: renamed from Josh's "batz.datawrangler_loadfiles" to
-# batz.datawrangler_load.files() to match the project's established
-# convention - "_" only separates the family ("datawrangler") from the
+# NAME: renamed from Josh's "batz.prep_load.files" to
+# batz.prep_load.files() to match the project's established
+# convention - "_" only separates the family ("prep") from the
 # action, and "." separates multi-word pieces within the action itself
 # (same reasoning as batz.arumeta_merge.format's "merge.format").
 #
@@ -74,7 +74,7 @@
 #      environment via assign(name, value, envir = parent.frame()) - not
 #      nested inside a list you have to pull apart. It also returns
 #      (invisibly) a named list of everything it loaded, for anyone who'd
-#      rather do `result <- batz.datawrangler_load.files(...)` and work with
+#      rather do `result <- batz.prep_load.files(...)` and work with
 #      `result$my.file`-style access instead.
 #   3. dir.sub isn't in this round's "Optional inputs" list, but the Steps
 #      section still explicitly says "for the current working directory (and
@@ -245,7 +245,7 @@ standardize.headers <- function(x) {
 # -----------------------------------------------------------------------------
 # core function
 # -----------------------------------------------------------------------------
-batz.datawrangler_load.files <- function(dir.load = getwd(),
+batz.prep_load.files <- function(dir.load = getwd(),
                                           dir.sub           = FALSE,
                                           duplicates.remove = TRUE,
                                           log.file          = FALSE,
@@ -444,12 +444,12 @@ cat("=== dir.sub = FALSE (top-level only; subdir files should NOT appear) ===\n"
 rm(list = ls()[ls() %in% c("Acoustic_SiteVisitARU", "HabitatAssessments_quad",
                             "HabitatAssessments_20m", "2HabitatAssessments_quad",
                             "test_07072026_07082026_ARUdeployments", "recode", "log.file")])
-res.top <- batz.datawrangler_load.files("/home/claude/loadfiles_work/top", dir.sub = FALSE)
+res.top <- batz.prep_load.files("/home/claude/loadfiles_work/top", dir.sub = FALSE)
 cat("\nobjects returned:", paste(names(res.top), collapse = ", "), "\n")
 
 cat("\n\n=== dir.sub = TRUE (default duplicates.skip/header.match - unchanged\n",
     "behavior from the previous round) ===\n", sep = "")
-res.all <- batz.datawrangler_load.files("/home/claude/loadfiles_work/top", dir.sub = TRUE)
+res.all <- batz.prep_load.files("/home/claude/loadfiles_work/top", dir.sub = TRUE)
 cat("\nobjects returned:", paste(names(res.all), collapse = ", "), "\n")
 cat("HabitatAssessments_quad nrow (merged + deduped):", nrow(res.all$HabitatAssessments_quad), "\n")
 cat("Acoustic_SiteVisitARU [subdir] exists (mismatched dup kept separate):",
@@ -457,11 +457,11 @@ cat("Acoustic_SiteVisitARU [subdir] exists (mismatched dup kept separate):",
 
 cat("\n\n=== empty directory ===\n")
 empty.dir <- tempfile(); dir.create(empty.dir)
-res.empty <- batz.datawrangler_load.files(empty.dir, dir.sub = TRUE)
+res.empty <- batz.prep_load.files(empty.dir, dir.sub = TRUE)
 cat("length(res.empty):", length(res.empty), "\n")
 
 cat("\n\n=== log.file = TRUE now has $reason and $objectname too ===\n")
-res.log <- batz.datawrangler_load.files("/home/claude/loadfiles_work/top", dir.sub = TRUE, log.file = TRUE)
+res.log <- batz.prep_load.files("/home/claude/loadfiles_work/top", dir.sub = TRUE, log.file = TRUE)
 print(res.log$log.file)
 
 # -----------------------------------------------------------------------------
@@ -469,13 +469,13 @@ print(res.log$log.file)
 # -----------------------------------------------------------------------------
 cat("\n\n=== duplicates.skip = FALSE (default) - v2a/fileA.csv +\n",
     "v2a/subdir/fileA.csv should MERGE (same columns) ===\n", sep = "")
-res.v2a.merge <- batz.datawrangler_load.files("/home/claude/loadfiles_work/v2a", dir.sub = TRUE, log.file = TRUE)
+res.v2a.merge <- batz.prep_load.files("/home/claude/loadfiles_work/v2a", dir.sub = TRUE, log.file = TRUE)
 cat("fileA nrow (should be 4 - both files' rows):", nrow(res.v2a.merge$fileA), "\n")
 print(res.v2a.merge$log.file)
 
 cat("\n\n=== duplicates.skip = TRUE - the subdir copy should be SKIPPED,\n",
     "not merged (fileA should keep only the top-level file's 2 rows) ===\n", sep = "")
-res.v2a.skip <- batz.datawrangler_load.files("/home/claude/loadfiles_work/v2a", dir.sub = TRUE,
+res.v2a.skip <- batz.prep_load.files("/home/claude/loadfiles_work/v2a", dir.sub = TRUE,
                                               duplicates.skip = TRUE, log.file = TRUE)
 cat("fileA nrow (should be 2 - subdir copy skipped):", nrow(res.v2a.skip$fileA), "\n")
 print(res.v2a.skip$log.file)
@@ -485,12 +485,12 @@ print(res.v2a.skip$log.file)
 # -----------------------------------------------------------------------------
 cat("\n\n=== header.match = FALSE (default) - fileA.csv and fileB_altname.csv\n",
     "(same columns, different names) should stay as TWO separate objects ===\n", sep = "")
-res.v2b.off <- batz.datawrangler_load.files("/home/claude/loadfiles_work/v2b", dir.sub = FALSE, log.file = TRUE)
+res.v2b.off <- batz.prep_load.files("/home/claude/loadfiles_work/v2b", dir.sub = FALSE, log.file = TRUE)
 cat("objects (excl. log.file):", paste(setdiff(names(res.v2b.off), "log.file"), collapse = ", "), "\n")
 
 cat("\n\n=== header.match = TRUE - fileB_altname.csv should MERGE into fileA\n",
     "(same headers, different name) instead of becoming its own object ===\n", sep = "")
-res.v2b.on <- batz.datawrangler_load.files("/home/claude/loadfiles_work/v2b", dir.sub = FALSE,
+res.v2b.on <- batz.prep_load.files("/home/claude/loadfiles_work/v2b", dir.sub = FALSE,
                                             header.match = TRUE, log.file = TRUE)
 cat("objects (excl. log.file):", paste(setdiff(names(res.v2b.on), "log.file"), collapse = ", "), "\n")
 cat("fileA nrow (should be 3 - both files merged):", nrow(res.v2b.on$fileA), "\n")
@@ -503,7 +503,7 @@ cat("\n\n=== objects.max = 2, v2c: fileA.csv + fileB.csv (2 new objects, hits\n"
     "the cap) + subdir/fileA.csv (SAME NAME as fileA - should still MERGE,\n",
     "not get blocked by the cap) + subdir/fileC.csv (brand-new name/columns -\n",
     "SHOULD be skipped, object limit met) ===\n", sep = "")
-res.v2c <- batz.datawrangler_load.files("/home/claude/loadfiles_work/v2c", dir.sub = TRUE,
+res.v2c <- batz.prep_load.files("/home/claude/loadfiles_work/v2c", dir.sub = TRUE,
                                          objects.max = 2, log.file = TRUE)
 cat("objects (excl. log.file):", paste(setdiff(names(res.v2c), "log.file"), collapse = ", "), "\n")
 cat("fileA nrow (should be 3 - merge succeeded even though cap was already met):",
@@ -526,19 +526,19 @@ write.csv(data.frame(aru.name = "A", latitude = 1), file.path(d.pat, "site.aruli
 write.csv(data.frame(z = 1), file.path(d.pat, "other.csv"), row.names = FALSE)
 
 e <- new.env()
-r <- local(batz.datawrangler_load.files(d.pat, load.pattern = "*suntimes*csv"), envir = e)
+r <- local(batz.prep_load.files(d.pat, load.pattern = "*suntimes*csv"), envir = e)
 print(names(r))
 ok(nrow(r$suntimes) == 2 && "suntimes [proj_suntimes_odd]" %in% names(r) && !"other" %in% names(r),
    "\"*suntimes*csv\": both suntimes CSVs merged into object 'suntimes'; different columns -> 'suntimes [<file>]'; other files not read")
-r2 <- batz.datawrangler_load.files(d.pat, load.pattern = c("*suntimes*csv", "arulist"), duplicates.skip = TRUE)
+r2 <- batz.prep_load.files(d.pat, load.pattern = c("*suntimes*csv", "arulist"), duplicates.skip = TRUE)
 ok(identical(sort(names(r2)), c("arulist", "suntimes")) && nrow(r2$suntimes) == 1,
    "two IDs; ID without wildcards matches names containing it; duplicates.skip = TRUE keeps the first file only")
-out <- capture.output(r3 <- batz.datawrangler_load.files(d.pat, load.pattern = c("*nothing*", "*arulist*", "*missing2*")))
+out <- capture.output(r3 <- batz.prep_load.files(d.pat, load.pattern = c("*nothing*", "*arulist*", "*missing2*")))
 ok(identical(names(r3), "arulist") && any(out == "Warning, The following files were not found: *nothing*, *missing2* "),
    "IDs with no file: one warning line lists them all; others still loaded")
-r4 <- batz.datawrangler_load.files(d.pat, load.pattern = "")
+r4 <- batz.prep_load.files(d.pat, load.pattern = "")
 ok(length(r4) == 5, "load.pattern = \"\": every file, each named after its file")
 ok(exists("suntimes", envir = globalenv()), "objects also assigned in the calling environment")
-r5 <- batz.datawrangler_load.files(d.pat, pattern = "*arulist*")               # WARNING: old name
+r5 <- batz.prep_load.files(d.pat, pattern = "*arulist*")               # WARNING: old name
 ok(identical(names(r5), "arulist"), "old argument name pattern still read (WARNING)")
 cat("\nALL load.pattern TESTS PASSED\n")

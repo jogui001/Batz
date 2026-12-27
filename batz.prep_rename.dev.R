@@ -1,8 +1,8 @@
 # =============================================================================
-# batz.datawrangler_rename.dev.R
+# batz.prep_rename.dev.R
 # -----------------------------------------------------------------------------
-# Dev script for batz.datawrangler_rename() - tested against the real test
-# data before being wrapped into the final function (batz.datawrangler_rename.R).
+# Dev script for batz.prep_rename() - tested against the real test
+# data before being wrapped into the final function (batz.prep_rename.R).
 #
 # Purpose: quickly rename a set of values in a vector or data frame, using a
 # second data frame as the recode reference (col 1 = value to find, col 2 =
@@ -76,7 +76,7 @@
 #      data in either mode - it's a generic recode/rename utility that trusts
 #      the caller's own recode.table, not a loading step. Headers reaching
 #      this function are typically already standardized upstream (e.g. by
-#      batz.datawrangler_load.files(), which now standardizes on load); if
+#      batz.prep_load.files(), which now standardizes on load); if
 #      standardized headers AND a custom rename are both needed, call
 #      standardize.headers() first and build recode.table's first column
 #      against the standardized spellings.
@@ -153,12 +153,12 @@ recode.vec <- function(x, recode.table, match.first = TRUE) {
 }
 
 # -----------------------------------------------------------------------------
-# batz.datawrangler_rename(data, recode.table,
+# batz.prep_rename(data, recode.table,
 #                           missing.count = FALSE, missing.list = FALSE,
 #                           duplicates.count = FALSE, duplicates.list = FALSE,
 #                           match.first = TRUE, headers.rename = FALSE)
 # -----------------------------------------------------------------------------
-batz.datawrangler_rename <- function(data, recode.table,
+batz.prep_rename <- function(data, recode.table,
                                       missing.count    = FALSE,
                                       missing.list     = FALSE,
                                       duplicates.count = FALSE,
@@ -257,30 +257,30 @@ batz.datawrangler_rename <- function(data, recode.table,
 # tests
 # -----------------------------------------------------------------------------
 cat("\n=== basic recode (unchanged behavior) ===\n")
-recoded.df <- batz.datawrangler_rename(test.data, recode.table)
+recoded.df <- batz.prep_rename(test.data, recode.table)
 print(recoded.df)
 
 cat("\n=== missing.count = TRUE (test6 unmatched, appears twice in test.data) ===\n")
-invisible(batz.datawrangler_rename(test.data, recode.table, missing.count = TRUE))
+invisible(batz.prep_rename(test.data, recode.table, missing.count = TRUE))
 
 cat("\n=== missing.list = TRUE ===\n")
-invisible(batz.datawrangler_rename(test.data, recode.table, missing.list = TRUE))
+invisible(batz.prep_rename(test.data, recode.table, missing.list = TRUE))
 
 cat("\n=== missing.count/missing.list when nothing is missing ('all elements modified') ===\n")
 full.coverage.table <- rbind(recode.table, data.frame(`in` = "test6", out = "renamed6", check.names = FALSE))
-invisible(batz.datawrangler_rename(test.data, full.coverage.table, missing.count = TRUE))
-invisible(batz.datawrangler_rename(test.data, full.coverage.table, missing.list = TRUE))
+invisible(batz.prep_rename(test.data, full.coverage.table, missing.count = TRUE))
+invisible(batz.prep_rename(test.data, full.coverage.table, missing.list = TRUE))
 
 cat("\n=== duplicates.count = TRUE (real recode.xlsx has no duplicate keys) ===\n")
-invisible(batz.datawrangler_rename(test.data, recode.table, duplicates.count = TRUE))
+invisible(batz.prep_rename(test.data, recode.table, duplicates.count = TRUE))
 
 cat("\n=== duplicates.list = TRUE (real recode.xlsx has no duplicate keys) ===\n")
-invisible(batz.datawrangler_rename(test.data, recode.table, duplicates.list = TRUE))
+invisible(batz.prep_rename(test.data, recode.table, duplicates.list = TRUE))
 
 cat("\n=== duplicates.count/duplicates.list with a synthetic duplicate-key table ===\n")
 dup.table <- rbind(recode.table, recode.table[1, ], recode.table[1, ])  # duplicate "test1" 2 extra times
-invisible(batz.datawrangler_rename(test.data, dup.table, duplicates.count = TRUE))
-invisible(batz.datawrangler_rename(test.data, dup.table, duplicates.list = TRUE))
+invisible(batz.prep_rename(test.data, dup.table, duplicates.count = TRUE))
+invisible(batz.prep_rename(test.data, dup.table, duplicates.list = TRUE))
 
 # -----------------------------------------------------------------------------
 # match.first test - real duplicate-key data (recode.csv has TWO rows for
@@ -292,10 +292,10 @@ test.data.csv        <- read.csv("/home/claude/recode_work/recode.test.csv", str
 cat("\n=== real duplicate-key reference table ===\n"); print(recode.table.realdup)
 
 cat("\n=== match.first = TRUE (default) - test1 should recode to 'out1' ===\n")
-print(batz.datawrangler_rename(test.data.csv, recode.table.realdup))
+print(batz.prep_rename(test.data.csv, recode.table.realdup))
 
 cat("\n=== match.first = FALSE - test1 should recode to 'coconut' instead ===\n")
-print(batz.datawrangler_rename(test.data.csv, recode.table.realdup, match.first = FALSE))
+print(batz.prep_rename(test.data.csv, recode.table.realdup, match.first = FALSE))
 
 # -----------------------------------------------------------------------------
 # headers.rename test - real test.data has columns "A" and "B"; use a
@@ -309,7 +309,7 @@ header.table <- data.frame(old = c("A", "B", "NoSuchColumn"),
                             new = c("Alpha", "Beta", "Should.Not.Appear"),
                             stringsAsFactors = FALSE)
 
-renamed <- batz.datawrangler_rename(test.data, header.table, headers.rename = TRUE)
+renamed <- batz.prep_rename(test.data, header.table, headers.rename = TRUE)
 cat("\n=== headers.rename = TRUE - columns after (A->Alpha, B->Beta) ===\n")
 print(names(renamed))
 cat("contents unchanged? ", identical(as.data.frame(renamed, stringsAsFactors = FALSE),
@@ -319,17 +319,17 @@ cat("\n=== headers.rename = TRUE + a header with NO match in the reference\n",
     "(column C - not in header.table - should stay unchanged) ===\n", sep = "")
 test.data.extra <- test.data
 test.data.extra$C <- "unchanged.column"
-renamed.extra <- batz.datawrangler_rename(test.data.extra, header.table, headers.rename = TRUE)
+renamed.extra <- batz.prep_rename(test.data.extra, header.table, headers.rename = TRUE)
 print(names(renamed.extra))
 
 cat("\n=== headers.rename = TRUE + missing.count/missing.list now describe\n",
     "unmatched HEADERS, not unmatched data values ===\n", sep = "")
-invisible(batz.datawrangler_rename(test.data.extra, header.table, headers.rename = TRUE, missing.count = TRUE))
-invisible(batz.datawrangler_rename(test.data.extra, header.table, headers.rename = TRUE, missing.list = TRUE))
+invisible(batz.prep_rename(test.data.extra, header.table, headers.rename = TRUE, missing.count = TRUE))
+invisible(batz.prep_rename(test.data.extra, header.table, headers.rename = TRUE, missing.list = TRUE))
 
 cat("\n=== headers.rename = TRUE on a plain vector should error ===\n")
 tryCatch(
-  batz.datawrangler_rename(c("A", "B"), header.table, headers.rename = TRUE),
+  batz.prep_rename(c("A", "B"), header.table, headers.rename = TRUE),
   error = function(e) cat("Got expected error:", conditionMessage(e), "\n")
 )
 
@@ -349,13 +349,13 @@ ci.recode.table <- data.frame(in_ = c("test1", "test2"), out = c("out1", "banana
                                stringsAsFactors = FALSE)
 
 cat("--- TEST CI-1: value recode matches regardless of input casing ---\n")
-r.ci1 <- batz.datawrangler_rename(c("Test1", "TEST2", "test6"), ci.recode.table)
+r.ci1 <- batz.prep_rename(c("Test1", "TEST2", "test6"), ci.recode.table)
 print(r.ci1)
 stopifnot(identical(r.ci1, c("out1", "banana", "test6")))
 cat("PASS\n\n")
 
 cat("--- TEST CI-2: exact-case input is still unaffected (no regression) ---\n")
-r.ci2 <- batz.datawrangler_rename(c("test1", "test2"), ci.recode.table)
+r.ci2 <- batz.prep_rename(c("test1", "test2"), ci.recode.table)
 stopifnot(identical(r.ci2, c("out1", "banana")))
 cat("PASS:", r.ci2, "\n\n")
 
@@ -364,8 +364,8 @@ cat("--- TEST CI-3: reference-table keys differing only by case are now a\n",
     "    pick first-vs-last correctly among them ---\n", sep = "")
 ci.dup.table <- data.frame(in_ = c("Test1", "test1"), out = c("out1", "coconut"),
                             stringsAsFactors = FALSE)
-r.ci3a <- batz.datawrangler_rename("test1", ci.dup.table)
-r.ci3b <- batz.datawrangler_rename("TEST1", ci.dup.table, match.first = FALSE)
+r.ci3a <- batz.prep_rename("test1", ci.dup.table)
+r.ci3b <- batz.prep_rename("TEST1", ci.dup.table, match.first = FALSE)
 stopifnot(identical(r.ci3a, "out1"))
 stopifnot(identical(r.ci3b, "coconut"))
 cat("PASS: match.first = TRUE ->", r.ci3a, " | match.first = FALSE ->", r.ci3b, "\n\n")
@@ -374,27 +374,27 @@ cat("--- TEST CI-4: headers.rename = TRUE is also case-insensitive ---\n")
 ci.df <- data.frame(A = 1, b = 2)
 ci.header.table <- data.frame(old = c("a", "B"), new = c("Alpha", "Beta"),
                                 stringsAsFactors = FALSE)
-ci.df2 <- batz.datawrangler_rename(ci.df, ci.header.table, headers.rename = TRUE)
+ci.df2 <- batz.prep_rename(ci.df, ci.header.table, headers.rename = TRUE)
 stopifnot(identical(names(ci.df2), c("Alpha", "Beta")))
 cat("PASS:", names(ci.df2), "\n\n")
 
 cat("--- TEST CI-5: missing.count folds case (only truly-unmatched values count) ---\n")
-invisible(batz.datawrangler_rename(c("Test1", "nope"), ci.recode.table, missing.count = TRUE))
+invisible(batz.prep_rename(c("Test1", "nope"), ci.recode.table, missing.count = TRUE))
 cat("(expect 1 - only 'nope' is unmatched; 'Test1' now matches 'test1')\n\n")
 
 cat("--- TEST CI-6: duplicates.count now flags case-differing keys as duplicates ---\n")
-invisible(batz.datawrangler_rename("x", ci.dup.table, duplicates.count = TRUE))
+invisible(batz.prep_rename("x", ci.dup.table, duplicates.count = TRUE))
 cat("(expect 2 - 'Test1'/'test1' now count as one repeated key)\n\n")
 
 cat("--- TEST CI-7: duplicates.list groups case-differing keys together ---\n")
-invisible(batz.datawrangler_rename("x", ci.dup.table, duplicates.list = TRUE))
+invisible(batz.prep_rename("x", ci.dup.table, duplicates.list = TRUE))
 cat("\n")
 
 cat("--- TEST CI-8: no false-positive duplicate flag when no keys collide, even\n",
     "    case-insensitively ---\n", sep = "")
 ci.clean.table <- data.frame(in_ = c("alpha", "beta"), out = c("A", "B"),
                               stringsAsFactors = FALSE)
-invisible(batz.datawrangler_rename("x", ci.clean.table, duplicates.count = TRUE))
+invisible(batz.prep_rename("x", ci.clean.table, duplicates.count = TRUE))
 cat("(expect 'all reference elements are unique')\n\n")
 
 cat("ALL CASE-INSENSITIVITY TESTS PASSED\n")

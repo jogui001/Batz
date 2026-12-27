@@ -1,425 +1,18 @@
-#' Merge Survey123 ARU site-visit forms into one workbook with Batz headers
-#'
-#' Reads every Survey123 export used for ARU site deployments (habitat
-#' assessment / deployment, quadrant, site maintenance & retrieval forms) and
-#' merges them into one Excel file with standardized (Batz) headers - one tab
-#' per form type (\code{quad}, \code{habitat}, \code{service}).
-#'
-#' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) Character, default \code{""}. The projects placed
-#'   into the output files: one or more project names (a vector, or one text
-#'   with names separated by ";"), matched to \code{$project.name} ignoring
-#'   case and spaces. Records of other projects are left out. Blank = every
-#'   project in the files (including \code{"unknown.check"}). A name not in
-#'   the files stops the run, listing the projects found.
-#' @param dir.load (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder searched for the
-#'   Survey123 exports (Excel workbooks or CSV files).
-#'   \code{dir.load} may be one folder or several (e.g. \code{c(wd.in, wd.out)});
-#'   every folder must exist, and a file found more than once is read once.
-#' @param dir.sub (optional, default = \code{TRUE}) Logical, default \code{TRUE}. Also search sub-folders of
-#'   \code{dir.load}.
-#' @param load.pattern (optional, default = \code{c("*aruHabitat*.xlsx", "*aruRetrieval*.xlsx", "*aruDeployment*.xlsx", "*aruMaintenance*.xlsx", "*aruHabitat*.csv", "*aruRetrieval*.csv", "*aruDeployment*.csv", "*aruMaintenance*.csv")}) Character vector of file-name patterns (wildcards
-#'   \code{*} and \code{?}), default \code{c("*aruHabitat*.xlsx",
-#'   "*aruRetrieval*.xlsx", "*aruDeployment*.xlsx", "*aruMaintenance*.xlsx",
-#'   "*aruHabitat*.csv", "*aruRetrieval*.csv", "*aruDeployment*.csv",
-#'   "*aruMaintenance*.csv")}. A file is read when its name matches any of
-#'   them (case ignored) and ends in \code{.xlsx}, \code{.xls} or
-#'   \code{.csv}. Excel lock files (\code{~$...}) are skipped. Each sheet of
-#'   a workbook, and each CSV file, is one table.
-#' @param save.auto (optional, default = \code{TRUE}) Default \code{TRUE}: the files are saved in \code{dir.save}.
-#'   \code{FALSE}: no files are saved. \code{"BOTH"}: saved and printed.
-#'   \code{"print"}: nothing is saved; each
-#'   output (plot or table) is printed instead. \code{"generate <number>"}
-#'   (e.g. \code{"generate 5"}): nothing is saved; up to \code{<number>}
-#'   outputs are created as objects in the R global environment, each named
-#'   after the file it would have been saved as, without the extension and the
-#'   time stamp (e.g. \code{acme_vegetation.dbh}); \code{"generate"} alone
-#'   creates every output.
-#' @param dir.save (optional, default = \code{getwd()}) Character, default \code{getwd()}. Folder the merged
-#'   workbooks are written to (created if needed).
-#' @param date.buffer (optional, default = \code{"1 month"}) \code{"1 month"} (default), \code{"none"},
-#'   \code{"<N> month"} (e.g. \code{"2 month"}; \code{"month"} = \code{"1
-#'   month"}) or \code{"year"}. Sets \code{$sunregion_date.start} and
-#'   \code{$sunregion_date.end} of the ARU list. \code{"none"}: the site's
-#'   own \code{$date.start} and \code{$date.end}. \code{"1 month"}: the
-#'   first day of the month of the project's earliest \code{$date.start}, and
-#'   the last day of the month of its latest \code{$date.end}. \code{"<N>
-#'   month"}: as \code{"1 month"}, extended by N - 1 more months at each end.
-#'   \code{"year"}: January 1 of the year of the project's earliest
-#'   \code{$date.start} and December 31 of the year of its latest
-#'   \code{$date.end}.
-#' @param generate.arulist (optional, default = \code{FALSE}) Logical, default \code{FALSE}. \code{TRUE} also
-#'   writes an ARU list (\verb{*.arulist.xlsx}; tabs
-#'   \code{data} (the ARU list), \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}), \code{log} (everything the function printed, then its own log rows)) of the sites kept (Details,
-#'   "ARU list"), following \code{project.merged}:
-#'   \verb{<project.name>_<YYYYMMDDHHMMSS>.arulist.xlsx} for each project and
-#'   \verb{Multipleprojects_<YYYYMMDDHHMMSS>.arulist.xlsx} for all of them
-#'   (with \code{save.name}: \verb{<project.name>_<save.name>.arulist.xlsx}).
-#' @param header.combo (optional, default = \code{c("project.name", "aru.name")}) Character, default \code{c("project.name", "aru.name")}.
-#'   Headers whose unique combinations define a site: used for the
-#'   deployment date (Details) and passed to
-#'   \code{\link{batz.datawrangler_consolidate.globalID}}.
-#' @param header.dates (optional, default = \code{c("date.habitat.assessment", "date.deployment", "date")}) Character, default \code{c("date.habitat.assessment",
-#'   "date.deployment", "date")}. Passed to
-#'   \code{batz.datawrangler_consolidate.globalID()}: date headers used to find
-#'   each site's earliest record (also for the deployment date, Details).
-#' @param header.uniqueid (optional, default = \code{c("globalid")}) Character, default \code{c("globalid")}. Passed to
-#'   \code{batz.datawrangler_consolidate.globalID()}: the unique-ID header.
-#' @param project.merged (optional, default = \code{FALSE}) \code{FALSE} (default), \code{TRUE} or
-#'   \code{"BOTH"}. \code{FALSE}: one workbook for each project.
-#'   \code{TRUE}: one workbook with all the projects.
-#'   \code{"BOTH"}: one workbook for each project and one with all the
-#'   projects. In file names, a project's name is spelled as in the data,
-#'   with spaces as "-" and characters Windows does not allow removed.
-#' @param save.name (optional, default = \code{NULL}) Character, default \code{NULL}: each workbook is named
-#'   \verb{<project.name>_aru.site.metadata_<YYYYMMDDHHMMSS>.xlsx}, and the
-#'   all-projects workbook \verb{Multipleprojects_aru.site.metadata_<YYYYMMDDHHMMSS>.xlsx}
-#'   (\verb{<YYYYMMDDHHMMSS>} = time of the run). A name given here replaces
-#'   the \verb{aru.site.metadata_<YYYYMMDDHHMMSS>} part:
-#'   \verb{<project.name>_<save.name>.xlsx} and
-#'   \verb{Multipleprojects_<save.name>.xlsx} (a name without an
-#'   \code{.xlsx} ending gets \code{.xlsx} in place of its extension).
-#' @param sunregion (optional, default = \code{"discrete"}) \code{"discrete"} (default) or \code{"pooled"}. The ARU
-#'   list's sun regions. \code{"discrete"}: \code{$sunregion},
-#'   \code{$sunregion.longitude} and \code{$sunregion.latitude} are the
-#'   site's \code{$aru.name}, \code{$longitude} and \code{$latitude}.
-#'   \code{"pooled"}: \code{$sunregion} is the project name, and its
-#'   coordinates are the central point (mean longitude and latitude) of all
-#'   the project's sites.
-#' @param survey123.forms_new.headers (optional, default = \code{NA}) \code{NA} (default), the path to a workbook laid out like
-#'   \code{Survey123_aruforms all headers.xlsx}, a data frame, or a named list
-#'   of data frames. New form versions / tabs / choices to add to the internal
-#'   Survey123 forms database for this run (see
-#'   Details, "Adding forms").
-#' @param time.zone (optional, default = \code{"America/New_York"}) Character, default \code{"America/New_York"}. The ARU
-#'   list's \code{$time.zone} for every site.
-#' @param beep.finished (optional, default = \code{"FALSE"}) Sounds played when
-#'   the function finishes (needs the beepr package). A vector of 1 or 3
-#'   elements, each \code{"TRUE"} / \code{"T"}, \code{"FALSE"} / \code{"F"} or a
-#'   number from 0 to 11. The 3 positions are, in order: success (no
-#'   problems), mixed (finished, but an R warning, a \code{WARNING} line or a
-#'   \code{NOTE} that something was skipped, dropped, not read, not found,
-#'   not made or missing) and failure (stopped with an error; for the plot
-#'   functions also when no plot is made). \code{"TRUE"} plays the default
-#'   sound (success 4 "complete", mixed 6 "ready", failure 9 "wilhelm");
-#'   \code{"FALSE"} or \code{0} plays nothing; 1 to 11 plays that beepr sound.
-#'   One element sets all three: \code{"FALSE"} no sounds, \code{"TRUE"} the
-#'   default sounds, a number that sound for all three. E.g.
-#'   \code{c("FALSE", "TRUE", 7)}: nothing on success, 6 on mixed, 7 on
-#'   failure. Quote \code{"TRUE"} / \code{"FALSE"} when mixing them with
-#'   numbers (\code{c(TRUE, 7, FALSE)} is read by R as \code{c(1, 7, 0)}).
-#'   Any other value stops the function with "beep.finished requires a
-#'   vector with either 1 element or 3 elements made up of "T"/"F" and/or
-#'   "TRUE"/"FALSE" and/or numbers between 0 to 11".
-#'
-#' @return Invisibly, a list: one data frame per form type (\code{$quad},
-#'   \code{$habitat}, \code{$service}, plus any tab added through
-#'   \code{survey123.forms_new.headers}), \code{$deployment.history} and
-#'   \code{$aru.scheduals} (Details, "Deployment history"), \code{$log} (one
-#'   row per sheet read: \code{$file},
-#'   \code{$sheet}, \code{$tab}, \code{$form.version}, \code{$rows},
-#'   \code{$headers.matched}, \code{$headers.not.used}), \code{$headers.db}
-#'   (the Survey123 forms database used, including
-#'   anything added through \code{survey123.forms_new.headers}) and \code{$file} (the
-#'   workbooks written, named by project, \code{"Multipleprojects"} for the
-#'   all-projects workbook). The data frames hold every project kept; each
-#'   workbook holds its project's records. The row count of each tab of each
-#'   workbook is printed. With \code{generate.arulist = TRUE}, also
-#'   \code{$arulist} (the ARU list of every project kept, with
-#'   \code{$project.name} first) and \code{$file.arulist} (the ARU list
-#'   files written, named like \code{$file}).
-#'
-#' @details
-#' \strong{Internal database.} The Survey123 forms database (a list of data
-#' frames, one per tab; kept in Batz_reference_db, tabs
-#' \code{DB_s123.forms.quad}, \code{DB_s123.forms.habitat},
-#' \code{DB_s123.forms.service}, \code{DB_s123.forms.Choices}) holds the same
-#' content as \code{Survey123_aruforms all
-#' headers.xlsx}: for tabs \code{quad}, \code{habitat}, \code{service}, the
-#' Batz header (\code{batz.headers}), the tab-qualified header
-#' (\code{aru.<tab>_batz.headers}, e.g. \code{aru.quad$aru.name}, since some
-#' tabs share a header that different functions such as
-#' \code{batz.generate_aru.appendix()} use at different times) and one column
-#' per form version (e.g. \code{forest_2026}, \code{inland_2026},
-#' \code{service_2026}) giving that version's Survey123 header. Tab
-#' \code{Choices}: \code{$list_name}, \code{$name} (the Survey123 code) and
-#' \code{$label} (the cleaned-up text). Output Batz headers are lower case
-#' (e.g. \code{objectid}, \code{globalid}, \code{parentglobalid},
-#' \code{vegetation.tree_tree1.dbh}). A sheet that already has Batz headers
-#' may use the old spellings \code{measurment.units} /
-#' \code{microphone.callibration_value} (and the others in
-#' \code{survey123.ref.renamed()}); they are read as the corrected headers.
-#'
-#' \strong{Adding forms (\code{survey123.forms_new.headers}).} Each tab given is merged into the
-#' database for this run: tabs \code{quad}, \code{habitat}, \code{service} and
-#' \code{Choices} add their versions / choices to the existing ones (a version
-#' already in the database is replaced), and any other tab becomes a new form
-#' type (and a new tab in the output). Every header tab needs at least three
-#' columns: \code{batz.headers}, \code{aru.<tabname>_batz.headers} (any column
-#' whose name starts with \code{aru.} and contains \code{_batz.headers}, case
-#' ignored; it is renamed to \code{aru.<tabname>_batz.headers}) and one or
-#' more form-version columns. The tab name comes from the sheet / list-element
-#' name, else from the \code{aru.<tab>$} prefix of the tab-qualified headers.
-#' A \code{Choices} tab needs \code{list_name}, \code{name} and \code{label}.
-#' The package's own copy is not changed.
-#'
-#' \strong{Steps.}
-#' \enumerate{
-#'   \item One empty data frame per form type, with \code{$form.version}
-#'     first, then each Batz header once (in the database's order).
-#'   \item Every sheet of every matching workbook, and every matching CSV
-#'     file, is compared with each form
-#'     version's Survey123 headers (and with the Batz headers themselves),
-#'     ignoring case, spaces and punctuation. Survey123's own system fields
-#'     (ObjectID, GlobalID, ParentGlobalID, CreationDate, Creator, EditDate,
-#'     Editor, x, y) are in every form and are not counted. The version with
-#'     the most matching headers is used, when at least 3 headers and at
-#'     least half of the sheet's other headers match; other sheets (e.g.
-#'     \code{repeat_photo_1}) are skipped with a NOTE.
-#'   \item Headers missing from a sheet are left blank (versions gain and
-#'     retire headers). Columns the database doesn't list are not carried
-#'     over; they are named in a NOTE and in \code{$log$headers.not.used}.
-#'     When two Survey123 columns share a Batz header (e.g. \code{Site Name}
-#'     and \code{Specify Other Site} both give \code{aru.name}) the first
-#'     non-blank value is used, and \code{"other"} is replaced by the
-#'     "specify" value. When a sheet's headers include both \code{aru.name}
-#'     and \code{site} (case, spaces and punctuation ignored), both are kept:
-#'     \code{$aru.name} from the \code{aru.name} column and \code{$site}
-#'     from the \code{site} column, and that tab gets a \code{$site} column
-#'     just after \code{$aru.name} (blank for sheets without it).
-#'   \item The sheet's rows are appended to that form type's data frame with
-#'     \code{$form.version} = the version name (e.g. \code{inland_2026}); a
-#'     sheet that already has Batz headers keeps its own \code{$form.version}
-#'     (else \code{"batz.headers"}).
-#'   \item Project names are filled in; with \code{project.name}, records of
-#'     other projects (including \code{"unknown.check"}) are left out (a line
-#'     per tab gives how many), and a name not in the files stops the run
-#'     listing the projects found. Blank deployment dates are filled,
-#'     the habitat \code{$date} is set and the consolidated GlobalID is
-#'     added (below). A column whose type differs between files becomes text.
-#'   \item DBH of trees and snags with more than one trunk (below).
-#'   \item \code{"_other"} values go into their base header (below).
-#'   \item The deployment history and recording schedules are added
-#'     (below).
-#'   \item The workbooks set by \code{project.merged} are written, one tab
-#'     per form type, with the \code{openxlsx} package.
-#' }
-#' Values are copied as they are; Survey123 codes are not changed to their
-#' Choices labels.
-#'
-#' \strong{CSV files.} A CSV file is read as text (UTF-8, with a Latin-1
-#' fallback) and treated like one sheet; its \code{$log$sheet} is the file
-#' name without \code{.csv}. A column whose values are all dates or
-#' date-times (e.g. \code{6/26/2026 3:45:12 PM}, \code{2026-06-26 15:45:12})
-#' is read as a date-time, like the same column in a workbook. For the
-#' project name (below), the CSV files in one folder count as one file, so a
-#' quadrant CSV finds its project name in the habitat CSV beside it.
-#'
-#' \strong{Workbooks that can't be opened.} Each file is checked before it is
-#' read, and the run stops with a plain message when it is:
-#' \itemize{
-#'   \item open in Excel (its \code{~$} lock file is in the folder, or the
-#'     file can't be read): "<file> is open in another program and cannot be
-#'     loaded. Close it and re-run code.";
-#'   \item 0 bytes (e.g. a OneDrive file that hasn't finished downloading);
-#'   \item password-protected (or an old \code{.xls} saved with an
-#'     \code{.xlsx} ending);
-#'   \item not a real \code{.xlsx} (damaged, or another file type renamed).
-#' }
-#' A workbook that passes these checks but still can't be unzipped gets the
-#' "open in another program" message plus a note that it may be damaged.
-#'
-#' \strong{Project name from the same file.} Every tab gets
-#' \code{$project.name} (added just before \code{$aru.name} where a tab has
-#' none, e.g. \code{quad}). A record with no project name takes it from a
-#' record in another tab (sheet) of the same input file that shares, in this
-#' order: a GlobalID (any header containing "globalid", so a quadrant's
-#' \code{parentglobalid} finds its habitat record's \code{globalid}), a site
-#' (\code{site} / \code{site.name}), or an \code{aru.name}. When several
-#' project names match, the most common is used. Records with no match get
-#' \code{"unknown.check"}, and the run prints how many there are.
-#'
-#' \strong{Deployment date.} A record with \code{$date.habitat.assessment}
-#' but a blank \code{$date.deployment} gets \code{$date.deployment} =
-#' \code{$date.habitat.assessment} when no other record of the same site
-#' (the \code{header.combo} headers, e.g. project and ARU, in any tab) has an
-#' earlier date (the first non-blank of \code{header.dates}). A NOTE gives
-#' the number of records filled. This is done before the consolidated
-#' GlobalID, so the copied date counts there.
-#'
-#' \strong{Habitat date.} In the \code{habitat} tab, \code{$date} is
-#' always set to the earlier of \code{$date.habitat.assessment} and
-#' \code{$date.deployment} (after the deployment date above is filled),
-#' with the time removed, as text \code{"YYYY-MM-DD"} (e.g.
-#' \code{"2026-05-10"}); blank when both are blank. Any value from the
-#' Survey123 field \code{Date_YYYYMMDD} is replaced.
-#'
-#' \strong{Consolidated GlobalID.} After the merge,
-#' \code{batz.datawrangler_consolidate.globalID()} is run on the merged tabs
-#' that have rows, with \code{header.combo}, \code{header.uniqueid} and
-#' \code{header.dates}: the GlobalID of each site's earliest record (across
-#' all tabs) is added to every record of that site as
-#' \code{$globalid_consolidate}, just after \code{$globalid}. A tab without all
-#' the \code{header.combo} headers is left unchanged (NOTE).
-#'
-#' \strong{"_other" headers.} For every header ending in \code{"_other"}
-#' (e.g. \code{$equipment.replace_other}, \code{$action.performed_other}),
-#' its value goes into the base header: the name without \code{"_other"}, or
-#' one differing only by a plural "s" (\code{$action.performed_other} goes
-#' into \code{$actions.performed}). An \code{"other"} entry in the base
-#' value is replaced by it; a blank base takes it; otherwise it is added
-#' after \code{"; "} (or \code{","} when the base list uses commas). The
-#' \code{"_other"} column is then removed. A NOTE names the headers merged.
-#'
-#' \strong{Deployment history.} Each workbook gets two more tabs:
-#' \itemize{
-#'   \item \code{deployment history} (\code{$deployment.history} in R): one
-#'     row per deployment (each habitat record: \code{$visit.reason}
-#'     \code{"deployment"}, \code{$date} = \code{$date.deployment},
-#'     \code{$actions.performed} \code{"Deployment; Habitat Assessment"}) and
-#'     per site visit (each service record; a blank
-#'     \code{$actions.performed} takes \code{$visit.reason}), ordered by
-#'     project, site and date, with the headers \code{$form.version},
-#'     \code{$objectid}, \code{$globalid}, \code{$globalid_consolidate},
-#'     \code{$date}, \code{$time}, \code{$project.name},
-#'     \code{$aru.name}, \code{$site} (\code{$aru.name} when the form has
-#'     no site), \code{$longitude}, \code{$latitude}, \code{$state},
-#'     \code{$visit.reason}, \code{$personnel.bri}, \code{$notes},
-#'     \code{$aru.serial}, \code{$microphone.serial},
-#'     \code{$aru.schedule}, \code{$power.serial}, \code{$hobo.serial},
-#'     \code{$actions.performed}, \code{$equipment.replace},
-#'     \code{$aru.serial_new}, \code{$microphone.serial_new},
-#'     \code{$aru.schedule_new}, \code{$aru.moved},
-#'     \code{$hobo.serial_new}, \code{$microphone.calibration_value},
-#'     \code{$power.serial_new}, \code{$personnel.other},
-#'     \code{$creationdate}, \code{$creator}, \code{$editdate},
-#'     \code{$editor}. Headers a form doesn't have are blank.
-#'   \item \code{aru.scheduals}: the rows of the \code{aru.scheduals} tab of
-#'     Batz_reference_db for the schedules in the deployment history (the
-#'     project's own, in a project's workbook): \code{$survey123.name},
-#'     \code{$header.name}, \code{$header.value}, \code{$aru.schedule},
-#'     \code{$aru.schedule_divisions}, \code{$frequencey},
-#'     \code{$time.on}, \code{$time.off}, \code{$recording.type},
-#'     \code{$recording.interval}.
-#' }
-#' A record's schedule comes from the \code{aru.scheduals} tab: a row
-#' applies when its \code{$survey123.name} (without the
-#' \code{"survey123."} / \code{"survey123_"} start) is the tab name (e.g.
-#' \code{habitat}) or the record's \code{$form.version}, its
-#' \code{$header.name} is one of the record's headers, and its
-#' \code{$header.value} is the record's value (or one entry of a list),
-#' ignoring case, spaces and dash type (so \code{"Summer - Acoustic"} gives
-#' \code{USFWS.compliance}). A record's own \code{$aru.schedule} naming a
-#' schedule is used when no row matches. \code{$aru.schedule} of every row
-#' is the schedule in effect at the site (set at deployment); a site visit
-#' whose own schedule differs gives the new one in \code{$aru.schedule_new}.
-#' Rows with no schedule are named in a NOTE.
-#'
-#' \strong{ARU list.} With \code{generate.arulist = TRUE}, one row per site
-#' (\code{header.combo}: project name + \code{$aru.name}) with the headers
-#' \code{$aru.name}, \code{$longitude}, \code{$latitude},
-#' \code{$date.start}, \code{$date.end}, \code{$aru.schedule},
-#' \code{$time.zone},
-#' \code{$sunregion}, \code{$sunregion.longitude},
-#' \code{$sunregion.latitude}, \code{$sunregion_date.start},
-#' \code{$sunregion_date.end} (dates as m/d/Y, e.g. \code{6/26/2026}). Sites
-#' are listed in the order of the habitat tab, then sites found only in the
-#' service tab.
-#' \itemize{
-#'   \item \code{$longitude}, \code{$latitude}: the site's habitat
-#'     record; a site with none takes them from its latest service record.
-#'   \item \code{$date.start}: the site's earliest habitat
-#'     \code{$date.deployment}.
-#'   \item \code{$date.end}: the site's latest service record with
-#'     \code{$visit.reason} \code{"retrieval"}.
-#'   \item \code{$aru.schedule}: the site's recording schedule from the
-#'     deployment history tab (\code{$aru.schedule}). When a visit changed
-#'     it (\code{$aru.schedule_new}), every schedule is listed in date
-#'     order, separated by "; " (e.g. \code{"USFWS.compliance; continuous"}).
-#' }
-#' Coordinates are rounded to 8 decimals.
-#' A site with no coordinates, deployment date, retrieval record or schedule keeps
-#' that cell blank and is named in a NOTE. The files hold no project-name
-#' column; the returned \code{$arulist} has one.
-#' \code{\link{batz.generate_suntimes.arulist}} reads these files and
-#' calculates sun times over \code{$sunregion_date.start} to
-#' \code{$sunregion_date.end}.
-#'
-#' \strong{DBH of trees and snags.} For \code{$vegetation.tree_tree1.dbh},
-#' \code{$vegetation.tree_tree2.dbh}, \code{$vegetation.tree_tree3.dbh},
-#' \code{$vegetation.snag_snag1.dbh}, \code{$vegetation.snag_snag2.dbh} and
-#' \code{$vegetation.snag_snag3.dbh}, any column with the same name plus a
-#' number (e.g. \code{$vegetation.tree_tree1.dbh2},
-#' \code{$vegetation.tree_tree1.dbh3}) or \code{_other}
-#' (\code{$vegetation.tree_tree1.dbh_other}) is merged into it: the
-#' non-blank values, in the order dbh, dbh2, dbh3, ..., dbh_other, separated
-#' by ";" (e.g. \code{"6;8;10"}), and the extra columns are removed. A new
-#' column \code{<name>.overall} (e.g. \code{$vegetation.tree_tree1.dbh.overall})
-#' is placed right after each one: the square root of the sum of the squared
-#' DBH values, to 3 decimals (6, 8 and 10 give
-#' \eqn{\sqrt{6^2 + 8^2 + 10^2}} = 14.142; one value gives that value).
-#' Values that are not numbers are left out of \code{.overall}.
-#' Survey123's own average columns (\code{$vegetation.tree_tree1.dbh_average},
-#' \code{tree2}, \code{tree3}) are removed.
-#'
-#' \strong{Survey123 field names.} Batz headers for some long Survey123
-#' fields: \code{tree.1/2/3.average.dbh} become
-#' \code{vegetation.tree_tree1/2/3.dbh_average} (removed from the output,
-#' see "DBH of trees and snags");
-#' \code{identify.the.species.of.the.3.saplings.closest.to.the.center.mic.point.}
-#' becomes \code{vegetation.sapling_species};
-#' \code{select.any.equipment.that.needs.to.be.replaced.} becomes
-#' \code{equipment.replace}; \code{specify.other.equipment.} becomes
-#' \code{equipment.replace_other}; \code{specify.other.action.performed}
-#' becomes \code{action.performed_other}.
-#'
-#' @seealso \code{\link{batz.datawrangler_consolidate.globalID}}
-#'
-#' @examples
-#' \dontrun{
-#' m <- batz.merge_sitevisit.acoustics(
-#'   dir.load = "C:/data/Survey123",
-#'   dir.save = "C:/data/Survey123/merged")
-#' m$log
-#' }
-#'
-#' @export
-batz.merge_sitevisit.acoustics <- function(project.name = batz.util_session.default("project.name", ""),
-                                           dir.load = getwd(),
-                                           dir.sub = TRUE,
-                                           load.pattern = c("*aruHabitat*.xlsx",
-                                                            "*aruRetrieval*.xlsx",
-                                                            "*aruDeployment*.xlsx",
-                                                            "*aruMaintenance*.xlsx",
-                                                            "*aruHabitat*.csv",
-                                                            "*aruRetrieval*.csv",
-                                                            "*aruDeployment*.csv",
-                                                            "*aruMaintenance*.csv"),
-                                           save.auto = TRUE,
-                                           dir.save = getwd(),
-                                           date.buffer = "1 month",
-                                           generate.arulist = FALSE,
-                                           header.combo = c("project.name", "aru.name"),
-                                           header.dates = c("date.habitat.assessment", "date.deployment", "date"),
-                                           header.uniqueid = c("globalid"),
-                                           project.merged = FALSE,
-                                           save.name = NULL,
-                                           sunregion = "discrete",
-                                           survey123.forms_new.headers = NA,
-                                           time.zone = "America/New_York",
-                                           beep.finished = "FALSE") {
-  util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
-  sv <- util_saver(save.auto, "batz.merge_sitevisit.acoustics")   # TRUE save / FALSE / "print" / "generate <n>"
+## Survey123 ARU site-visit forms: reading, merging and the rules for their records (internal helpers of
+## batz.prep_survey123.aru.list(); sitevisit.to.date() and the date helpers are also used by other functions).
 
-  if (!requireNamespace("readxl", quietly = TRUE)) stop("The readxl package is needed: install.packages(\"readxl\")", call. = FALSE)
-  
-  pm <- if (length(project.merged) == 1 && !is.na(project.merged)) toupper(trimws(as.character(project.merged))) else ""
-  if (!pm %in% c("FALSE", "TRUE", "BOTH"))
-    stop('project.merged must be FALSE, TRUE or "BOTH".', call. = FALSE)
-  if (isTRUE(generate.arulist)) {
-    sunregion <- tolower(trimws(as.character(sunregion[1])))
-    if (!sunregion %in% c("discrete", "pooled")) stop('sunregion must be "discrete" or "pooled".', call. = FALSE)
-    sitevisit.date.buffer(date.buffer)              # stops on an unusable value, before any work
-  }
+#' Merge the Survey123 site-visit forms (internal)
+#'
+#' Reads every file of \code{load.pattern}, identifies the form version of
+#' each sheet, gives it the Batz headers and applies the site-form rules
+#' (project name, deployment date, consolidated GlobalID, DBH, "_other"
+#' headers, deployment history). See \code{batz.prep_survey123.aru.list()},
+#' "Survey123 forms". Returns \code{NULL} when no file matches, else
+#' \code{list(out, tabs, log, db, n.unknown)}.
+#' @keywords internal
+#' @noRd
+sitevisit.forms.merge <- function(project.name, dir.load, dir.sub, load.pattern, header.combo, header.dates, header.uniqueid,
+                                  survey123.forms_new.headers, FN) {
   key <- function(x) tolower(gsub("[^A-Za-z0-9]", "", x))
   is.blank <- function(x) is.na(x) | !nzchar(trimws(as.character(x))) | tolower(trimws(as.character(x))) %in% c("na", "n/a")
 
@@ -567,13 +160,11 @@ batz.merge_sitevisit.acoustics <- function(project.name = batz.util_session.defa
   parts.file <- lapply(setNames(tabs, tabs), function(t) character(0))   # input file of each part (2026-10-30)
 
   ## --- 3. find the files ---------------------------------------------------
-  all.f <- util_files.list(dir.load, dir.sub = dir.sub, FN = "batz.merge_sitevisit.acoustics")   # every folder checked
+  all.f <- util_files.list(dir.load, dir.sub = dir.sub, FN = FN)   # every folder checked
   rx <- vapply(load.pattern, utils::glob2rx, character(1))
   files <- all.f[vapply(basename(all.f), function(b) any(grepl(paste(rx, collapse = "|"), b, ignore.case = TRUE)), logical(1))]
   files <- files[!grepl("^~\\$", basename(files)) & grepl("\\.(xlsx?|csv)$", files, ignore.case = TRUE)]
-  if (length(files) == 0) {
-    stop("No files in ", util_dir.label(dir.load), " match load.pattern: ", paste(load.pattern, collapse = ", "), call. = FALSE)
-  }
+  if (length(files) == 0) return(NULL)
 
   ## --- 4. read, identify, rename, append ----------------------------------
   log <- list()
@@ -778,7 +369,7 @@ batz.merge_sitevisit.acoustics <- function(project.name = batz.util_session.defa
   ## --- 5b. consolidated GlobalID (2026-10-30, per Josh) ---------------------
   has.rows <- tabs[vapply(tabs, function(t) nrow(out[[t]]) > 0, logical(1))]
   if (length(has.rows) > 0) {
-    out[has.rows] <- batz.datawrangler_consolidate.globalID(out[has.rows], header.combo = header.combo,
+    out[has.rows] <- batz.prep_consolidate.globalID(out[has.rows], header.combo = header.combo,
                                                             header.uniqueid = header.uniqueid, header.dates = header.dates)
   }
 
@@ -794,64 +385,7 @@ batz.merge_sitevisit.acoustics <- function(project.name = batz.util_session.defa
   used <- unique(c(out$deployment.history$aru.schedule, out$deployment.history$aru.schedule_new))
   out[["aru.scheduals"]] <- sch[sch$aru.schedule %in% used, , drop = FALSE]
   rownames(out$aru.scheduals) <- NULL
-  tabs.w <- c(tabs, "deployment.history", "aru.scheduals")
-
-  ## --- 6. write (2026-11-06, per Josh: project.merged) -----------------------
-  ## projects kept, spelled as in the data (first spelling of each)
-  pj.all <- unlist(lapply(tabs, function(t) if ("project.name" %in% names(out[[t]])) as.character(out[[t]]$project.name)))
-  pj.all <- pj.all[!is.na(pj.all) & nzchar(trimws(pj.all))]
-  pj.all <- pj.all[!duplicated(pk(pj.all))]
-  pj.all <- pj.all[order(tolower(pj.all))]
-  stamp <- format(Sys.time(), "%Y%m%d%H%M%S")
-  tail.name <- if (is.null(save.name) || !length(save.name) || is.na(save.name[1]) || !nzchar(trimws(save.name[1])))
-    paste0("aru.site.metadata_", stamp, ".xlsx") else trimws(save.name[1])
-  if (!grepl("\\.xlsx$", tail.name, ignore.case = TRUE)) tail.name <- paste0(sub("\\.[^.]*$", "", tail.name), ".xlsx")
-  clean <- function(x) gsub("\\s+", "-", gsub('[\\\\/:*?"<>|]+', "", trimws(x)))
-  if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
-  write.one <- function(tabs.out, lead) {
-    path <- file.path(dir.save, paste0(clean(lead), "_", tail.name))
-    sheets <- tabs.out; names(sheets)[names(sheets) == "deployment.history"] <- "deployment history"
-    path <- sv$xlsx(sheets, path, main = NA)                  # site-form tabs keep their names (read by name)
-    if (sv$save) for (t in names(sheets)) cat("  ", t, ": ", nrow(sheets[[t]]), " row(s)\n", sep = "")
-    path
-  }
-  path <- character(0)
-  if (pm %in% c("FALSE", "BOTH")) {
-    if (length(pj.all) == 0) cat("NOTE: no project names in the files - no per-project workbook written.\n")
-    for (p in pj.all) {
-      one <- lapply(out[tabs.w], function(d) {
-        if (!"project.name" %in% names(d)) return(d[0, , drop = FALSE])
-        d <- d[pk(d$project.name) %in% pk(p), , drop = FALSE]; rownames(d) <- NULL; d
-      })
-      dh.p <- one$deployment.history                       # schedules used by this project
-      one$aru.scheduals <- out$aru.scheduals[out$aru.scheduals$aru.schedule %in%
-                                               c(dh.p$aru.schedule, dh.p$aru.schedule_new), , drop = FALSE]
-      path[p] <- write.one(one, p)
-    }
-  }
-  if (pm %in% c("TRUE", "BOTH") || length(pj.all) == 0) path["Multipleprojects"] <- write.one(out[tabs.w], "Multipleprojects")
-  if (n.unknown > 0) cat(n.unknown, ' have no associated project name, the value  "unknown.check"\n', sep = "")
-
-  ## --- 7. ARU list (2026-11-06, per Josh) -------------------------------------
-  if (!isTRUE(generate.arulist)) return(invisible(c(out, list(log = log, headers.db = db, file = path))))
-  al <- sitevisit.arulist(out, sunregion = sunregion, date.buffer = date.buffer, time.zone = time.zone)
-  al.tail <- if (is.null(save.name) || !length(save.name) || is.na(save.name[1]) || !nzchar(trimws(save.name[1])))
-    paste0(stamp, ".arulist.xlsx") else paste0(sub("\\.[^.]*$", "", trimws(save.name[1])), ".arulist.xlsx")
-  write.al <- function(d, lead) {
-    f <- file.path(dir.save, paste0(clean(lead), "_", al.tail))
-    d <- d[, setdiff(names(d), "project.name"), drop = FALSE]
-    f <- sv$xlsx(list(arulist = d), f)
-    if (sv$save) cat("  ", nrow(d), " site(s)\n", sep = "")
-    f
-  }
-  path.al <- character(0)
-  al.pj <- unique(al$project.name)
-  al.pj <- al.pj[order(tolower(al.pj))]
-  if (pm %in% c("FALSE", "BOTH")) for (p in al.pj) path.al[p] <- write.al(al[al$project.name == p, , drop = FALSE], p)
-  if (pm %in% c("TRUE", "BOTH") || length(al.pj) == 0) path.al["Multipleprojects"] <- write.al(al, "Multipleprojects")
-
-  invisible(c(out, list(log = log, headers.db = db, file = path, arulist = al, file.arulist = path.al)))
-  })
+  list(out = out, tabs = tabs, log = log, db = db, n.unknown = n.unknown)
 }
 
 
@@ -950,7 +484,7 @@ sitevisit.deploy.date <- function(tabs, header.combo = c("project.name", "aru.na
     }
     tabs[[t]] <- d
   }
-  if (n > 0) cat("NOTE: batz.merge_sitevisit.acoustics - ", n, " record(s) had no date.deployment and no earlier record ",
+  if (n > 0) cat("NOTE: batz.prep_survey123.aru.list - ", n, " record(s) had no date.deployment and no earlier record ",
                  "for that site: date.habitat.assessment copied to date.deployment.\n", sep = "")
   tabs
 }
@@ -1069,83 +603,9 @@ sitevisit.date.buffer <- function(date.buffer) {
 }
 
 
-#' ARU list from the merged site-visit tabs (internal)
-#'
-#' One row per site (project.name + aru.name): coordinates from habitat
-#' (else the latest service record), date.start = earliest habitat
-#' date.deployment, date.end = latest service "retrieval" date; sun region
-#' "discrete" (the site) or "pooled" (project name, mean coordinates);
-#' sun-region dates from date.buffer. Returns a data frame with
-#' $project.name first; dates as m/d/Y text.
-#' @keywords internal
-#' @noRd
-sitevisit.arulist <- function(out, sunregion = "discrete", date.buffer = "1 month", time.zone = "America/New_York") {
-  nb <- sitevisit.date.buffer(date.buffer)
-  txt <- function(v) { v <- trimws(as.character(v)); v[is.na(v)] <- ""; v }
-  num <- function(v) suppressWarnings(as.numeric(as.character(v)))
-  key <- function(p, a) paste(tolower(gsub("\\s+", "", txt(p))), tolower(gsub("\\s+", "", txt(a))), sep = "|")
-  get <- function(d, h) if (!is.null(d) && h %in% names(d)) d[[h]] else rep(NA, if (is.null(d)) 0 else nrow(d))
-  h <- out$habitat; sv <- out$service
-  hk <- if (!is.null(h) && nrow(h)) key(get(h, "project.name"), get(h, "aru.name")) else character(0)
-  sk <- if (!is.null(sv) && nrow(sv)) key(get(sv, "project.name"), get(sv, "aru.name")) else character(0)
-  sites <- unique(c(hk, sk))
-  sites <- sites[!grepl("\\|$", sites)]                          # no aru.name
-  rows <- lapply(sites, function(k) {
-    ih <- which(hk == k); is <- which(sk == k)
-    src <- if (length(ih)) h[ih[1], ] else sv[is[1], ]
-    lon <- num(get(h, "longitude")[ih]); lat <- num(get(h, "latitude")[ih])
-    lon <- lon[!is.na(lon)]; lat <- lat[!is.na(lat)]
-    if (!length(lon) || !length(lat)) {                           # latest service record with coordinates
-      sl <- num(get(sv, "longitude")[is]); sa <- num(get(sv, "latitude")[is]); sd <- sitevisit.to.date(get(sv, "date")[is])
-      ok <- !is.na(sl) & !is.na(sa)
-      if (any(ok)) { o <- which(ok)[order(sd[ok], decreasing = TRUE, na.last = TRUE)][1]; lon <- sl[o]; lat <- sa[o] }
-    }
-    ds <- sitevisit.to.date(get(h, "date.deployment")[ih]); ds <- ds[!is.na(ds)]
-    rr <- is[grepl("retriev", tolower(txt(get(sv, "visit.reason")[is])))]
-    de <- sitevisit.to.date(get(sv, "date")[rr]); de <- de[!is.na(de)]
-    data.frame(project.name = txt(src$project.name), aru.name = txt(src$aru.name),
-               longitude = if (length(lon)) lon[1] else NA_real_, latitude = if (length(lat)) lat[1] else NA_real_,
-               date.start = if (length(ds)) min(ds) else as.Date(NA), date.end = if (length(de)) max(de) else as.Date(NA),
-               stringsAsFactors = FALSE)
-  })
-  al <- if (length(rows)) do.call(rbind, rows) else
-    data.frame(project.name = character(0), aru.name = character(0), longitude = numeric(0), latitude = numeric(0),
-               date.start = as.Date(character(0)), date.end = as.Date(character(0)))
-  al$longitude <- round(al$longitude, 8); al$latitude <- round(al$latitude, 8)   # as in Survey123 (8 decimals)
-  al$time.zone <- rep(time.zone[1], nrow(al))
-  ## aru.schedule: the schedule(s) of the deployment history, in date order (a change adds "; <new>")
-  dh <- out$deployment.history
-  al$aru.schedule <- rep("", nrow(al))
-  if (!is.null(dh) && nrow(dh)) {
-    dn <- ifelse(nzchar(txt(get(dh, "aru.name"))), txt(get(dh, "aru.name")), txt(get(dh, "site")))
-    dk <- key(get(dh, "project.name"), dn)
-    for (i in seq_len(nrow(al))) {
-      r <- which(dk == key(al$project.name[i], al$aru.name[i]))
-      v <- as.vector(rbind(txt(get(dh, "aru.schedule")[r]), txt(get(dh, "aru.schedule_new")[r])))
-      v <- unique(v[nzchar(v)])
-      al$aru.schedule[i] <- paste(v, collapse = "; ")
-    }
-  }
-  al <- sitevisit.arulist.region(al, sunregion, nb)                # sun region, sun-region dates, dates as m/d/Y
-  ## sites missing a value
-  for (h2 in c("longitude", "latitude", "date.start", "date.end", "aru.schedule")) {
-    miss <- is.na(al[[h2]]) | (is.character(al[[h2]]) & !nzchar(al[[h2]]))
-    if (any(miss)) cat("NOTE: ARU list - no ", switch(h2, longitude = "longitude", latitude = "latitude",
-                                                      date.start = "deployment date (date.start)",
-                                                      date.end = "retrieval record (date.end)",
-                                                      aru.schedule = "aru.schedule in the deployment history"),
-                       " for ", sum(miss), " site(s): ", paste(al$project.name[miss], "/", al$aru.name[miss], collapse = "; "),
-                       " - left blank.\n", sep = "")
-  }
-  rownames(al) <- NULL
-  al[, c("project.name", "aru.name", "longitude", "latitude", "date.start", "date.end", "aru.schedule", "time.zone", "sunregion",
-         "sunregion.longitude", "sunregion.latitude", "sunregion_date.start", "sunregion_date.end")]
-}
-
 #' Sun region and sun-region dates of an ARU list (internal)
 #'
-#' Shared by \code{sitevisit.arulist()} and
-#' \code{batz.generate.aru.list_log.vettsheets()}. \code{al} has
+#' Used by \code{batz.prep_survey123.aru.list()}. \code{al} has
 #' \code{$project.name}, \code{$aru.name}, \code{$longitude},
 #' \code{$latitude}, \code{$date.start} and \code{$date.end} (Dates);
 #' \code{nb} is \code{sitevisit.date.buffer(date.buffer)}. Adds

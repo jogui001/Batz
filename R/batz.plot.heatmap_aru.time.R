@@ -52,7 +52,7 @@
 #'   row plotted (NOTE).
 #'   \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 #'   (its \code{fig.list} tab), or a list of data frames such as the template
-#'   workbook loaded with \code{batz.datawrangler_load.files()} (its
+#'   workbook loaded with \code{batz.prep_load.files()} (its
 #'   \code{$fig.list} table). Headers are matched ignoring case and
 #'   "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
@@ -184,22 +184,47 @@
 #'     (NOTE).}
 #'   \item{\code{$plot.name}}{Plot title and part of the file name. Blank
 #'     gives \code{"row N"}.}
-#'   \item{\code{$plot.set}}{One ARU, or several separated by ";" (e.g.
-#'     \code{"CLERK; SUGARHILL; CEMETERY; AYERS"}). \code{data} and
-#'     \code{suntimes} are filtered on \code{$aru.name}, ignoring case,
-#'     spaces, dots and underscores. With more than one ARU, each gets its own panel
-#'     (in the order listed, 2 per row, titled with the ARU name as in
-#'     \code{data}) and the plot height grows with the rows of panels.
-#'     Blank = every ARU in \code{data}, one panel each. ARUs not in
-#'     \code{data} are named in a NOTE.}
-#'   \item{\code{$facet.label}}{Optional. Alternative names for the ARU
-#'     panels: a ";" list, either \code{name=label} pairs (e.g.
-#'     \code{"CLERK=Clerk Rd;SUGARHILL=Sugar Hill"}; a name is matched to the
-#'     ARU name ignoring case, spaces, dots and underscores) or labels in
-#'     \code{$plot.set} order. ARUs not given a label keep their name.}
-#'   \item{\code{$date.start}, \code{$date.end}}{Date window of the plot
-#'     (m/d/Y, Y-m-d or m/d/y). Both are needed: a blank or unreadable date
-#'     leaves no rows. A row with no data left makes no plot (NOTE).}
+#'   \item{\code{$plot.set}}{
+#'     Chooses which sites, ARUs or groups are in the plot; only these are
+#'     plotted. Blank = all. Enter names from the \code{$plot.group} column,
+#'     separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+#'     \code{$aru.name} to plot only what that ARU recorded. They are drawn in
+#'     the order listed. Upper / lower case and spaces around a name are
+#'     ignored. A name that is not found is listed in a NOTE.}
+#'   \item{\code{$plot.group}}{
+#'     Optional. The column of \code{data} that holds the \code{$plot.set}
+#'     names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+#'     labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+#'     \code{heatmap_activity.site}, and \code{$community} in
+#'     \code{bar_activity.community}).}
+#'   \item{\code{$plot.pool}}{
+#'     Optional. How the data of the \code{$plot.set} names are treated. Blank
+#'     = \code{"dodge"}. \code{"separate"}: one plot for each name.
+#'     \code{"stacked"}: the names added into one bar, a colour for each.
+#'     \code{"sum"}: the names added into one bar, in one colour.
+#'     \code{"mean"}: the sum divided by the number of monitoring nights (each
+#'     ARU counts once for every night it ran; for a one-day interval, the
+#'     number of active ARUs). \code{"dodge"}: each name in its own bar,
+#'     column or panel; a name that was out but has no data keeps its space,
+#'     and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+#'     Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+#'     and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+#'     times, so only \code{"separate"} and \code{"dodge"}: any other value
+#'     prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+#'     read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+#'   \item{\code{$facet.label}}{
+#'     Optional. Other names for the panels or blocks of the plot:
+#'     \code{name=label} pairs separated by ";" (e.g.
+#'     \code{"lano=Silver-haired; AllDet=All bats"} or
+#'     \code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+#'     Case, spaces, dots and underscores in a name are ignored. Panels without
+#'     a label keep their name; a name that matches no panel is listed in a NOTE. Also
+#'     replaces the old \code{$group.labels} (still read, WARNING).}
+#'   \item{\code{$date.start}, \code{$date.end}}{
+#'     First and last night of the plot (m/d/Y, Y-m-d or m/d/y). Blank = the
+#'     first / last night in the data. Several dates separated by ";" in both
+#'     (or in one, the other blank) are several windows, first with first and
+#'     so on: only the nights in them are plotted.}
 #'   \item{Optional: \code{$date.interval}}{X-axis label dates, separated by
 #'     ";" (e.g. \code{"6/26/2026; 7/1/2026; 7/15/2026"}; m/d/Y, Y-m-d or
 #'     m/d/y). The dates within \code{$date.start} to \code{$date.end} are the
@@ -210,11 +235,10 @@
 #'   \item{\code{$date.format}}{X-axis date label format (strftime style).
 #'     A literal "/n" becomes a line break. Blank gives \code{"\%b-\%d"}
 #'     (NOTE).}
-#'   \item{\code{$xaxe.interval}}{A number: that many evenly spaced labeled
-#'     dates from \code{$date.start} to \code{$date.end}. Or
-#'     \code{"N day"} / \code{"N week"} (e.g. \code{"2 day"}): a label every
-#'     N days or weeks from \code{$date.start}. Anything else gives 2 labels
-#'     (NOTE).}
+#'   \item{\code{$xaxe.interval}}{
+#'     Dates labelled on the X axis: a number = that many, evenly spaced;
+#'     \code{"2 day"} or \code{"1 week"} = one every 2 days or every week. Not
+#'     used when \code{$date.interval} holds dates.}
 #'   \item{\code{$xaxe.title}, \code{$yaxe.title}}{Axis titles.}
 #'   \item{\code{$time.start}, \code{$time.end}, \code{$time.interval}}{
 #'     Optional Y-axis settings, see "Y axis". Like every setting, they can
@@ -486,7 +510,7 @@ batz.plot.heatmap_aru.time <- function(data,
   FIG.LIST.REQUIRED <- c("plot.type", "plot.name", "plot.set", "date.format",
                           "date.start", "date.end", "xaxe.interval",
                           "xaxe.title", "yaxe.title")
-  FIG.LIST.OPTIONAL <- c("date.interval", "facet.label", "time.start", "time.end", "time.interval", "plot.dimensions", "plot.zero")   # read directly when present
+  FIG.LIST.OPTIONAL <- c("plot.group", "plot.pool", "date.interval", "facet.label", "time.start", "time.end", "time.interval", "plot.dimensions", "plot.zero")   # read directly when present
   AES.DEFAULT.REQUIRED <- c("category", "parameter", "default.value")
 
   AES.DEFAULT.REQUIRED.PARAMETERS <- c(
@@ -618,6 +642,13 @@ batz.plot.heatmap_aru.time <- function(data,
                  n.fig.list.duplicates.removed, nrow(jobs)))
   }
 
+  ## $plot.pool: checked (ERROR and row left out when it can't be drawn); "separate" = one row per name
+  jobs <- plotutil_pool_rows(jobs, "heatmap_aru.time", function(job, job.label) {
+    gc <- plotutil_group_col(job, data, c("aru.name"), job.label); if (is.na(gc)) return(character(0))
+    n <- plotutil_set_names(job$plot.set, c(as.character(data[[gc]]), as.character(data$aru.name)), job.label)
+    if (length(n)) n else unique(as.character(data[[gc]]))
+  })
+
   plots <- list()
   y.ref.date <- as.Date("1970-01-02")
 
@@ -625,6 +656,7 @@ batz.plot.heatmap_aru.time <- function(data,
     job <- jobs[j, ]
     cur.job <- job
     job.label <- if (nzchar(trimws(job$plot.name))) job$plot.name else sprintf("row %d", j)
+    job.label <- plotutil_pool_title(job.label, job)
     job.key <- as.character(j)
 
     if (!plotutil_plot_type_ok(job$plot.type, "batz.plot.heatmap_aru.time")) {
@@ -632,26 +664,33 @@ batz.plot.heatmap_aru.time <- function(data,
       next
     }
 
-    plot.set.val <- trimws(job$plot.set); if (is.na(plot.set.val)) plot.set.val <- ""
-    ## plot.set: one ARU, or several separated by ";" (one panel each, in that order); blank = every ARU.
-    ## Names matched ignoring case, spaces, "." and "_".
+    ## $plot.set: the names plotted, one panel each in that order; blank = all. Names matched ignoring case, spaces, "." and "_".
     ak <- function(x) gsub("[^a-z0-9]", "", tolower(as.character(x)))
-    sets <- trimws(strsplit(plot.set.val, ";", fixed = TRUE)[[1]]); sets <- sets[nzchar(sets)]
     pd <- data
-    if (length(sets)) pd <- pd[ak(pd$aru.name) %in% ak(sets), , drop = FALSE]
-    miss <- sets[!ak(sets) %in% ak(pd$aru.name)]
-    if (length(miss)) cat(sprintf("NOTE: fig.list row for '%s' - plot.set ARU(s) not in data: %s.\n", job.label, paste(miss, collapse = ", ")))
-    facet.keys <- if (length(sets)) unique(ak(sets)) else unique(ak(pd$aru.name))
-    facet.keys <- facet.keys[facet.keys %in% ak(pd$aru.name)]
-    facet.labs <- vapply(facet.keys, function(k) as.character(pd$aru.name[ak(pd$aru.name) == k][1]), character(1))
+    group.col <- plotutil_group_col(job, pd, "aru.name", job.label)
+    if (is.na(group.col)) next
+    pd$.name <- as.character(pd[[group.col]])
+    sets <- plotutil_set_names(job$plot.set, c(pd$.name, as.character(pd$aru.name)), job.label)
+    plot.set.val <- paste(sets, collapse = "; ")
+    if (length(sets)) {
+      by.aru <- !ak(pd$.name) %in% ak(sets) & ak(pd$aru.name) %in% ak(sets)
+      pd$.name[by.aru] <- as.character(pd$aru.name)[by.aru]
+      pd <- pd[ak(pd$.name) %in% ak(sets), , drop = FALSE]
+    }
+    miss <- sets[!ak(sets) %in% ak(pd$.name)]
+    if (length(miss)) cat(sprintf("NOTE: '%s' - $plot.set name(s) not found in data: %s.\n", job.label, paste(miss, collapse = ", ")))
+    facet.keys <- if (length(sets)) unique(ak(sets)) else unique(ak(pd$.name))
+    facet.keys <- facet.keys[facet.keys %in% ak(pd$.name)]
+    facet.labs <- vapply(facet.keys, function(k) pd$.name[ak(pd$.name) == k][1], character(1))
     names(facet.labs) <- facet.keys
     facet.labs[] <- plotutil_facet_relabel(stats::setNames(unname(facet.labs), unname(facet.labs)),
                                            plotutil_job_text(job, "facet.label"), job.label, "batz.plot.heatmap_aru.time")
-    pd$facet <- factor(facet.labs[ak(pd$aru.name)], levels = unname(facet.labs))
+    pd$facet <- factor(facet.labs[ak(pd$.name)], levels = unname(facet.labs))
 
-    date.start <- parse.flex.date(get.setting(job, "date.start"))
-    date.end   <- parse.flex.date(get.setting(job, "date.end"))
     pd$date.parsed <- parse.flex.date(pd$date.monitoringnight)
+    dw <- plotutil_date_window(get.setting(job, "date.start"), get.setting(job, "date.end"), pd$date.parsed, job.label)
+    date.start <- dw$start; date.end <- dw$end
+    if (!is.null(dw$days)) pd <- pd[as.numeric(pd$date.parsed) %in% as.numeric(dw$days), , drop = FALSE]
     pd <- pd[!is.na(pd$date.parsed) & pd$date.parsed >= date.start & pd$date.parsed <= date.end, , drop = FALSE]
 
     if (nrow(pd) == 0) {
@@ -669,8 +708,10 @@ batz.plot.heatmap_aru.time <- function(data,
     } else {
     sdb <- suntimes
     sdb$date.parsed <- parse.flex.date(sdb$date)
-    sdb <- sdb[ak(sdb$aru.name) %in% facet.keys, , drop = FALSE]
-    sdb$facet <- factor(facet.labs[ak(sdb$aru.name)], levels = unname(facet.labs))
+    fk <- ifelse(ak(sdb$aru.name) %in% facet.keys, ak(sdb$aru.name), ak(pd$.name)[match(ak(sdb$aru.name), ak(pd$aru.name))])   # the panel of each ARU
+    sdb <- sdb[!is.na(fk), , drop = FALSE]
+    sdb$facet <- factor(facet.labs[fk[!is.na(fk)]], levels = unname(facet.labs))
+    sdb <- sdb[!duplicated(data.frame(sdb$facet, sdb$date.parsed)), , drop = FALSE]
     sdb <- sdb[!is.na(sdb$date.parsed) & sdb$date.parsed >= date.start & sdb$date.parsed <= date.end, , drop = FALSE]
 
     if (nrow(sdb) == 0) {

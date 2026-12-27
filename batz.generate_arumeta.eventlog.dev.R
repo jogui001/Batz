@@ -16,7 +16,7 @@
 # `batz.<family>_<action>.<subject>()` convention (see preferences.md), the
 # part before "_" is the family and after is the action.subject - but the
 # family should be the operation VERB (as in `merge_temp.logger`,
-# `datawrangler_load.files`, and this function's own siblings
+# `prep_load.files`, and this function's own siblings
 # `generate_suntimes.arulist`/`generate.pltfr_bat`), not a noun. The
 # original name had `arumeta` (a noun - ARU metadata) as the family and
 # `generate.eventlog` as the action, which doesn't match that pattern.

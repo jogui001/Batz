@@ -75,7 +75,7 @@ try(batz.generate.pltfr_sm4(d, interval = 12))          # 5 to 60, divisible by 
 try(batz.generate.pltfr_sm4(d[, -4]))                    # missing $mic0.type
 
 ## ---- 6. scheduled recording: 0 for scheduled intervals with no checks (2026-11-07) ----
-## deployment history + schedules as made by batz.merge_sitevisit.acoustics() (dates in UTC)
+## deployment history + schedules as made by batz.prep_survey123.aru.list() (dates in UTC)
 dh <- data.frame(aru.name = "AYERS", site = "AYERS", visit.reason = c("deployment", "retrieval"),
                  date = as.POSIXct(c("2026-06-26 17:00:00", "2026-06-27 15:00:00"), tz = "UTC"),
                  aru.schedule = "USFWS.compliance", aru.schedule_new = "")
@@ -154,7 +154,7 @@ cat("\nALL TESTS PASSED - output in", dir.out, "\n")
 
 ## ---- real data: logs -> plot frame -> heatmap (edit the paths) ----------------
 # logs <- batz.merge_sm.logfiles(dir.load = dir.logs, dir.sub = TRUE)           # or read.csv("sm4.csv")
-# meta <- batz.merge_sitevisit.acoustics(dir.load = wd.Raw, dir.save = wd.out, project.name = "Bristol NH")
+# meta <- batz.prep_survey123.aru.list(dir.load = wd.Raw, dir.save = wd.out, project.name = "Bristol NH")
 # pf <- batz.generate.pltfr_sm4(logs$SM4, dir.save = wd.out, project.name = "Bristol NH",
 #                                   site.metadata = meta, suntimes = "Bristol NH_suntimes_20260601to20260731_20261106203223.csv")
 # suntimes <- read.csv("Bristol NH_suntimes_20260601to20260731_20261106203223.csv", check.names = FALSE)

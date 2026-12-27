@@ -12,7 +12,7 @@
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param aru.recode (optional, default = \code{NULL}) Data frame, default \code{NULL} (no recoding). Recodes
 #'   ARU names: column 1 = name in the file, column 2 = new name (read by
-#'   position, like \code{\link{batz.datawrangler_rename}}). Matching ignores
+#'   position, like \code{\link{batz.prep_rename}}). Matching ignores
 #'   case and outer spaces.
 #'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param community.recode (optional, default = \code{NULL}) Data frame, default \code{NULL}. Column 1 =
@@ -135,13 +135,13 @@
 #'                 check.names = FALSE)
 #' basecamp <- data.frame(old = c("Basecamp 6", "Basecamp 7"),
 #'                        new = c("KABC_06", "KABC_07"))
-#' south <- batz.datawrangler_format.vetted(raw, aru.recode = basecamp,
+#' south <- batz.prep_format.vetted(raw, aru.recode = basecamp,
 #'                                          project = "South",
 #'                                          latitude.sign = "south")
 #' }
 #'
 #' @export
-batz.datawrangler_format.vetted <- function(data,
+batz.prep_format.vetted <- function(data,
                                             aru.recode = NULL,
                                             community.recode = NULL,
                                             project.name = batz.util_session.default("project.name", ""),
@@ -163,12 +163,12 @@ batz.datawrangler_format.vetted <- function(data,
                                             beep.finished = "FALSE") {
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
-  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.datawrangler_format.vetted")
-  if (util_is.layered(aru.recode)) aru.recode <- util_df.layer(aru.recode, "aru.recode", "batz.datawrangler_format.vetted")
-  if (util_is.layered(community.recode)) community.recode <- util_df.layer(community.recode, "community.recode", "batz.datawrangler_format.vetted")
-  sv <- util_saver(save.auto, "batz.datawrangler_format.vetted")   # TRUE save / FALSE / "print" / "generate <n>"
+  if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.prep_format.vetted")
+  if (util_is.layered(aru.recode)) aru.recode <- util_df.layer(aru.recode, "aru.recode", "batz.prep_format.vetted")
+  if (util_is.layered(community.recode)) community.recode <- util_df.layer(community.recode, "community.recode", "batz.prep_format.vetted")
+  sv <- util_saver(save.auto, "batz.prep_format.vetted")   # TRUE save / FALSE / "print" / "generate <n>"
 
-  FN <- "batz.datawrangler_format.vetted"
+  FN <- "batz.prep_format.vetted"
   if (!is.data.frame(data)) stop(FN, ": `data` must be a data frame.", call. = FALSE)
   latitude.sign <- match.arg(tolower(latitude.sign), c("asis", "south", "north"))
   longitude.sign <- match.arg(tolower(longitude.sign), c("asis", "west", "east"))

@@ -8,6 +8,7 @@ batz.plot.heatmap_activity.site(
   data,
   fig.list = batz.util_session.default("fig.list"),
   aes.plotopts = batz.util_session.default("pltop", NULL),
+  sm.logs = NULL,
   project.name = batz.util_session.default("project.name", "new.project"),
   save.auto = TRUE,
   dir.save = getwd(),
@@ -37,7 +38,7 @@ A list (e.g. a workbook read one tab per element, or another function's list out
 \code{$plot.type}, \code{$plot.name}, \code{$plot.species},
 \code{$plot.set}, \code{$date.start}, \code{$date.end},
 \code{$xaxe.title}, \code{$yaxe.title}. Optional:
-\code{$plot.group}, \code{$group.labels}, \code{$site.exclude},
+\code{$plot.group}, \code{$plot.pool}, \code{$facet.label}, \code{$site.exclude},
 \code{$site.bold}. A row can also override any \code{aes.plotopts}
 parameter with a column of the same name (e.g. \code{$bin.minutes},
 \code{$time.start}). See Details.
@@ -51,7 +52,7 @@ skipped (NOTE). A fig.list with no \code{$plot} column has every
 row plotted (NOTE).
 \code{fig.list} can also be the path to a \code{.csv} or \code{.xlsx}
 (its \code{fig.list} tab), or a list of data frames such as the template
-workbook loaded with \code{batz.datawrangler_load.files()} (its
+workbook loaded with \code{batz.prep_load.files()} (its
 \code{$fig.list} table). Headers are matched ignoring case and
 "." / "_" / space (\code{time_start} is read as \code{$time.start}).
 A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
@@ -81,6 +82,11 @@ Text sizes and faces (rows \code{plot.title.size}, \code{plot.title.face},
 \code{legend.text.size}, \code{strip.text.size} (panel titles),
 \code{strip.text.face}): a blank row keeps the function's own value; the
 \code{.x} / \code{.y} rows override the general one for that axis.}
+
+\item{sm.logs}{(optional, default = \code{NULL}) Detector logs, to tell a night an ARU ran
+without a bat from a night it did not run: the output of
+\code{\link{batz.merge_sm.logfiles}}, or a folder of
+\verb{*_Summary*.txt} files. See "Monitoring nights" in Details.}
 
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{"new.project"}) Character, default \code{"new.project"}. First part
 of each saved file name.}
@@ -208,27 +214,63 @@ dropped, and exact duplicate rows are removed.}
 \code{data[[spp.id]]} ignoring case and outer spaces. Several species
 are pooled into one plot; the title joins them with " + ". Blank
 stops with an error; species not found give a NOTE.}
-\item{\code{$plot.group}}{Optional. Column of \code{data} that groups
-sites into blocks (e.g. \code{"community"}). Blank or absent = one
-block, no headings. A site with more than one value uses the first
-one (NOTE).}
-\item{\code{$plot.set}}{Sites to include: values of \code{$plot.group}
-when it is given (e.g. \code{"OLMN;KA"}), otherwise \code{$aru.name}
-values. Blocks are drawn in \code{$plot.set} order. Values not found
-give a NOTE. Blank = every site (blocks sorted).}
-\item{\code{$group.labels}}{Optional. Block headings as
-\code{"value=label"} pairs, e.g. \code{"OLMN=Kajiado;KA=NKRCP"}. A
-block without a label uses its own value.}
+\item{\code{$plot.set}}{
+Chooses which sites, ARUs or groups are in the plot; only these are
+plotted. Blank = all. Enter names from the \code{$plot.group} column,
+separated by ";" (e.g. \code{"CLERK; SUGARHILL; AYERS"}), or an
+\code{$aru.name} to plot only what that ARU recorded. They are drawn in
+the order listed. Upper / lower case and spaces around a name are
+ignored. A name that is not found is listed in a NOTE.}
+\item{\code{$plot.group}}{
+Optional. The column of \code{data} that holds the \code{$plot.set}
+names. Blank = \code{$aru.label}, or \code{$aru.name} if there are no
+labels (always \code{$aru.name} in \code{heatmap_aru.time} and
+\code{heatmap_activity.site}, and \code{$community} in
+\code{bar_activity.community}).}
+\item{\code{$plot.pool}}{
+Optional. How the data of the \code{$plot.set} names are treated. Blank
+= \code{"dodge"}. \code{"separate"}: one plot for each name.
+\code{"stacked"}: the names added into one bar, a colour for each.
+\code{"sum"}: the names added into one bar, in one colour.
+\code{"mean"}: the sum divided by the number of monitoring nights (each
+ARU counts once for every night it ran; for a one-day interval, the
+number of active ARUs). \code{"dodge"}: each name in its own bar,
+column or panel; a name that was out but has no data keeps its space,
+and 1/4 of a bar (setting \code{bar.spacer}) separates the dates.
+Heatmaps and \code{bar_activity.community} can't be \code{"stacked"},
+and \code{heatmap_aru.time} and \code{barfloat_detect.1st.last} show
+times, so only \code{"separate"} and \code{"dodge"}: any other value
+prints an ERROR and that row is not plotted. Was \code{$pool}: TRUE is
+read as \code{"sum"}, FALSE as \code{"dodge"} (WARNING).}
+\item{\code{$facet.label}}{
+Optional. Other names for the panels or blocks of the plot:
+\code{name=label} pairs separated by ";" (e.g.
+\code{"lano=Silver-haired; AllDet=All bats"} or
+\code{"South=Kajiado; North=NKRCP"}), or just labels in panel order.
+Case, spaces, dots and underscores in a name are ignored. Panels without
+a label keep their name; a name that matches no panel is listed in a NOTE. Also
+replaces the old \code{$group.labels} (still read, WARNING).}
 \item{\code{$site.exclude}}{Optional. Sites (\code{$aru.name}) to leave
 out.}
 \item{\code{$site.bold}}{Optional. Sites whose X-axis name is drawn in
 \code{site.bold.face}.}
-\item{\code{$date.start}, \code{$date.end}}{Monitoring nights to
-include (m/d/Y, Y-m-d, m/d/y or Y/m/d). Blank = no limit on that
-side.}
+\item{\code{$date.start}, \code{$date.end}}{
+First and last night of the plot (m/d/Y, Y-m-d or m/d/y). Blank = the
+first / last night in the data. Several dates separated by ";" in both
+(or in one, the other blank) are several windows, first with first and
+so on: only the nights in them are plotted.}
 \item{\code{$xaxe.title}, \code{$yaxe.title}}{Axis titles.}
 }
 A row that matches no records makes no plot (NOTE).
+
+\strong{Monitoring nights} (\code{$plot.pool = "mean"}). One monitoring night
+is one ARU on one night. The count comes from \code{data}'s own column when
+it has one (\code{$aru.monitoringnights_count} of
+\code{\link{batz.generate.pltfr_bat.calls}}, or
+\code{$monitoring.night_count}); \code{sm.logs} adds the nights an ARU ran but
+has no row in \code{data}. With neither, an ARU counts on the nights it has a
+record (NOTE). For data by week, month or year give \code{sm.logs} to
+\code{\link{batz.generate.pltfr_bat.calls}} instead.
 
 \strong{Records.} Records with a blank \code{$aru.name} or an unreadable
 \code{groupby.date} are dropped (NOTE). Records with no readable time

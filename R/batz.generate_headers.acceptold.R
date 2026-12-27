@@ -4,7 +4,7 @@
 #' spelling (\code{$header.old}), its current name (\code{$header.new}), and
 #' which \code{batz} functions accept it as input (\code{$functions.in}) or
 #' produced it as output (\code{$functions.out}).
-#' \code{\link{batz.datawrangler_headers.acceptold}} uses this table to
+#' \code{\link{batz.prep_headers.acceptold}} uses this table to
 #' rename old headers when data are loaded.
 #'
 #' @param dir.load (optional, default = \code{NULL}) Character, default \code{NULL}: the table carried by the
@@ -58,11 +58,11 @@
 #'   \item \code{NA} values become \code{""} and surrounding white space is
 #'     trimmed.
 #'   \item A blank \code{$header.new} means "known old header, no confirmed
-#'     replacement". \code{\link{batz.datawrangler_headers.acceptold}} never
+#'     replacement". \code{\link{batz.prep_headers.acceptold}} never
 #'     renames to a blank name; it leaves the column as is and warns.
 #' }
 #'
-#' @seealso \code{\link{batz.datawrangler_headers.acceptold}}
+#' @seealso \code{\link{batz.prep_headers.acceptold}}
 #'
 #' @examples
 #' \dontrun{

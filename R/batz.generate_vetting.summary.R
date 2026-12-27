@@ -3,7 +3,7 @@
 #' Makes \code{vetted.merged_summary.updated}: the same ARU x species
 #' summary as \code{vetted.merged_summary} from
 #' \code{\link{batz.merge_vetted.acoustics}}, from a merged table that has
-#' been changed since, e.g. after \code{\link{batz.datawrangler_rename_arulist}}
+#' been changed since, e.g. after \code{\link{batz.prep_rename.arulist}}
 #' added \code{$aru.label}. The ARU column is \code{$aru.name} or
 #' \code{$aru.label}.
 #'
@@ -74,11 +74,11 @@
 #'   assigned in the calling environment.
 #'
 #' @seealso \code{\link{batz.merge_vetted.acoustics}},
-#'   \code{\link{batz.datawrangler_rename_arulist}}
+#'   \code{\link{batz.prep_rename.arulist}}
 #'
 #' @examples
 #' \dontrun{
-#' vm <- batz.datawrangler_rename_arulist(vetted.merged, aru.list = "project_arulist.csv")
+#' vm <- batz.prep_rename.arulist(vetted.merged, aru.list = "project_arulist.csv")
 #' batz.generate_vetting.summary(vm, aru.name = "aru.label",
 #'                               dir.save = "path/to/out", project.name = "Norcross")
 #' head(vetted.merged_summary.updated)
@@ -114,7 +114,7 @@ batz.generate_vetting.summary <- function(data,
   pick <- function(h) { i <- match(hk(h), hk(names(data))); if (is.na(i)) NULL else data[[i]] }
   aru <- pick(aru.name)
   if (is.null(aru)) stop(FN, ": data has no $", aru.name, " column - use aru.name = \"",
-                         setdiff(c("aru.name", "aru.label"), aru.name), "\" or add it (e.g. with batz.datawrangler_rename_arulist()).",
+                         setdiff(c("aru.name", "aru.label"), aru.name), "\" or add it (e.g. with batz.prep_rename.arulist()).",
                          call. = FALSE)
   ids <- list(manid = pick("manid"), autoid.kp = pick("autoid.kp"), autoid.sb = pick("autoid.sb"))
   ids <- ids[!vapply(ids, is.null, logical(1))]

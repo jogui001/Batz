@@ -69,7 +69,7 @@
 #'   \item Columns are renamed: Species Manual ID to \code{$manid} (the
 #'     species the reviewer assigned to the file), k-Pro auto ID to
 #'     \code{$autoid.kp}, SonoBat auto ID to \code{$autoid.sb}.
-#'   \item \code{\link{batz.datawrangler_call.datetime}} combines
+#'   \item \code{\link{batz.prep_call.datetime}} combines
 #'     \code{$date} and \code{$time} into \code{$call.datetime}.
 #'   \item \code{$aru.label} is added right after \code{$aru.name} (see
 #'     "ARU labels").
@@ -550,7 +550,7 @@ batz.merge_vetted.acoustics <- function(aru.list = NULL,
                                         "date", "time")]
 
     ## $call.datetime
-    vetted.merged$call.datetime <- batz.datawrangler_call.datetime(
+    vetted.merged$call.datetime <- batz.prep_call.datetime(
       date = vetted.merged$date, time = vetted.merged$time)
 
     ## $aru.label (right after $aru.name): from aru.list, else $aru.name

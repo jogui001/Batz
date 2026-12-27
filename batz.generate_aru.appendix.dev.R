@@ -171,7 +171,7 @@ try(batz.generate_aru.appendix(file.data, word = FALSE, pdf = FALSE, template = 
 
 list.files(dir.out)
 
-## ---- TEST 5: data = the list returned by batz.merge_sitevisit.acoustics()
+## ---- TEST 5: data = the list returned by batz.prep_survey123.aru.list()
 ## ($headers.db is a list of tables, $file a character vector - only the data-frame
 ## elements are read as tabs), and sm4.data = the plot frame from batz.generate.pltfr_sm4() as a .csv
 d5 <- c(d, list(headers.db = list(a = data.frame(x = 1:3), b = data.frame(y = 1:5)), file = c(x = "a.xlsx")))

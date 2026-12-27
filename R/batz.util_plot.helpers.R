@@ -390,7 +390,7 @@ plotutil_split_facets <- function(entry, facet.raw, facet.header, fn.name) {
 plotutil_aes_style_col <- function(aes.plotopts, aes.style) {
   if (is.null(aes.style) || length(aes.style) != 1 || is.na(aes.style)) return(NA_character_)
   if (aes.style %in% names(aes.plotopts)) return(aes.style)
-  ## same name written another way ("Bristol NH" / bristol_nh, as batz.datawrangler_load.files() gives)
+  ## same name written another way ("Bristol NH" / bristol_nh, as batz.prep_load.files() gives)
   k <- function(v) gsub("[^a-z0-9]", "", tolower(v))
   hit <- names(aes.plotopts)[k(names(aes.plotopts)) == k(aes.style)]
   if (length(hit)) return(hit[1])
@@ -564,7 +564,7 @@ plotutil_default_plotopts <- function(fn) {
 #' The fig.list can also be given as the path to a \code{.csv} or
 #' \code{.xlsx} (its \code{fig.list} tab, else the first tab), or as a list
 #' of data frames such as the template workbook loaded with
-#' \code{batz.datawrangler_load.files()} (its \code{$fig.list} element, else
+#' \code{batz.prep_load.files()} (its \code{$fig.list} element, else
 #' the first data frame); a NOTE says which. Headers are matched to the
 #' fig.list headings of Batz_reference_db (FIGLIST_all) ignoring case and
 #' "." / "_" / space, so \code{time_start} is read as \code{$time.start}.
@@ -592,6 +592,7 @@ plotutil_figlist_na <- function(fig.list) {
     fig.list <- fig.list[[k]]
   }
   if (!is.data.frame(fig.list)) return(fig.list)
+  fig.list <- plotutil_figlist_renamed(fig.list)             # old $pool / $group.labels
   ## read.csv(check.names = TRUE) adds "X" to headers that start with a digit
   ## ("40khzmyo" -> "X40khzmyo"): take the "X" off again
   nm <- names(fig.list)

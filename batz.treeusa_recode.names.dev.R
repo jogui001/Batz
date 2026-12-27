@@ -62,7 +62,7 @@
 #     (Amelanchier arborea/canadensis/laevis), and "Filbert" ($common_two)
 #     by two (the two Corylus species). No parameter was requested to
 #     control tie-breaking for this function (unlike
-#     batz.datawrangler_rename's match.first) - defaulted to FIRST match in
+#     batz.prep_rename's match.first) - defaulted to FIRST match in
 #     scientific_name/common_one/common_two column order, then file row order (same
 #     "first match wins" convention already used elsewhere in this project
 #     when no tie-break rule is specified). Flagging this for Josh since an
@@ -104,7 +104,7 @@
 #   5. An input element with no match anywhere in the reference table is
 #      passed through UNCHANGED in every requested head.out column (same
 #      pass-through convention as batz.batusa_recode.names/
-#      batz.datawrangler_rename) - never NA, never an error.
+#      batz.prep_rename) - never NA, never an error.
 #   6. `treesmismatch.log` (per spec's literal column names/name, kept as
 #      given): built only when at least one input didn't match, with
 #      columns $input (each unique unmatched value), $missmatch.count (how

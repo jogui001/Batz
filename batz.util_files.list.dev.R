@@ -8,10 +8,10 @@
 # - every folder must exist (else the run stops, naming the missing ones);
 # - a file found more than once (a folder inside another, or given twice) is read once (NOTE);
 # - messages list the folders separated by "; ".
-# Functions: batz.datawrangler_load.files, batz.generate_arumeta.eventlog,
+# Functions: batz.prep_load.files, batz.generate_arumeta.eventlog,
 # batz.generate.pltfr_bat.calls, batz.generate_suntimes.arulist,
 # batz.generate_weatherunderground.arulist, batz.merge_aru.meta,
-# batz.merge_sitevisit.acoustics, batz.merge_sm.logfiles, batz.merge_sm4.logfiles,
+# batz.prep_survey123.aru.list, batz.merge_sm.logfiles, batz.merge_sm4.logfiles,
 # batz.merge_sm5.logfiles, batz.merge_temp.logger, batz.merge_vetted.acoustics,
 # batz.treeusa_recode.names.
 # =============================================================================
@@ -40,7 +40,7 @@ st <- batz.generate_suntimes.arulist(dir.load = c(wd.in, wd.out), dir.sub = TRUE
 stopifnot(identical(sort(st$arulist$aru.name), c("A1", "A2", "B1", "B2")))           # each file read once
 
 ## ---- TEST 3: a missing folder stops every function (no more "condition has length > 1") ----
-e <- try(batz.merge_sitevisit.acoustics(dir.load = c(wd.in, file.path(tempdir(), "no_such_folder"))), silent = TRUE)
+e <- try(batz.prep_survey123.aru.list(dir.load = c(wd.in, file.path(tempdir(), "no_such_folder"))), silent = TRUE)
 stopifnot(grepl("not found", e))
 
 ## ---- TEST 4: batz.generate.pltfr_bat.calls - aru.lists from several folders ------------

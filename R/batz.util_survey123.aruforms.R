@@ -3,7 +3,7 @@
 #' Returns a list of data frames, read from the package's copy of
 #' Batz_reference_db (tabs DB_s123.forms.quad, DB_s123.forms.habitat,
 #' DB_s123.forms.service, DB_s123.forms.Choices), used by
-#' \code{\link{batz.merge_sitevisit.acoustics}} to translate Survey123 ARU form
+#' \code{\link{batz.prep_survey123.aru.list}} to translate Survey123 ARU form
 #' exports to Batz headers. One data frame per tab of
 #' \code{Survey123_aruforms all headers.xlsx}:
 #' \describe{

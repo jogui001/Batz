@@ -9,7 +9,7 @@
 #' combination under the new header \code{$globalid_consolidate}.
 #'
 #' @param data (required) A data frame, a list of data frames (e.g. the output of
-#'   \code{\link{batz.merge_sitevisit.acoustics}}), or a character vector of
+#'   \code{\link{batz.prep_survey123.aru.list}}), or a character vector of
 #'   \code{.xlsx} / \code{.xls} / \code{.csv} file paths (every sheet of a
 #'   workbook is read). All tables are consolidated together, so a site's
 #'   earliest record is found across every table given.
@@ -80,19 +80,19 @@
 #' file is in the folder) or can't be read stops the function with "<file> is
 #' open in another program and cannot be loaded. Close it and re-run code."
 #'
-#' @seealso \code{\link{batz.merge_sitevisit.acoustics}}
+#' @seealso \code{\link{batz.prep_survey123.aru.list}}
 #'
 #' @examples
 #' \dontrun{
-#' m <- batz.merge_sitevisit.acoustics(dir.load = "C:/data/Survey123")
-#' m2 <- batz.datawrangler_consolidate.globalID(m[c("habitat", "service")])
+#' m <- batz.prep_survey123.aru.list(dir.load = "C:/data/Survey123")
+#' m2 <- batz.prep_consolidate.globalID(m[c("habitat", "service")])
 #' table(m2$service$globalid_consolidate)
 #'
-#' x <- batz.datawrangler_consolidate.globalID("C:/data/mergedsurvey123.xlsx")
+#' x <- batz.prep_consolidate.globalID("C:/data/mergedsurvey123.xlsx")
 #' }
 #'
 #' @export
-batz.datawrangler_consolidate.globalID <- function(data,
+batz.prep_consolidate.globalID <- function(data,
                                                    header.combo = c("project.name", "aru.name"),
                                                    header.dates = c("date.habitat.assessment", "date.deployment", "date"),
                                                    header.uniqueid = c("globalid"),
