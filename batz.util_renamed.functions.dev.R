@@ -20,4 +20,18 @@ f <- function() { utils::capture.output(batz.datawrangler_load.files(dir.load = 
 g <- function() { utils::capture.output(batz.prep_load.files(dir.load = dr, log.file = FALSE)); ls() }
 ok(identical(f(), g()) && "zz" %in% f() && !exists("zz", envir = globalenv(), inherits = FALSE), "load.files: objects appear where the old name was called")
 e <- tryCatch(q(batz.datawrangler_rename_arulist(al, data = d, not.an.input = 1)), error = conditionMessage); ok(grepl("unused argument", e[1]), "a wrong input still stops")
+## the appendix functions, renamed 2026-12-27
+for (k in c("aru", "capture")) {
+  o <- paste0("batz.generate_", k, ".appendix"); n <- paste0("batz.generate_appendix.", k)
+  ok(all(c(o, n) %in% getNamespaceExports("Batz")) && length(help(n, package = "Batz")) == 1 && length(help(o, package = "Batz")) == 0, paste(n, "exported and in the help files; old name exported only"))
+  x <- utils::capture.output(e <- tryCatch(eval(call(o, tempfile("none"))), error = conditionMessage)); y <- utils::capture.output(e2 <- tryCatch(eval(call(n, tempfile("none"))), error = conditionMessage))
+  ok(grepl(paste0("^WARNING: ", o, "\\(\\) was renamed ", n), x[1]) && gsub("none[0-9a-f]+", "", paste(e)) == gsub("none[0-9a-f]+", "", paste(e2)), paste(o, "gives a WARNING and runs the new function"))
+  ## settings files made before the rename: the old tab name is still read
+  tab <- paste0("pltop.generate_appendix.", k); old <- stats::setNames(list(data.frame(parameter = "p", default.value = "7")), paste0("pltop.generate_", k, ".appendix"))
+  f <- tempfile(fileext = ".xlsx"); openxlsx::write.xlsx(c(old, list(other = data.frame(a = 1))), f)
+  utils::capture.output({ a <- Batz:::plotutil_read_plotopts(old, n); b <- Batz:::plotutil_read_plotopts(f, n) })
+  ok(a$default.value == "7" && b$default.value == "7", paste("old settings tab read for", tab))
+  dp <- file.path(tempdir(), paste0("po", k)); x <- utils::capture.output(r <- batz.generate_plotopts(functions = paste0("generate_", k, ".appendix"), project.name = "", dir.save = dp, file.format = "csv"))
+  ok(identical(as.character(r), paste0(tab, ".csv")) && any(grepl("^WARNING", x)), paste("batz.generate_plotopts takes the old name and writes", tab))
+}
 cat("renamed functions: all passed\n")

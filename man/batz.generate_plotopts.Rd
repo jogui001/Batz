@@ -43,8 +43,8 @@ pooled workbook with a tab per function. Both: both.}
 
 \item{functions}{(optional, default = \code{""}) Character, default \code{""} (or \code{NULL}): every
 Batz plot function (\code{batz.plot.*}) and every other function with
-built-in settings (\code{batz.generate_aru.appendix},
-\code{batz.generate_capture.appendix}). Functions to
+built-in settings (\code{batz.generate_appendix.aru},
+\code{batz.generate_appendix.capture}). Functions to
 write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
 (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
 case and spaces are ignored, and a name that is part of exactly one plot
@@ -92,13 +92,13 @@ workbook, \verb{<project.name>_pltop.pooled.xlsx}, with one
 \verb{pltop.<function name without batz.plot.>} tab per function (these keep their names; there is no \code{data} tab),
 then \code{function.inputs} (one row per input: \code{$input}, \code{$value.entered}, \code{$value.used}) and
 \code{log} (everything the function printed, then its own log rows). Besides
-the plot functions, this covers \code{\link{batz.generate_aru.appendix}}
-(\verb{pltop.generate_aru.appendix}: captions, text settings, footnotes,
+the plot functions, this covers \code{\link{batz.generate_appendix.aru}}
+(\verb{pltop.generate_appendix.aru}: captions, text settings, footnotes,
 \code{service.events}, \code{sm4.data}), which reads the pooled workbook
 (with its \verb{pltop.bullseye_clutter.mic} and \verb{pltop.heatmap_aru.time}
 tabs) through its \code{aes.plotopts} argument.
-It also covers \code{\link{batz.generate_capture.appendix}}
-(\verb{pltop.generate_capture.appendix}).
+It also covers \code{\link{batz.generate_appendix.capture}}
+(\verb{pltop.generate_appendix.capture}).
 The \code{$override.value} column is named after the project
 (\code{project.name}). Edit that column of the copy to customise a
 project's plots, then pass the file as the function's
@@ -114,7 +114,7 @@ copy of the Batz tables: its \code{pltop.*} tabs, listed in the
 carries a copy of them (\code{\link{batz.util_refdb.sync}}), so the file
 written matches the installed version. They are the same settings each
 plot function uses when no \code{aes.plotopts} is given (for
-\code{batz.generate_aru.appendix} too).
+\code{batz.generate_appendix.aru} too).
 
 \strong{Copy.} Every column is written as text, as stored; no settings
 are added, removed or computed. Only the \code{$override.value} header is
@@ -151,10 +151,10 @@ batz.generate_plotopts(functions = "bullseye_clutter.mic",
                        project.name = "acme.wetlands.2026")
 
 # The ARU appendix settings: edit the acme.wetlands.2026 column, then pass the file
-batz.generate_plotopts(functions = "generate_aru.appendix", project.name = "acme.wetlands.2026",
+batz.generate_plotopts(functions = "generate_appendix.aru", project.name = "acme.wetlands.2026",
                        file.format = "csv", dir.save = "acme_project")
-# batz.generate_aru.appendix(data, project.name = "acme.wetlands.2026",
-#   pltop = "acme_project/acme.wetlands.2026_pltop.generate_aru.appendix.csv")
+# batz.generate_appendix.aru(data, project.name = "acme.wetlands.2026",
+#   pltop = "acme_project/acme.wetlands.2026_pltop.generate_appendix.aru.csv")
 }
 
 }

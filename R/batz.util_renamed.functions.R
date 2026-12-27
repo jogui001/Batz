@@ -1,4 +1,5 @@
-## Old function names that still work (2026-12-26, per Josh: batz.datawrangler_* renamed batz.prep_*).
+## Old function names that still work (2026-12-26, per Josh: batz.datawrangler_* renamed batz.prep_*;
+## 2026-12-27: batz.generate_aru.appendix / _capture.appendix renamed batz.generate_appendix.aru / .capture).
 ## Each prints a WARNING and runs the new function as if it had been called from the same place.
 ## batz.merge_sitevisit.acoustics() and batz.generate.aru.list_log.vettsheets() were merged into
 ## batz.prep_survey123.aru.list(): their old names run the part of it they did (always a new ARU list;
@@ -39,6 +40,14 @@ batz.datawrangler_rename <- function(...) util_renamed_call(sys.call(), "batz.da
 #' @noRd
 #' @export
 batz.datawrangler_rename_arulist <- function(...) util_renamed_call(sys.call(), "batz.datawrangler_rename_arulist", "batz.prep_rename.arulist", parent.frame())
+
+#' @noRd
+#' @export
+batz.generate_aru.appendix <- function(...) util_renamed_call(sys.call(), "batz.generate_aru.appendix", "batz.generate_appendix.aru", parent.frame())
+
+#' @noRd
+#' @export
+batz.generate_capture.appendix <- function(...) util_renamed_call(sys.call(), "batz.generate_capture.appendix", "batz.generate_appendix.capture", parent.frame())
 
 ## inputs of a merged function's old name: unnamed ones get the old function's argument names, in its order
 util_merged_args <- function(a, order.old) {

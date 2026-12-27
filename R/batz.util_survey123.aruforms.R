@@ -9,7 +9,7 @@
 #' \describe{
 #'   \item{\code{$quad}, \code{$habitat}, \code{$service}}{\code{aru.<tab>_batz.headers}
 #'     (the tab plus the header, e.g. \code{aru.quad$aru.name}; some tabs share a
-#'     header that functions such as \code{batz.generate_aru.appendix} use at
+#'     header that functions such as \code{batz.generate_appendix.aru} use at
 #'     different times), \code{batz.headers} (the header used in the Batz
 #'     package), then one column per form version (\code{forest_2026},
 #'     \code{inland_2026}, \code{service_2026}) holding that version's

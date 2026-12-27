@@ -26,16 +26,16 @@
 #'   list of data frames, e.g. the pooled workbook from
 #'   \code{\link{batz.generate_plotopts}} (\verb{<project.name>_pltop.pooled.xlsx})
 #'   or its tabs read into R. Three tables (tabs) are read:
-#'   \code{pltop.generate_aru.appendix} (captions, table text settings,
+#'   \code{pltop.generate_appendix.aru} (captions, table text settings,
 #'   footnotes, \code{service.events}, \code{sm4.data}, \code{photo.width},
 #'   \code{photo.height}, \code{photo.labels}, \code{show.time}; see Details,
-#'   \strong{Settings in pltop.generate_aru.appendix}),
+#'   \strong{Settings in pltop.generate_appendix.aru}),
 #'   \code{pltop.bullseye_clutter.mic} (passed to
 #'   \code{\link{batz.plot.bullseye_clutter.mic}}) and
 #'   \code{pltop.heatmap_aru.time} (passed to
 #'   \code{\link{batz.plot.heatmap_aru.time}}). A table that is not there
 #'   gives the built-in one (NOTE). One data frame or \code{.csv} is read as
-#'   the \code{pltop.generate_aru.appendix} table, and the two plots use
+#'   the \code{pltop.generate_appendix.aru} table, and the two plots use
 #'   their built-in tables (NOTE). Default \code{NULL}: every table built in
 #'   (Batz_reference_db, carried by the package). Columns of each table:
 #'   \code{category}, \code{parameter}, \code{default.value}, the
@@ -126,7 +126,7 @@
 #'   \code{aes.plotopts} (WARNING). The old arguments \code{service.events},
 #'   \code{sm4.data}, \code{text.*}, \code{photo.width}, \code{photo.height},
 #'   \code{photo.labels} and \code{show.time} given one value are used in place of
-#'   their \code{pltop.generate_aru.appendix} parameter (WARNING naming it;
+#'   their \code{pltop.generate_appendix.aru} parameter (WARNING naming it;
 #'   NULL is ignored); \code{plotopts.bullseye} and
 #'   \code{plotopts.sm4heatmap} = NULL are ignored (NOTE), other values stop
 #'   (their tables go in \code{aes.plotopts}); any other name stops as unknown.
@@ -289,7 +289,7 @@
 #' markers is used whole, in its own order, and \code{layout} is ignored
 #' (NOTE).
 #'
-#' \strong{Settings in pltop.generate_aru.appendix} (a table of
+#' \strong{Settings in pltop.generate_appendix.aru} (a table of
 #' \code{aes.plotopts}). Each value is the \code{aes.style} column when not
 #' blank, else the \code{default.value}, else the default below.
 #' \itemize{
@@ -349,7 +349,7 @@
 #'
 #' \strong{Captions and footnotes.} Captions are Word captions (a
 #' \code{SEQ Figure} field) in the Caption style: "Figure n: <caption>",
-#' with the caption text from \code{pltop.generate_aru.appendix}. In a caption, \code{<ARU.LABEL>},
+#' with the caption text from \code{pltop.generate_appendix.aru}. In a caption, \code{<ARU.LABEL>},
 #' \code{<$date.deployment>} or any \code{<name>} / \code{<$name>} that is a
 #' \code{$sites} column (spaces, case and punctuation ignored) is replaced by
 #' the site's value; \code{<$date.recovery>} is the retrieval date, else the
@@ -360,7 +360,7 @@
 #' and East, 5 South and West). In the collated file figure numbers run on
 #' from site to site; separate files start at Figure 1. The three
 #' footnotes (Status Check Timing, Status Check Hardware, Staff) take their
-#' text from \code{pltop.generate_aru.appendix}; they are marked with symbols (\code{*}, dagger,
+#' text from \code{pltop.generate_appendix.aru}; they are marked with symbols (\code{*}, dagger,
 #' double dagger, section, pilcrow, double bar, then doubled) in order of
 #' first use, footnotes with the same text share a symbol, footnote text is
 #' not bold, and a footnote whose table is not in \code{layout} is left out.
@@ -372,7 +372,7 @@
 #' -> \code{SD cards swapped, Location Moved}. Personnel codes are kept
 #' (\code{BRF, ECG}); the Staff footnote lists the names. Dates are
 #' \code{m/d/yyyy} (\code{m/d/yyyy hh:mm} with \code{show.time = TRUE} in
-#' \code{pltop.generate_aru.appendix}).
+#' \code{pltop.generate_appendix.aru}).
 #' Heights and distances are meters with the unit (\code{"4 m"}), over
 #' 1000 m in km (\code{"1.5 km"}). \code{"NA"}, \code{"N/A"} (any case)
 #' count as blank.
@@ -482,7 +482,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' batz.generate_aru.appendix(
+#' batz.generate_appendix.aru(
 #'   data = "FY26_SevenIslands_NABat_Aru_DeploymentService.xlsx",
 #'   client = "Wildlife Management Institute", client.contact = "Meghan Gilbart",
 #'   project.name = "NA Bat", project.label = "Maine NABAT",
@@ -494,13 +494,13 @@
 #'   aes.style = "NA Bat")
 #'
 #' # tables only, two pages, own captions/footnotes
-#' batz.generate_aru.appendix(data = "NABAT Test Data", project.name = "NA Bat",
+#' batz.generate_appendix.aru(data = "NABAT Test Data", project.name = "NA Bat",
 #'   layout = c("project info", "detector info", "break", "recovery date", "Habitat Assessment"),
-#'   aes.plotopts = "pltop.generate_aru.appendix.csv")   # one table: the plots use their built-in settings
+#'   aes.plotopts = "pltop.generate_appendix.aru.csv")   # one table: the plots use their built-in settings
 #' }
 #'
 #' @export
-batz.generate_aru.appendix <- function(data,
+batz.generate_appendix.aru <- function(data,
                                        aes.plotopts = batz.util_session.default("pltop", NULL),
                                        equipment.inventory = NULL,
                                        project.name = batz.util_session.default("project.name", ""),
@@ -530,10 +530,10 @@ batz.generate_aru.appendix <- function(data,
                                        beep.finished = "FALSE") {
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
-  if (util_is.layered(equipment.inventory)) equipment.inventory <- util_df.layer(equipment.inventory, "equipment.inventory", "batz.generate_aru.appendix")
-  FN <- "batz.generate_aru.appendix"
+  if (util_is.layered(equipment.inventory)) equipment.inventory <- util_df.layer(equipment.inventory, "equipment.inventory", "batz.generate_appendix.aru")
+  FN <- "batz.generate_appendix.aru"
   ## old arguments: pltop (renamed aes.plotopts) is still read (WARNING); the
-  ## settings that moved to the pltop.generate_aru.appendix table, and the two
+  ## settings that moved to the pltop.generate_appendix.aru table, and the two
   ## removed plot-settings arguments, stop with what to do instead
   dots <- list(...)
   if ("pltop" %in% names(dots)) {
@@ -558,13 +558,13 @@ batz.generate_aru.appendix <- function(data,
              text.format_captions = "table.caption.face",
              photo.height = "photo.height", photo.labels = "photo.labels", photo.width = "photo.width",
              show.time = "show.time")
-  ## a moved setting given in the call as one value: used in place of its pltop.generate_aru.appendix value (WARNING)
+  ## a moved setting given in the call as one value: used in place of its pltop.generate_appendix.aru value (WARNING)
   call.over <- list()
   for (o in intersect(names(dots), names(moved))) {
     v <- dots[[o]]
-    if (is.null(v)) { cat(sprintf("NOTE: %s - %s is now the pltop.generate_aru.appendix setting %s - NULL ignored.\n", FN, o, moved[[o]])); dots[[o]] <- NULL; next }
+    if (is.null(v)) { cat(sprintf("NOTE: %s - %s is now the pltop.generate_appendix.aru setting %s - NULL ignored.\n", FN, o, moved[[o]])); dots[[o]] <- NULL; next }
     if ((is.character(v) || is.logical(v) || is.numeric(v)) && length(v) == 1) {
-      cat(sprintf("WARNING: %s - %s is now the pltop.generate_aru.appendix setting %s - the value given here (%s) is used; set it in that table instead.\n",
+      cat(sprintf("WARNING: %s - %s is now the pltop.generate_appendix.aru setting %s - the value given here (%s) is used; set it in that table instead.\n",
                   FN, o, moved[[o]], as.character(v)))
       call.over[[moved[[o]]]] <- as.character(v); dots[[o]] <- NULL
     }
@@ -572,7 +572,7 @@ batz.generate_aru.appendix <- function(data,
   if (length(dots)) {
     nm <- names(dots); if (is.null(nm)) nm <- rep("", length(dots))
     old <- intersect(nm, names(moved))
-    if (length(old)) stop(FN, ": ", paste(old, collapse = ", "), " moved to the pltop.generate_aru.appendix settings table (",
+    if (length(old)) stop(FN, ": ", paste(old, collapse = ", "), " moved to the pltop.generate_appendix.aru settings table (",
                           paste0(old, " -> ", moved[old], collapse = "; "),
                           "). Set that parameter in the aes.style column of that table in aes.plotopts instead.", call. = FALSE)
     stop(FN, ": unknown argument(s): ", paste(ifelse(nzchar(nm), nm, "(unnamed)"), collapse = ", "), call. = FALSE)
@@ -617,12 +617,12 @@ batz.generate_aru.appendix <- function(data,
   cat(FN, " layout: header, ", paste(lay, collapse = ", "), "\n", sep = "")
 
   ## --- aes.plotopts: one object with every settings table the appendix uses -----
-  ## pltop.generate_aru.appendix (captions, text settings, footnotes, service.events,
+  ## pltop.generate_appendix.aru (captions, text settings, footnotes, service.events,
   ## sm4.data), pltop.bullseye_clutter.mic and pltop.heatmap_aru.time. A workbook path
   ## or a named list of tables (e.g. the pooled workbook from batz.generate_plotopts()):
   ## each table read from its tab; a tab that is not there gives the built-in table
-  ## (NOTE). One data frame or .csv: the pltop.generate_aru.appendix table only.
-  pltop.tab <- "pltop.generate_aru.appendix"
+  ## (NOTE). One data frame or .csv: the pltop.generate_appendix.aru table only.
+  pltop.tab <- "pltop.generate_appendix.aru"
   ao <- aes.plotopts
   ao.multi <- (is.list(ao) && !is.data.frame(ao)) ||
     (is.character(ao) && length(ao) >= 1 && !is.na(ao[1]) && grepl("\\.xlsx?$", ao[1], ignore.case = TRUE))
@@ -632,7 +632,7 @@ batz.generate_aru.appendix <- function(data,
   ao.read <- function(tab, fn) {                   # one table of aes.plotopts, NULL when not there
     if (is.null(ao)) return(NULL)
     if (!ao.multi) return(if (fn == FN) plotutil_read_plotopts(ao, fn) else NULL)
-    if (!tolower(tab) %in% tolower(ao.tabs)) {
+    if (!any(tolower(c(tab, plotutil_old_tab(tab))) %in% tolower(ao.tabs))) {
       cat("NOTE: ", FN, " - aes.plotopts has no ", tab, " table - the built-in settings are used for it.\n", sep = "")
       return(NULL)
     }
@@ -737,11 +737,11 @@ batz.generate_aru.appendix <- function(data,
                              pl.get("table.caption.face", ""), "table.caption.*"))
 
   if (!requireNamespace("officer", quietly = TRUE) || !requireNamespace("xml2", quietly = TRUE)) {
-    stop("batz.generate_aru.appendix() needs the 'officer' and 'xml2' packages: install.packages(\"officer\")",
+    stop("batz.generate_appendix.aru() needs the 'officer' and 'xml2' packages: install.packages(\"officer\")",
          call. = FALSE)
   }
   if (!isTRUE(word) && !isTRUE(pdf)) stop("At least one of `word` and `pdf` must be TRUE.", call. = FALSE)
-  ## photo size and labels: pltop.generate_aru.appendix photo.width / photo.height / photo.labels
+  ## photo size and labels: pltop.generate_appendix.aru photo.width / photo.height / photo.labels
   for (a in c("photo.width", "photo.height")) {
     v <- suppressWarnings(as.numeric(pl.get(a, if (a == "photo.width") "3.1" else "4")))
     if (length(v) != 1 || is.na(v) || v <= 0)
@@ -999,7 +999,7 @@ batz.generate_aru.appendix <- function(data,
   if (is.null(equipment.inventory)) {
     equipment.inventory <- tryCatch(batz.db("equipment.inventory"), error = function(e) NULL)
     if (!is.null(equipment.inventory))
-      cat("NOTE: batz.generate_aru.appendix - no equipment.inventory given: the built-in inventory (Batz_reference_db, DB_equipment.inventory) is used.\n")
+      cat("NOTE: batz.generate_appendix.aru - no equipment.inventory given: the built-in inventory (Batz_reference_db, DB_equipment.inventory) is used.\n")
   } else if (isFALSE(equipment.inventory)) {
     equipment.inventory <- NULL
   }
@@ -1727,7 +1727,7 @@ batz.generate_aru.appendix <- function(data,
       }
     }
   } else {
-    for (s in sites) site.values[[s]]$figure.sm4 <- if (is.null(sm4.data)) "No SM4 log data given (sm4.data in pltop.generate_aru.appendix)" else
+    for (s in sites) site.values[[s]]$figure.sm4 <- if (is.null(sm4.data)) "No SM4 log data given (sm4.data in pltop.generate_appendix.aru)" else
       "No pltop.heatmap_aru.time settings found (aes.plotopts or built-in)"
   }
 
@@ -1932,7 +1932,7 @@ batz.generate_aru.appendix <- function(data,
       xml2::xml_set_attr(xml2::xml_add_child(rpr, "w:szCs"), "w:val", as.character(round(v$size * 2)))
     }
     if (found == 0 && !styles.warned) {
-      cat("NOTE: batz.generate_aru.appendix - the template has no Batz Heading / Batz Label / Batz Data styles: text.* settings only change the captions.\n")
+      cat("NOTE: batz.generate_appendix.aru - the template has no Batz Heading / Batz Label / Batz Data styles: text.* settings only change the captions.\n")
       styles.warned <<- TRUE
     }
     xml2::write_xml(sx, f)

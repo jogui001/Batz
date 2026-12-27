@@ -343,6 +343,6 @@ batz.plot.bullseye_clutter.mic(data = cover, mic = mic, aes.plotopts = aes.ploto
 }
 \seealso{
 \code{\link{batz.generate_plotopts}} (settings file),
-\code{\link{batz.generate_aru.appendix}} (uses this function for its
+\code{\link{batz.generate_appendix.aru}} (uses this function for its
 habitat-cover figure).
 }

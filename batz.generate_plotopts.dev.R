@@ -10,11 +10,11 @@ library(Batz)
 
 dir.out <- file.path(tempdir(), "plotopts_test"); dir.create(dir.out, showWarnings = FALSE)
 
-## 1. Every function with built-in settings: 13 batz.plot functions + batz.generate_aru.appendix
+## 1. Every function with built-in settings: 13 batz.plot functions + batz.generate_appendix.aru
 f <- batz.generate_plotopts(project.name = "acme.2026", dir.save = dir.out)
 print(f)                                                    # 14 CSVs, then acme.2026_pltop.pooled.xlsx
 stopifnot(length(f) == 16, f[16] == "acme.2026_pltop.pooled.xlsx",
-          "acme.2026_pltop.generate_aru.appendix.csv" %in% f)
+          "acme.2026_pltop.generate_appendix.aru.csv" %in% f)
 x <- read.csv(file.path(dir.out, f[1]), check.names = FALSE)
 ## the override.value column is named after the project (2026-11-10)
 stopifnot(identical(names(x), c("category", "parameter", "default.value", "acme.2026", "notes")))
@@ -68,21 +68,21 @@ stopifnot(grepl("matches several", e))                     # bar_vegetation.spec
 e <- try(batz.generate_plotopts(functions = "heatmap_aru.time", plot = TRUE, dir.save = dir.out), silent = TRUE)
 stopifnot(grepl("unknown argument\\(s\\): plot", e))
 
-## 9. batz.generate_aru.appendix settings (2026-12-08): the project copy replaces Batz:::batz.db()
-f10 <- batz.generate_plotopts(functions = "generate_aru.appendix", project.name = "acme.2026", file.format = "csv", dir.save = dir.out)
-stopifnot(identical(f10, "acme.2026_pltop.generate_aru.appendix.csv"))
+## 9. batz.generate_appendix.aru settings (2026-12-08): the project copy replaces Batz:::batz.db()
+f10 <- batz.generate_plotopts(functions = "generate_appendix.aru", project.name = "acme.2026", file.format = "csv", dir.save = dir.out)
+stopifnot(identical(f10, "acme.2026_pltop.generate_appendix.aru.csv"))
 ap <- read.csv(file.path(dir.out, f10), check.names = FALSE, colClasses = "character", na.strings = character(0))
 stopifnot(identical(names(ap), c("category", "parameter", "default.value", "acme.2026", "notes")),
           all(c("service.events", "sm4.data", "table.data.size") %in% ap$parameter) &&
           !any(c("pltop.bullseye_clutter.mic", "pltop.heatmap_aru.time") %in% ap$parameter),   # plot tables are tabs of aes.plotopts
-          identical(ap$parameter, Batz:::batz.db("plotopts.batz.generate_aru.appendix")$parameter))
+          identical(ap$parameter, Batz:::batz.db("plotopts.batz.generate_appendix.aru")$parameter))
 ## edit the project column, then pass the pooled workbook (or this file) as aes.plotopts, with aes.style = "acme.2026":
 # ap$acme.2026[ap$parameter == "service.events"] <- "note"
 # ap$acme.2026[ap$parameter == "sm4.data"] <- "C:/.../acme_plfr.sm4.csv"
 # write.csv(ap, file.path(dir.out, f10), row.names = FALSE)
-# batz.generate_aru.appendix(data, project.name = "acme.2026", pltop = file.path(dir.out, f10))
-## "aru.appendix" is read as batz.generate_aru.appendix (NOTE)
+# batz.generate_appendix.aru(data, project.name = "acme.2026", pltop = file.path(dir.out, f10))
+## the old name "aru.appendix" is read as batz.generate_appendix.aru (WARNING)
 out <- capture.output(f11 <- batz.generate_plotopts(functions = "aru.appendix", project.name = "", file.format = "csv", dir.save = dir.out))
-stopifnot(identical(f11, "pltop.generate_aru.appendix.csv"), any(grepl("read as batz.generate_aru.appendix", out)))
+stopifnot(identical(f11, "pltop.generate_appendix.aru.csv"), any(grepl("read as batz.generate_appendix.aru", out)))
 
 cat("\nALL TESTS PASSED\n")

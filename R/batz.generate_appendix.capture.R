@@ -2,11 +2,12 @@
 #'
 #' Reads the Survey123 capture-site assessment and net metadata of a project
 #' and writes one capture site report ("appendix") per site from a Word
-#' template, in the same way as \code{\link{batz.generate_aru.appendix}} does
+#' template, in the same way as \code{\link{batz.generate_appendix.aru}} does
 #' for ARU sites: project information, habitat assessment, site drawing, the
 #' table of capture locations, and a setup photo of every net and harp trap.
 #'
-#' @param data (required) The capture-site workbook (\code{.xlsx}), a folder
+#' @param data (required) The workbook of \code{\link{batz.prep_survey123.capture}()}
+#'   or the capture-site workbook (\code{.xlsx}), a folder
 #'   holding it (sub-folders searched, \code{Archive} folders skipped; the
 #'   newest workbook with a \code{Capture_Site} tab, one that also has
 #'   \code{Net_Metadata} first), or a named list of its tabs. Tabs used:
@@ -15,7 +16,7 @@
 #'   A folder is also used as \code{photo.dir} when that is \code{NULL}.
 #' @param aes.plotopts (optional, default = \code{pltop} if that object is in your R session, else \code{NULL}) The
 #'   settings: an \code{.xlsx} or named list with a
-#'   \code{pltop.generate_capture.appendix} table (e.g. the pooled workbook
+#'   \code{pltop.generate_appendix.capture} table (e.g. the pooled workbook
 #'   from \code{\link{batz.generate_plotopts}}), or that table as a data frame
 #'   or \code{.csv}. \code{NULL}, or a table not there: the built-in settings
 #'   (Batz_reference_db). See Details, "Settings".
@@ -128,7 +129,7 @@
 #' is as large as fits, up to the size in the settings, and a page's photos are
 #' made smaller when they would not fit with their captions.
 #'
-#' \strong{Settings} (\code{pltop.generate_capture.appendix}). Captions:
+#' \strong{Settings} (\code{pltop.generate_appendix.capture}). Captions:
 #' \code{appendix.title}, \code{site.drawing}, \code{capture.net},
 #' \code{capture.harp}, where \code{<Site.label>}, \code{<Site>},
 #' \code{<Comments>} (\code{Net_Metadata$Comments}) and, for nets and harp
@@ -138,22 +139,22 @@
 #' \code{personal}. Photos: \code{photo.width}, \code{photo.height},
 #' \code{drawing.width}, \code{drawing.height} (inches),
 #' \code{photos.per.page}. A project copy is made with
-#' \code{batz.generate_plotopts(functions = "generate_capture.appendix")}.
+#' \code{batz.generate_plotopts(functions = "generate_appendix.capture")}.
 #'
-#' @seealso \code{\link{batz.generate_aru.appendix}}, \code{\link{batz.generate_plotopts}}
+#' @seealso \code{\link{batz.generate_appendix.aru}}, \code{\link{batz.generate_plotopts}}
 #'
 #' @examples
 #' \dontrun{
 #' ## one site, as an example
-#' batz.generate_capture.appendix(data = "4data 2026/1Raw", project.name = "KAWW",
+#' batz.generate_appendix.capture(data = "4data 2026/1Raw", project.name = "KAWW",
 #'                                project.code = "MAMM-FE24-078",
 #'                                site.name = "Lunksoos", collate = FALSE)
 #' ## every site, one file each and one file with all
-#' batz.generate_capture.appendix(data = "4data 2026/1Raw", project.name = "KAWW")
+#' batz.generate_appendix.capture(data = "4data 2026/1Raw", project.name = "KAWW")
 #' }
 #'
 #' @export
-batz.generate_capture.appendix <- function(data,
+batz.generate_appendix.capture <- function(data,
                                            aes.plotopts = batz.util_session.default("pltop", NULL),
                                            project.name = batz.util_session.default("project.name", ""),
                                            save.auto = TRUE,
@@ -178,7 +179,7 @@ batz.generate_capture.appendix <- function(data,
                                            word = TRUE,
                                            beep.finished = "FALSE") {
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
-  FN <- "batz.generate_capture.appendix"
+  FN <- "batz.generate_appendix.capture"
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "print" / "generate <n>"
   for (p in c("officer", "xml2")) if (!requireNamespace(p, quietly = TRUE))
     stop(FN, " needs the '", p, "' package: install.packages(\"", p, "\")", call. = FALSE)
@@ -203,12 +204,12 @@ batz.generate_capture.appendix <- function(data,
   while (length(lay) && utils::tail(lay, 1) == "break") lay <- utils::head(lay, -1)
   cat(FN, " layout: header, ", paste(lay, collapse = ", "), "\n", sep = "")
 
-  ## --- settings: the pltop.generate_capture.appendix table -------------------
+  ## --- settings: the pltop.generate_appendix.capture table -------------------
   po <- plotutil_read_plotopts(aes.plotopts, FN)
   if (is.null(po)) po <- batz.db(paste0("plotopts.", FN))
   names(po) <- tolower(trimws(names(po)))
   if (!all(c("parameter", "default.value") %in% names(po)))
-    stop(FN, ": the pltop.generate_capture.appendix table needs the columns parameter and default.value.", call. = FALSE)
+    stop(FN, ": the pltop.generate_appendix.capture table needs the columns parameter and default.value.", call. = FALSE)
   po.val <- clean(po$default.value)
   st.col <- plotutil_aes_style_col(po, tolower(aes.style))
   if (is.na(st.col)) st.col <- names(po)[key(names(po)) == key(project.name) & nzchar(key(project.name))][1]   # a project copy's column
@@ -220,7 +221,7 @@ batz.generate_capture.appendix <- function(data,
   }
   set.num <- function(param, default) {
     v <- suppressWarnings(as.numeric(set(param, default)))
-    if (is.na(v) || v <= 0) stop(FN, ": pltop.generate_capture.appendix ", param, " must be a number greater than 0.", call. = FALSE)
+    if (is.na(v) || v <= 0) stop(FN, ": pltop.generate_appendix.capture ", param, " must be a number greater than 0.", call. = FALSE)
     v
   }
   photo.width <- set.num("photo.width", 6.3); photo.height <- set.num("photo.height", 4.1)
@@ -290,7 +291,7 @@ batz.generate_capture.appendix <- function(data,
   num6 <- function(x) { v <- suppressWarnings(as.numeric(x)); ifelse(is.na(v), "", sprintf("%.6f", v)) }
   uniq <- function(x, sep = "; ") { x <- clean(x); x <- x[nzchar(x)]; paste(x[!duplicated(tolower(x))], collapse = sep) }
   items <- function(x) { x <- trimws(unlist(strsplit(clean(x), "\\s*[,;]\\s*|\\s+and\\s+"))); x[nzchar(x)] }
-  ## species spelled one letter off another name take the spelling recorded most often (as in batz.generate_aru.appendix)
+  ## species spelled one letter off another name take the spelling recorded most often (as in batz.generate_appendix.aru)
   sp.col <- list(dom = "Dominant Tree Species", all = "Other Tree Species Present",
                  udom = "Dominant Understory Species", uall = c("Other Understory Species Present", "All Understory Species"))
   vocab <- unlist(lapply(sp.col, function(h) items(g(tabs$capture.site, h))))
@@ -601,6 +602,7 @@ capture.read.tabs <- function(data, FN) {
     })
     names(out) <- names(rx)
   }
+  out <- stats::setNames(lapply(names(out), function(t) s123.capture.unprep(out[[t]], t)), names(out))     # a batz.prep_survey123.capture() workbook
   for (t in c("capture.site", "net.metadata")) if (is.null(out[[t]]))
     stop(FN, ": no ", if (t == "capture.site") "Capture_Site" else "Net_Metadata", " tab in data.", call. = FALSE)
   out <- lapply(out, function(d) if (is.null(d)) NULL else d[, !duplicated(capture.key(names(d))) & nzchar(capture.key(names(d))), drop = FALSE])
@@ -679,7 +681,7 @@ capture.photo.date <- function(f) {
 #' @keywords internal
 #' @noRd
 capture.photo.prep <- function(f, img.dir) {
-  if (!requireNamespace("magick", quietly = TRUE)) stop("batz.generate_capture.appendix needs the 'magick' package for photos.", call. = FALSE)
+  if (!requireNamespace("magick", quietly = TRUE)) stop("batz.generate_appendix.capture needs the 'magick' package for photos.", call. = FALSE)
   tryCatch({
     im <- magick::image_read(f)
     im <- if ("image_auto_orient" %in% getNamespaceExports("magick")) magick::image_auto_orient(im) else magick::image_orient(im)

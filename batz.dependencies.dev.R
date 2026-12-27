@@ -6,7 +6,7 @@
 # 2. the replacements give the same output as the packages they replaced:
 #    - colorspace palettes  -> grDevices::hcl.colors()   (batz.plot.heatmap_activity.species)
 #    - png::readPNG icons   -> magick                    (batz.plot.bullseye_clutter.mic)
-#    - png trim of Figure 4 -> magick                    (batz.generate_aru.appendix)
+#    - png trim of Figure 4 -> magick                    (batz.generate_appendix.aru)
 #    - writexl              -> openxlsx only             (batz.prep_survey123.aru.list)
 # Steps 2a-2b compare against colorspace / png, so install those two only to
 # run this check: install.packages(c("colorspace", "png"))

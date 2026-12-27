@@ -216,7 +216,7 @@ nothing else is replaced.
 \code{\link{batz.merge_vetted.acoustics}()} ->
 \code{\link{batz.generate.pltfr_bat.calls}()} -> \code{batz.plot.*}. Its
 Survey123 workbook is also the input of
-\code{\link{batz.generate_aru.appendix}()} and
+\code{\link{batz.generate_appendix.aru}()} and
 \code{\link{batz.generate.pltfr_sm4}()}. It replaces
 \code{batz.merge_sitevisit.acoustics()} and
 \code{batz.generate.aru.list_log.vettsheets()}.
@@ -368,7 +368,7 @@ headers.xlsx}: for tabs \code{quad}, \code{habitat}, \code{service}, the
 Batz header (\code{batz.headers}), the tab-qualified header
 (\code{aru.<tab>_batz.headers}, e.g. \code{aru.quad$aru.name}, since some
 tabs share a header that different functions such as
-\code{batz.generate_aru.appendix()} use at different times) and one column
+\code{batz.generate_appendix.aru()} use at different times) and one column
 per form version (e.g. \code{forest_2026}, \code{inland_2026},
 \code{service_2026}) giving that version's Survey123 header. Tab
 \code{Choices}: \code{$list_name}, \code{$name} (the Survey123 code) and

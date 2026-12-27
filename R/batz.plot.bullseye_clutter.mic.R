@@ -249,7 +249,7 @@
 #'   \code{$ggplots} (the combined \code{patchwork} figure for each ARU).
 #'
 #' @seealso \code{\link{batz.generate_plotopts}} (settings file),
-#'   \code{\link{batz.generate_aru.appendix}} (uses this function for its
+#'   \code{\link{batz.generate_appendix.aru}} (uses this function for its
 #'   habitat-cover figure).
 #'
 #' @section Axis labels:

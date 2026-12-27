@@ -40,7 +40,7 @@ expected.order <- function(fm) {
 
 ns <- readLines("NAMESPACE")
 exported <- sub("export\\((.*)\\)", "\\1", grep("^export\\(", ns, value = TRUE))
-exported <- exported[!grepl("^batz\\.datawrangler_|^batz\\.merge_sitevisit\\.acoustics$|^batz\\.generate\\.aru\\.list_log\\.vettsheets$", exported)]   # old names of batz.prep_*: they only pass their inputs on
+exported <- exported[!grepl("^batz\\.datawrangler_|^batz\\.generate_(aru|capture)\\.appendix$|^batz\\.merge_sitevisit\\.acoustics$|^batz\\.generate\\.aru\\.list_log\\.vettsheets$", exported)]   # old names of batz.prep_*: they only pass their inputs on
 env <- new.env()
 for (f in list.files("R", "\\.R$", full.names = TRUE)) sys.source(f, envir = env, keep.source = FALSE)
 

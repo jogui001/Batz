@@ -1,7 +1,7 @@
 # =============================================================================
-# batz.generate_capture.appendix.dev.R
+# batz.generate_appendix.capture.dev.R
 # -----------------------------------------------------------------------------
-# Dev / test script for batz.generate_capture.appendix() (Batz package).
+# Dev / test script for batz.generate_appendix.capture() (Batz package).
 # Makes its own small forms and photos in a temporary folder; needs officer,
 # xml2, readxl, openxlsx and magick. The KAWW call is at the end.
 # =============================================================================
@@ -30,7 +30,7 @@ pic("Alpha", "ATT1_Site_drawing-20260720-200000.png"); pic("Alpha", "ATT9_Site_d
 pic("Alpha", "ATT2_Net_A_photo-20260720-190000.jpg"); pic("Alpha", "ATT3_Alpha_Net_A2_260721190000.jpg"); pic("Alpha", "ATT4_Alpha_Harp_A_260721190000.jpg")
 pic("Beta Hill", "ATT5_Net_A_photo-20260724-190000.jpg"); pic("Beta Hill", "ATT6_Net_D_photo-20260730-190000.jpg")
 
-run <- function(...) batz.generate_capture.appendix(data = d.in, project.name = "TEST", dir.save = d.out, ...)
+run <- function(...) batz.generate_appendix.capture(data = d.in, project.name = "TEST", dir.save = d.out, ...)
 r <- run()
 s <- r$sites; n <- r$capture.locations
 ## TEST 1: files
@@ -70,14 +70,14 @@ r1 <- run(site.name = "alpha", collate = FALSE, layout = c("project info", "/n",
 ok(length(r1$files) == 1 && identical(r1$layout, c("project.info", "break", "capture.photos")), "one site, own layout")
 ok(!any(grepl("Site Drawing|Habitat Assessment$", txt(r1$files))), "parts not in layout are left out")
 st <- data.frame(parameter = "capture.net", default.value = "Net <letter> at <Site.label>")
-r2 <- batz.generate_capture.appendix(list(Capture_Site = cs, Net_Metadata = nm), aes.plotopts = st, save.auto = FALSE)
+r2 <- batz.generate_appendix.capture(list(Capture_Site = cs, Net_Metadata = nm), aes.plotopts = st, save.auto = FALSE)
 ok(r2$capture.locations$caption[1] == "Net A at Alpha" && grepl("Setup of photo of Harp A", r2$capture.locations$caption[3]), "own caption; the rest built in")
 ok(!length(r2$files), "save.auto = FALSE saves nothing")
 ## TEST 7: errors
 ok(fails(run(site.name = "Gamma")), "unknown site stops"); ok(fails(run(layout = "heatmap")), "unknown layout item stops")
-ok(fails(batz.generate_capture.appendix(list(Capture_Site = cs))), "no Net_Metadata stops")
-cat("batz.generate_capture.appendix.dev.R: all tests passed\n")
+ok(fails(batz.generate_appendix.capture(list(Capture_Site = cs))), "no Net_Metadata stops")
+cat("batz.generate_appendix.capture.dev.R: all tests passed\n")
 
 ## KAWW 2026: one site as an example
 # wd.raw <- "C:/Users/josh.guilbert/OneDrive - Biodiversity Research Institute/Documents/ActiveProjects/MAMM-FE24-078 KAWW ME/4data 2026/1Raw"
-# batz.generate_capture.appendix(wd.raw, project.name = "KAWW", project.code = "MAMM-FE24-078", site.name = "Lunksoos", collate = FALSE)
+# batz.generate_appendix.capture(wd.raw, project.name = "KAWW", project.code = "MAMM-FE24-078", site.name = "Lunksoos", collate = FALSE)

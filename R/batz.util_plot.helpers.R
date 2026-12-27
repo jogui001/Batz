@@ -1190,7 +1190,8 @@ plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "d
 #'     the built-in settings are used (NOTE). A second element names another
 #'     tab, e.g. \code{c("file.xlsx", "my.settings")} (missing: error);
 #'   \item a named list of data frames (e.g. read from a pooled workbook):
-#'     the element named after the tab or the function (case ignored); none:
+#'     the element named after the tab or the function (case ignored; a tab
+#'     named before the function was renamed is read too, NOTE); none:
 #'     the built-in settings are used (NOTE). An unnamed list is an error.
 #' }
 #' Every cell is read as text, blanks as \code{""}. \code{NULL} stays
@@ -1202,6 +1203,7 @@ plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "d
 plotutil_read_plotopts <- function(x, fn) {
   if (is.null(x) || is.data.frame(x)) return(x)
   tab <- paste0("pltop.", sub("^batz\\.(plot\\.)?", "", fn))   # batz.plot.x -> pltop.x; batz.generate_x -> pltop.generate_x
+  old <- plotutil_old_tab(tab)                                  # tab name before the function was renamed
   txt <- function(d) {
     d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
     for (cl in names(d)) { v <- gsub("\r\n?", "\n", as.character(d[[cl]])); v[is.na(v)] <- ""; d[[cl]] <- v }   # Excel line breaks
@@ -1211,6 +1213,8 @@ plotutil_read_plotopts <- function(x, fn) {
     if (is.null(names(x)) || !any(nzchar(names(x))))
       stop(fn, ": aes.plotopts is a list with no names - name it with the sheet names (names(x) <- readxl::excel_sheets(file)), or give the .xlsx path.", call. = FALSE)
     k <- names(x)[tolower(names(x)) %in% tolower(c(tab, fn))]
+    if (!length(k) && length(k <- names(x)[tolower(names(x)) %in% tolower(old)]))
+      cat(sprintf("NOTE: %s - aes.plotopts table %s (old name of %s) is used.\n", fn, k[1], tab))
     if (!length(k)) {
       cat(sprintf("NOTE: %s - aes.plotopts has no %s table (it has: %s) - the built-in settings are used. Add it with batz.generate_plotopts(\"%s\", file.format = \"xlsx\").\n",
                   fn, tab, paste(names(x), collapse = ", "), fn))
@@ -1226,6 +1230,7 @@ plotutil_read_plotopts <- function(x, fn) {
     sh <- readxl::excel_sheets(f)
     want <- if (length(x) > 1 && !is.na(x[2]) && nzchar(trimws(x[2]))) trimws(x[2]) else tab
     hit <- sh[tolower(sh) == tolower(want)]
+    if (!length(hit) && identical(want, tab)) hit <- sh[tolower(sh) %in% tolower(old)]
     if (!length(hit)) {
       if (length(x) >= 2) stop(fn, ": ", basename(f), " has no tab '", want, "'. Tabs: ", paste(sh, collapse = ", "), call. = FALSE)
       if (length(sh) == 1 && !grepl("^pltop\\.", sh, ignore.case = TRUE)) {
@@ -1247,6 +1252,16 @@ plotutil_read_plotopts <- function(x, fn) {
   cat(sprintf("NOTE: %s - aes.plotopts read from %s.\n", fn, basename(f)))
   txt(d)
 }
+
+
+#' Old name of a settings tab, for settings files made before the function was renamed (internal)
+#' @param tab \verb{pltop.<function>} tab name.
+#' @keywords internal
+#' @noRd
+plotutil_old_tab <- function(tab) switch(tolower(tab),
+  "pltop.generate_appendix.aru" = "pltop.generate_aru.appendix",
+  "pltop.generate_appendix.capture" = "pltop.generate_capture.appendix",
+  character(0))
 
 
 #' Is a fig.list $plot.type this function's? (internal)

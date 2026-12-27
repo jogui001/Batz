@@ -1,7 +1,7 @@
 #' Survey123 reference tables (internal)
 #'
 #' Header and choice tables for the Survey123 ARU forms, used by
-#' \code{\link{batz.generate_aru.appendix}} (and \code{survey123.ref.renamed()}
+#' \code{\link{batz.generate_appendix.aru}} (and \code{survey123.ref.renamed()}
 #' also by \code{\link{batz.prep_survey123.aru.list}}). The master copy is
 #' the \code{survey123.headers} / \code{survey123.choices} tabs of the Batz
 #' reference tables workbook.
