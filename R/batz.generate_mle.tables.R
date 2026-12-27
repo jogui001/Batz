@@ -193,6 +193,7 @@ batz.generate_mle.tables <- function(aru.list = NULL,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.generate_mle.tables")
+  aru.list <- util_headers.std(aru.list)   # headings with "." or "_"
   FN <- "batz.generate_mle.tables"
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "BOTH" / "print" / "generate <n>"
   table.style <- match.arg(table.style)

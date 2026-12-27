@@ -128,9 +128,10 @@ arulist.read <- function(x, FN) {
       sh <- tryCatch(readxl::excel_sheets(x), error = function(e) stop(FN, ": ", from, " cannot be opened - close it if it is open in Excel, and re-run code.", call. = FALSE))
       one <- function(s) as.data.frame(readxl::read_excel(x, s, guess_max = 100000, .name_repair = "minimal"), check.names = FALSE, stringsAsFactors = FALSE)
       x <- if ("data" %in% sh) one("data") else stats::setNames(lapply(sh, one), sh)
-    } else x <- special.read.csv(x, stringsAsFactors = FALSE, check.names = FALSE, colClasses = "character")
+    } else x <- util_headers.std(special.read.csv(x, stringsAsFactors = FALSE, check.names = FALSE, colClasses = "character"))
   }
   if (util_is.layered(x)) x <- util_df.layer(x, "aru.list", FN)
+  x <- util_headers.std(x)   # headings with "." or "_"
   if (!is.data.frame(x)) stop(FN, ": aru.list must be a data frame, the path(s) of .csv / .xlsx files, NULL or FALSE.", call. = FALSE)
   H <- arulist.headers()
   x <- as.data.frame(x, check.names = FALSE, stringsAsFactors = FALSE)

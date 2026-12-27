@@ -335,7 +335,9 @@ batz.plot.line_weather.daily <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.line_weather.daily")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (util_is.layered(suntimes)) suntimes <- util_df.layer(suntimes, "suntimes", "batz.plot.line_weather.daily")
+  suntimes <- util_headers.std(suntimes)   # headings with "." or "_"
   sv <- util_saver(save.auto, "batz.plot.line_weather.daily", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.plot.line_weather.daily"
   ## settings (2026-11-10): function call > aes.plotopts > built-in defaults

@@ -325,7 +325,9 @@ batz.plot.bullseye_clutter.mic <- function(data,
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.bullseye_clutter.mic")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (!missing(mic) && util_is.layered(mic)) mic <- util_df.layer(mic, "mic", "batz.plot.bullseye_clutter.mic")
+  if (!missing(mic)) mic <- util_headers.std(mic)   # headings with "." or "_"
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_aes_legacy(plotutil_dots(...), "batz.plot.bullseye_clutter.mic")   # old argument name aes.default / plotopts
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, "batz.plot.bullseye_clutter.mic")   # data frame, settings .csv path or pooled .xlsx path
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_default_plotopts("batz.plot.bullseye_clutter.mic")   # built-in settings
@@ -389,6 +391,11 @@ batz.plot.bullseye_clutter.mic <- function(data,
   MIC.REQUIRED <- c("aru.label", "microphone.height",
                      "microphone.orientation_horizontal",
                      "microphone.orientation_vertical")
+  ## the Batz headings themselves, with "." or "_" ($quadrant = the form's question)
+  if ("quadrant" %in% names(data) && !("select_the_quadrant_you_are_assessing" %in% names(data)))
+    names(data)[names(data) == "quadrant"] <- "select_the_quadrant_you_are_assessing"
+  data <- canonicalize.headers(data, DATA.REQUIRED)$df
+  mic <- canonicalize.headers(mic, MIC.REQUIRED)$df
   AES.DEFAULT.REQUIRED <- c("category", "parameter", "default.value")
   AES.DEFAULT.REQUIRED.PARAMETERS <- c(
     "radial.max", "radial.breaks", "quadrant.fill", "quadrant.color",

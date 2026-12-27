@@ -1201,7 +1201,9 @@ plotutil_observations_raw <- function(data, spp.id = "spp.id", groupby.date = "d
 #' @keywords internal
 #' @noRd
 plotutil_read_plotopts <- function(x, fn) {
-  if (is.null(x) || is.data.frame(x)) return(x)
+  if (is.null(x)) return(x)
+  ## headings in any spelling (batz.prep_load.files() makes default.value default_value)
+  if (is.data.frame(x)) return(canonicalize.headers(x, c("category", "parameter", "default.value", "override.value", "notes"))$df)
   tab <- paste0("pltop.", sub("^batz\\.(plot\\.)?", "", fn))   # batz.plot.x -> pltop.x; batz.generate_x -> pltop.generate_x
   old <- plotutil_old_tab(tab)                                  # tab name before the function was renamed
   txt <- function(d) {
@@ -1595,7 +1597,7 @@ plotutil_aru_labels <- function(aru.list, strip.special = TRUE, FN = "batz", hea
   if (is.null(aru.list)) return(NULL)
   if (is.character(aru.list) && length(aru.list) == 1) {
     if (!file.exists(aru.list)) stop(FN, ": aru.list file not found: ", aru.list, call. = FALSE)
-    aru.list <- special.read.csv(aru.list, stringsAsFactors = FALSE, colClasses = "character")
+    aru.list <- util_headers.std(special.read.csv(aru.list, stringsAsFactors = FALSE, colClasses = "character"))
   }
   if (!is.data.frame(aru.list)) stop(FN, ": aru.list must be a data frame (or a .csv path) with $aru.name and $aru.label.", call. = FALSE)
   a <- special.strip(as.data.frame(aru.list, stringsAsFactors = FALSE), strip.special)$df
@@ -1674,7 +1676,7 @@ plotutil_label_header <- function(pd, job, heading, aru.raw, aru.list, strip.spe
   same <- function(a, b) gsub("[._ ]", "", tolower(a)) == gsub("[._ ]", "", tolower(b))
   if (!nzchar(h) || same(h, "aru.label")) return(own)
   if (is.character(aru.raw) && length(aru.raw) == 1 && file.exists(aru.raw))
-    aru.raw <- special.read.csv(aru.raw, stringsAsFactors = FALSE, colClasses = "character")
+    aru.raw <- util_headers.std(special.read.csv(aru.raw, stringsAsFactors = FALSE, colClasses = "character"))
   i <- if (is.data.frame(aru.raw)) which(same(names(aru.raw), h)) else integer(0)
   j <- which(same(names(pd), h))
   if (!length(i) && !length(j)) {

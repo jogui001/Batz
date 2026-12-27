@@ -238,6 +238,9 @@ batz.plot.heatmap_activity.time <- function(data,
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.heatmap_activity.time")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
+  date.col <- util_headers.name(date.col)
+  time.col <- util_headers.name(time.col)
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_aes_legacy(plotutil_dots(...), "batz.plot.heatmap_activity.time")   # old argument name aes.default / plotopts
   aes.plotopts <- plotutil_read_plotopts(aes.plotopts, "batz.plot.heatmap_activity.time")   # data frame, settings .csv path or pooled .xlsx path
   if (is.null(aes.plotopts)) aes.plotopts <- plotutil_default_plotopts("batz.plot.heatmap_activity.time")   # built-in settings

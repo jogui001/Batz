@@ -128,3 +128,62 @@ headers.corrected <- function() batz.db("headers.corrected")   # table: Batz_ref
 snake.headers <- function(x) {
   gsub(".", "_", as.character(x), fixed = TRUE)
 }
+
+#' Give a table's headings their Batz standard spelling (internal)
+#'
+#' A heading that differs from a Batz heading only in ".", "_", spaces,
+#' punctuation or capitals gets the standard spelling: \code{default_value}
+#' -> \code{default.value}, \code{date_monitoringnight} ->
+#' \code{date.monitoringnight}. The standard headings are
+#' \code{$name.standard} of Batz_reference_db tab \code{Header.names} and the
+#' headings of the Survey123 forms. A heading that is not one of them, one
+#' whose standard spelling is already in the table, and \code{common_name} are
+#' left as they are.
+#' \code{batz.prep_load.files()} loads every heading with "_", so each
+#' function with a table input calls this first.
+#'
+#' @param x A data frame, a list of them (every level is done), or anything
+#'   else (returned unchanged).
+#' @keywords internal
+#' @noRd
+util_headers.std <- function(x) {
+  if (is.data.frame(x)) {
+    v <- util_headers.vocab(); n <- names(x); k <- standardize.headers(n)
+    new <- unname(v[k]); i <- which(!is.na(new) & new != n & !new %in% n & !duplicated(k))
+    if (length(i)) names(x)[i] <- new[i]
+    ## fig.list columns whose values are headings
+    for (h in intersect(c("plot.group", "plot.set_label.header", "plot.set_border.header"), names(x))) x[[h]] <- util_headers.name(x[[h]])
+    return(x)
+  }
+  if (is.list(x) && (is.null(attr(x, "class")) || identical(class(x), "list"))) for (i in seq_along(x)) if (is.list(x[[i]])) x[[i]] <- util_headers.std(x[[i]])
+  x
+}
+
+#' The Batz standard spelling of headings given as text (internal)
+#'
+#' For arguments and fig.list cells that name a column (\code{spp.id =
+#' "manid_sb"}); text that is not a Batz heading is returned unchanged.
+#'
+#' @param x Character vector (anything else is returned unchanged).
+#' @keywords internal
+#' @noRd
+util_headers.name <- function(x) {
+  if (!is.character(x) || !length(x)) return(x)
+  v <- unname(util_headers.vocab()[standardize.headers(x)])
+  i <- !is.na(v) & !is.na(x); x[i] <- v[i]
+  x
+}
+
+## standardize.headers() spelling -> standard spelling, headings with "." or "_" only; made once a session
+HEADERS_STATE <- new.env(parent = emptyenv())
+util_headers.vocab <- function() {
+  if (is.null(HEADERS_STATE$v)) {
+    h <- c(batz.db("header.names")$name.standard, unlist(lapply(c("s123.forms.quad", "s123.forms.habitat", "s123.forms.service", "s123.forms.capture"), function(d) batz.db(d)$batz.headers)))
+    h <- unique(h[!is.na(h) & grepl("[._]", h) & !grepl("[^A-Za-z0-9._]", h)]); k <- standardize.headers(h)
+    ## two spellings: the one with "." is the survey heading; common.name / common_name are two lists, left alone
+    h <- h[order(!grepl(".", h, fixed = TRUE))]; k <- standardize.headers(h)
+    two <- duplicated(k) | k == "common_name"
+    HEADERS_STATE$v <- stats::setNames(h[!two], k[!two])
+  }
+  HEADERS_STATE$v
+}

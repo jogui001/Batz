@@ -328,7 +328,9 @@ batz.plot.bar_activity.community <- function(data,
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.bar_activity.community")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.bar_activity.community", need = c("plot", "plot.type", "plot.set"))
+  fig.list <- util_headers.std(fig.list)   # headings with "." or "_"
   fig.list <- plotutil_figlist_na(fig.list)       # "NA" = heading not used by this plot type
   fig.list <- plotutil_figlist_plot(fig.list, "batz.plot.bar_activity.community")   # only rows with $plot = TRUE or 1
   if (is.data.frame(fig.list) && nrow(fig.list) == 0) return(invisible(list(plots = list(), ggplots = list())))

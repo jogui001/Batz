@@ -720,6 +720,7 @@ vetted.read.arulist <- function(aru.list, FN) {
     }
   }
   if (util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", FN)
+  aru.list <- util_headers.std(aru.list)   # headings with "." or "_"
   if (!is.data.frame(aru.list)) stop(FN, ": aru.list must be a data frame, or the path of a .csv or .xlsx file.", call. = FALSE)
   ca <- canonicalize.headers(aru.list, c("aru.name", "aru.label", "date.start", "date.end"))
   miss <- intersect(c("aru.name", "aru.label"), ca$missing)

@@ -531,6 +531,7 @@ batz.generate_appendix.aru <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (util_is.layered(equipment.inventory)) equipment.inventory <- util_df.layer(equipment.inventory, "equipment.inventory", "batz.generate_appendix.aru")
+  equipment.inventory <- util_headers.std(equipment.inventory)   # headings with "." or "_"
   FN <- "batz.generate_appendix.aru"
   ## old arguments: pltop (renamed aes.plotopts) is still read (WARNING); the
   ## settings that moved to the pltop.generate_appendix.aru table, and the two
@@ -819,7 +820,7 @@ batz.generate_appendix.aru <- function(data,
   } else {
     stop("`data` must be the path to the Survey123 .xlsx export or a named list of data frames.", call. = FALSE)
   }
-  tabs.in <- lapply(tabs.in, function(df) special.strip(df, strip.special)$df)
+  tabs.in <- lapply(tabs.in, function(df) util_headers.std(special.strip(df, strip.special)$df))   # headings with "." or "_"
 
   ref <- survey123.ref.headers()
   required.tabs <- c("quad", "deploy", "service")
@@ -1192,7 +1193,7 @@ batz.generate_appendix.aru <- function(data,
     retr  <- if (!is.null(svc) && any(is.retrieval)) svc[max(which(is.retrieval)), , drop = FALSE] else NULL
     svc.dates <- if (!is.null(svc) && nrow(svc) > 0 && "date" %in% names(svc)) svc$date else NULL
     maint.dates <- if (!is.null(maint) && nrow(maint) > 0 && "date" %in% names(maint)) fmt.dt(maint$date) else character(0)
-    final.rec <- if (length(svc.dates) > 0 && any(!is.na(svc.dates))) fmt.dt(svc.dates[which.max(svc.dates)]) else ""
+    final.rec <- if (length(svc.dates) > 0 && any(!is.na(svc.dates))) fmt.dt(utils::tail(svc.dates[!is.na(svc.dates)], 1)) else ""
 
     ## equipment replaced on a visit is added to that visit's notes as
     ## "<old serial> -> <new serial>". The old serial is the one on the

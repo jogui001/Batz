@@ -326,6 +326,10 @@ batz.generate.pltfr_bat.calls <- function(data,
   FN <- "batz.generate.pltfr_bat.calls"
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", FN)
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
+  groupby.date <- util_headers.name(groupby.date)
+  groupby.heading <- util_headers.name(groupby.heading)
+  spp.id <- util_headers.name(spp.id)
   if (!is.data.frame(data)) stop("`data` must be a data frame.")
   sv <- util_saver(save.auto, FN)   # TRUE save / FALSE / "print" / "generate <n>"
 

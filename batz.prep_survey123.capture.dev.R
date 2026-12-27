@@ -88,6 +88,15 @@ if (requireNamespace("officer", quietly = TRUE)) {
   a <- q(d.in); z <- q(m$file[["TEST"]])
   ok(identical(a$sites, z$sites), "appendix: same site values")
   i <- setdiff(names(a$capture.locations), "comments"); ok(isTRUE(all.equal(a$capture.locations[i], z$capture.locations[i])), "appendix: same capture locations")
+  ## loaded with batz.prep_load.files() (headers with "_"), with a settings workbook loaded the same way
+  L <- file.path(tempdir(), "cap_load"); unlink(L, recursive = TRUE); dir.create(L); file.copy(m$file[["TEST"]], L)
+  tx <- as.data.frame(Batz:::batz.db("plotopts.batz.generate_appendix.capture")); tx$TEST <- ""; tx$TEST[tx$parameter == "appendix.title"] <- "My title <Site.label>"
+  for (tab in c("pltop.generate_capture.appendix", "pltop.generate_appendix.capture")) {
+    openxlsx::write.xlsx(stats::setNames(list(tx, data.frame(a = 1)), c(tab, "log")), file.path(L, "TEST_pltop.pooled.xlsx"), overwrite = TRUE)
+    capture.output(batz.prep_load.files(dir.load = L, load.pattern = c("*pltop*", "*capture.metadata*"), log.file = FALSE))
+    capture.output(z <- batz.generate_appendix.capture(capture.metadata, aes.plotopts = pltop, aes.style = "TEST", project.name = "TEST", save.auto = FALSE))
+    ok(isTRUE(all.equal(a$capture.locations[i], z$capture.locations[i])) && "My title Pond" %in% unlist(z$sites), paste("appendix: workbook and settings loaded with batz.prep_load.files, tab", tab))
+  }
 }
 cat("batz.prep_survey123.capture.dev.R: all tests passed\n")
 

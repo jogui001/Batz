@@ -282,6 +282,7 @@ batz.plot.box_vegetation.dbh <- function(data,
   }
   if (!is.data.frame(data)) stop(FN, ": data must be a data frame, a list with $quad, or the merged workbook path.", call. = FALSE)
   names(data) <- tolower(trimws(names(data)))
+  data <- util_headers.std(data)   # headings with "." or "_"
 
   if (!blank(project.name)) {
     if (!"project.name" %in% names(data)) stop(FN, ": data has no $project.name column.", call. = FALSE)

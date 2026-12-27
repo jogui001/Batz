@@ -227,8 +227,11 @@ batz.generate.pltfr_sm4 <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate.pltfr_sm4")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (util_is.layered(suntimes)) suntimes <- util_df.layer(suntimes, "suntimes", "batz.generate.pltfr_sm4")
+  suntimes <- util_headers.std(suntimes)   # headings with "." or "_"
   if (util_is.layered(aru.scheduals_new)) aru.scheduals_new <- util_df.layer(aru.scheduals_new, "aru.scheduals_new", "batz.generate.pltfr_sm4")
+  aru.scheduals_new <- util_headers.std(aru.scheduals_new)   # headings with "." or "_"
   sv <- util_saver(save.auto, "batz.generate.pltfr_sm4")   # TRUE save / FALSE / "print" / "generate <n>"
   FN <- "batz.generate.pltfr_sm4"
   REQUIRED <- c("aru.name", "date", "time", "mic0.type", "power.v", "temperature.c", "files", "scrubbed")
@@ -428,11 +431,13 @@ plotframe.sm4.read.metadata <- function(x, FN) {
       if (is.na(j)) NULL else as.data.frame(readxl::read_excel(x, sh[j]), stringsAsFactors = FALSE) }
     dh <- pick("deployment history"); sc <- pick("aru.scheduals")
   } else if (is.list(x)) {
-    dh <- x[["deployment.history"]]; if (is.null(dh)) dh <- x[["deployment history"]]
+    names(x) <- gsub("[ _]", ".", tolower(names(x)))
+    dh <- x[["deployment.history"]]
     sc <- x[["aru.scheduals"]]
   } else stop(FN, ": site.metadata must be the list from batz.prep_survey123.aru.list() or the path of its workbook.", call. = FALSE)
   if (is.null(dh) || !nrow(dh)) stop(FN, ": site.metadata has no deployment history - re-run batz.prep_survey123.aru.list().", call. = FALSE)
   if (is.null(sc)) sc <- data.frame()
+  dh <- util_headers.std(dh); sc <- util_headers.std(sc)   # headings with "." or "_"
   need <- c("aru.name", "date", "visit.reason", "aru.schedule")
   miss <- setdiff(need, names(dh))
   if (length(miss)) stop(FN, ": deployment history is missing ", paste0("$", miss, collapse = ", "), call. = FALSE)
@@ -481,7 +486,7 @@ plotframe.sm4.all.schedules <- function(meta.sc, new, FN) {
   if (!is.null(new)) {
     if (is.character(new) && length(new) == 1) {
       if (!file.exists(new)) stop(FN, ": aru.scheduals_new file not found: ", new, call. = FALSE)
-      new <- special.read.csv(new, check.names = FALSE, stringsAsFactors = FALSE, colClasses = "character")
+      new <- util_headers.std(special.read.csv(new, check.names = FALSE, stringsAsFactors = FALSE, colClasses = "character"))
     }
     if (!is.data.frame(new)) stop(FN, ": aru.scheduals_new must be a data frame or the path of a CSV laid out like the aru.scheduals tab.", call. = FALSE)
     ch <- canonicalize.headers(new, c("aru.schedule", "time.on", "time.off", "recording.interval"))
@@ -521,7 +526,7 @@ plotframe.sm4.expected <- function(sched, sc.all, suntimes, d, I, trim, aru.sche
   ## suntimes, as clock seconds per ARU and date
   st <- NULL
   if (!is.null(suntimes)) {
-    if (is.character(suntimes) && length(suntimes) == 1) suntimes <- special.read.csv(suntimes, check.names = FALSE, stringsAsFactors = FALSE)
+    if (is.character(suntimes) && length(suntimes) == 1) suntimes <- util_headers.std(special.read.csv(suntimes, check.names = FALSE, stringsAsFactors = FALSE))
     ch <- canonicalize.headers(suntimes, c("aru.name", "date", "time.zone", "sunset", "sunrise"))
     if (length(ch$missing)) stop(FN, ": suntimes is missing ", paste0("$", ch$missing, collapse = ", "), call. = FALSE)
     st <- ch$df

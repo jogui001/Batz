@@ -457,8 +457,11 @@ batz.plot.heatmap_aru.time <- function(data,
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.heatmap_aru.time")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.heatmap_aru.time", need = c("plot", "plot.type", "plot.set"))
+  fig.list <- util_headers.std(fig.list)   # headings with "." or "_"
   if (util_is.layered(suntimes)) suntimes <- util_df.layer(suntimes, "suntimes", "batz.plot.heatmap_aru.time")
+  suntimes <- util_headers.std(suntimes)   # headings with "." or "_"
   fig.list <- plotutil_figlist_na(fig.list)       # "NA" = heading not used by this plot type
   fig.list <- plotutil_figlist_plot(fig.list, "batz.plot.heatmap_aru.time")   # only rows with $plot = TRUE or 1
   fig.list <- plotutil_figlist_labelformat(fig.list, "batz.plot.heatmap_aru.time")   # old $facet.label (a name format)

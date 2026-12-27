@@ -171,7 +171,10 @@ batz.generate.pltfr_bat.group <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate.pltfr_bat.group")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
+  groupby.date <- util_headers.name(groupby.date)
   if (util_is.layered(family.ref)) family.ref <- util_df.layer(family.ref, "family.ref", "batz.generate.pltfr_bat.group")
+  family.ref <- util_headers.std(family.ref)   # headings with "." or "_"
   sv <- util_saver(save.auto, "batz.generate.pltfr_bat.group")   # TRUE save / FALSE / "print" / "generate <n>"
 
   if (!is.data.frame(data)) stop("`data` must be a data frame.")

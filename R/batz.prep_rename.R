@@ -156,6 +156,14 @@ batz.prep_rename <- function(data,
   # standardize.headers() does; see @details above for why.
   normalize <- function(x) tolower(as.character(x))
 
+  ## headers.rename: a heading not in the table as written is looked up
+  ## ignoring "." and "_" (aru_name = aru.name); values are never matched so
+  same.heading <- function(x, find) {
+    x <- as.character(x); i <- which(!normalize(x) %in% normalize(find))
+    if (length(i)) { j <- match(standardize.headers(x[i]), standardize.headers(find)); x[i[!is.na(j)]] <- as.character(find)[j[!is.na(j)]] }
+    x
+  }
+
   recode.vec <- function(x, recode.table, match.first = TRUE) {
     find.vals    <- as.character(recode.table[[1]])
     replace.vals <- as.character(recode.table[[2]])
@@ -193,7 +201,7 @@ batz.prep_rename <- function(data,
   # (per Josh, 2026-09-25).
   if (missing.count || missing.list) {
     flat.chr <- if (headers.rename) {
-      names(data)
+      same.heading(names(data), ref.find)
     } else {
       as.character(if (is.data.frame(data)) unlist(data, use.names = FALSE) else data)
     }
@@ -251,7 +259,9 @@ batz.prep_rename <- function(data,
 
   # ---- actual rename/recode ----
   if (headers.rename) {
-    names(data) <- recode.vec(names(data), recode.table, match.first = match.first)
+    nm <- names(data); hit <- same.heading(nm, ref.find)
+    found <- normalize(hit) %in% ref.norm
+    names(data)[found] <- recode.vec(hit[found], recode.table, match.first = match.first)
     return(data)
   }
 

@@ -623,6 +623,9 @@ batz.plot.bar_activity.site <- function(data,
   ## ---- raw detections (one row per call file, e.g. a vetting sheet) -------
   ## (2026-11-13: batz.plotactivity_daily.count() merged into this function)
   if (!is.data.frame(data)) stop(FN, ": `data` must be a data frame.", call. = FALSE)
+  data <- util_headers.std(data)   # headings with "." or "_"
+  groupby.date <- util_headers.name(groupby.date)
+  spp.id <- util_headers.name(spp.id)
   data <- util_pltfr.calls_in(data, FN)                         # batz.generate.pltfr_bat.calls() frame: $species / $aru.label / $passes.total
   data <- plotutil_observations_raw(data, spp.id, groupby.date, trim.noid, FN)
 
@@ -647,9 +650,13 @@ batz.plot.bar_activity.site <- function(data,
   objname.aes.plotopts <- paste(deparse(substitute(aes.plotopts)), collapse = "")
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.bar_activity.site")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.plot.bar_activity.site")
+  aru.list <- util_headers.std(aru.list)   # headings with "." or "_"
   if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.bar_activity.site", need = c("plot", "plot.type", "plot.set"))
+  fig.list <- util_headers.std(fig.list)   # headings with "." or "_"
   if (util_is.layered(suntimes)) suntimes <- util_df.layer(suntimes, "suntimes", "batz.plot.bar_activity.site")
+  suntimes <- util_headers.std(suntimes)   # headings with "." or "_"
   fig.list <- plotutil_figlist_na(fig.list)       # "NA" = heading not used by this plot type
   fig.list <- plotutil_figlist_plot(fig.list, "batz.plot.bar_activity.site")   # only rows with $plot = TRUE or 1
   if (is.data.frame(fig.list) && nrow(fig.list) == 0) return(invisible(list(plots = list(), ggplots = list())))

@@ -97,13 +97,14 @@ batz.generate_unique.sunregion <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_unique.sunregion")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   FN <- "batz.generate_unique.sunregion"
   sv <- util_saver(save.auto, FN)
 
   ## ---- input: data frame or the path of a CSV ------------------------------
   if (is.character(data) && length(data) == 1 && !is.na(data)) {
     if (!file.exists(data)) stop(FN, ": file not found: ", data, call. = FALSE)
-    data <- special.read.csv(data, colClasses = "character", check.names = FALSE, na.strings = "")
+    data <- util_headers.std(special.read.csv(data, colClasses = "character", check.names = FALSE, na.strings = ""))
   }
   if (!is.data.frame(data)) stop(FN, ": data must be a data frame or the path of an arulist CSV file", call. = FALSE)
 

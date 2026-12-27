@@ -422,6 +422,7 @@ batz.generate_weatherunderground.arulist <- function(data = NULL,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (util_is.layered(data)) data <- util_df.layer(data, "data", "batz.generate_weatherunderground.arulist")
+  data <- util_headers.std(data)   # headings with "." or "_"
   FN <- "batz.generate_weatherunderground.arulist"
   dots <- list(...)
   if ("save" %in% c(names(sys.call()), names(dots))) {    # old argument, replaced by save.auto

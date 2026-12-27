@@ -415,7 +415,9 @@ batz.plot.heatmap_activity.species <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.heatmap_activity.species")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.heatmap_activity.species", need = c("plot", "plot.type", "plot.set"))
+  fig.list <- util_headers.std(fig.list)   # headings with "." or "_"
   sv <- util_saver(save.auto, "batz.plot.heatmap_activity.species", plot = TRUE)   # TRUE save / FALSE / "print" / "generate <n>"
 
   FN <- "batz.plot.heatmap_activity.species"

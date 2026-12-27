@@ -129,7 +129,10 @@ batz.summarize_aruloc.coordinates <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.summarize_aruloc.coordinates")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
+  group.by <- util_headers.name(group.by)
   if (!missing(aru.combo) && util_is.layered(aru.combo)) aru.combo <- util_df.layer(aru.combo, "aru.combo", "batz.summarize_aruloc.coordinates")
+  if (!missing(aru.combo)) aru.combo <- util_headers.std(aru.combo)   # headings with "." or "_"
 
   if (!is.data.frame(data)) stop("data must be a data frame")
   if (!is.data.frame(aru.combo) || ncol(aru.combo) < 1) stop("aru.combo must be a data frame with at least one column")

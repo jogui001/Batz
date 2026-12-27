@@ -526,12 +526,14 @@ s123.capture.numeric <- function(d) {
 #' Survey123 headers back on the tabs of a batz.prep_survey123.capture() workbook (internal)
 #'
 #' So \code{batz.generate_appendix.capture()} reads that workbook like the
-#' original forms. A tab with Survey123 headers is returned unchanged.
+#' original forms, also when \code{batz.prep_load.files()} loaded it (headers
+#' with "_" for "."). A Survey123 header is left as it is.
 #' @keywords internal
 #' @noRd
 s123.capture.unprep <- function(d, tab) {
-  if (is.null(d) || !all(c("globalid", "objectid") %in% names(d))) return(d)
-  db <- batz.db("s123.forms.capture"); db <- db[db$tab == tab, , drop = FALSE]
-  i <- match(names(d), db$batz.headers); names(d)[!is.na(i)] <- db[[ncol(db)]][i[!is.na(i)]]
+  if (is.null(d)) return(d)
+  key <- s123.capture.key; db <- batz.db("s123.forms.capture"); db <- db[db$tab == tab, , drop = FALSE]; form <- db[[ncol(db)]]
+  i <- match(key(names(d)), key(db$batz.headers)); i[key(names(d)) %in% key(form)] <- NA
+  names(d)[!is.na(i)] <- form[i[!is.na(i)]]
   d
 }

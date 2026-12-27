@@ -165,7 +165,9 @@ batz.prep_format.vetted <- function(data,
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.prep_format.vetted")
   if (util_is.layered(aru.recode)) aru.recode <- util_df.layer(aru.recode, "aru.recode", "batz.prep_format.vetted")
+  aru.recode <- util_headers.std(aru.recode)   # headings with "." or "_"
   if (util_is.layered(community.recode)) community.recode <- util_df.layer(community.recode, "community.recode", "batz.prep_format.vetted")
+  community.recode <- util_headers.std(community.recode)   # headings with "." or "_"
   sv <- util_saver(save.auto, "batz.prep_format.vetted")   # TRUE save / FALSE / "print" / "generate <n>"
 
   FN <- "batz.prep_format.vetted"

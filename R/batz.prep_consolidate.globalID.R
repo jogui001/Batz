@@ -168,10 +168,10 @@ batz.prep_consolidate.globalID <- function(data,
   for (i in seq_along(tabs)) {
     d <- tabs[[i]]
     if (!is.data.frame(d) || nrow(d) == 0) next
-    ## 2026-11-04: headers matched ignoring case (GlobalID = globalid); the
+    ## 2026-11-04: headers matched ignoring case, "." and "_" (GlobalID = globalid, aru_name = aru.name); the
     ## table's columns are named as given in header.combo / header.uniqueid / header.dates
     for (h in c(header.combo, header.uniqueid, header.dates)) {
-      j <- which(tolower(names(d)) == tolower(h))
+      j <- which(standardize.headers(names(d)) == standardize.headers(h))
       if (!(h %in% names(d)) && length(j) > 0) names(d)[j[1]] <- h
     }
     miss <- setdiff(header.combo, names(d))

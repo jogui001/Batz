@@ -273,6 +273,7 @@ batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (util_is.layered(sunregion.list)) sunregion.list <- util_df.layer(sunregion.list, "sunregion.list", "batz.generate_suntimes.arulist")
+  sunregion.list <- util_headers.std(sunregion.list)   # headings with "." or "_"
   yrs <- suntimes.parse.years(years)   # NULL = the ARUs' own dates
   sv <- util_saver(save.auto, "batz.generate_suntimes.arulist")   # TRUE save / FALSE / "print" / "generate <n>"
   fixed <- if (is.null(sunregion.list)) NULL else suntimes.read.sunregion.list(sunregion.list, strip.special)
@@ -394,7 +395,7 @@ batz.generate_suntimes.arulist <- function(sunregion.list = NULL,
   ## back to character so every column still arrives as character, exactly
   ## as colClasses = "character" intends (numeric conversion happens below).
   aru.list <- do.call(rbind, lapply(aru.files, function(f) {
-    df <- special.read.csv(f, stringsAsFactors = FALSE, colClasses = "character")
+    df <- util_headers.std(special.read.csv(f, stringsAsFactors = FALSE, colClasses = "character"))
     s  <- special.strip(df, strip.special)
     df <- s$df
     for (h in s$headers) df[[h]] <- as.character(df[[h]])
@@ -794,7 +795,7 @@ suntimes.read.sunregion.list <- function(x, strip.special = TRUE) {
   if (is.character(x) && length(x) == 1) {
     if (!file.exists(x)) stop(FN, ": sunregion.list file not found: ", x, call. = FALSE)
     src <- basename(x)
-    x <- special.read.csv(x, stringsAsFactors = FALSE, colClasses = "character", check.names = FALSE)
+    x <- util_headers.std(special.read.csv(x, stringsAsFactors = FALSE, colClasses = "character", check.names = FALSE))
   }
   if (!is.data.frame(x)) stop(FN, ": sunregion.list must be a data frame or the path of a CSV.", call. = FALSE)
   x <- special.strip(x, strip.special)$df

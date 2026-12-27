@@ -82,10 +82,11 @@ batz.prep_rename.arulist <- function(data,
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.prep_rename.arulist")
   if (!missing(aru.list) && util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.prep_rename.arulist")
+  if (!missing(aru.list)) aru.list <- util_headers.std(aru.list)   # headings with "." or "_"
   FN <- "batz.prep_rename.arulist"
   if (is.character(aru.list) && length(aru.list) == 1) {
     if (!file.exists(aru.list)) stop(FN, ": aru.list file not found: ", aru.list, call. = FALSE)
-    aru.list <- special.read.csv(aru.list, stringsAsFactors = FALSE, check.names = FALSE)
+    aru.list <- util_headers.std(special.read.csv(aru.list, stringsAsFactors = FALSE, check.names = FALSE))
   }
   if (!is.data.frame(data)) stop(FN, ": data must be a data frame.", call. = FALSE)
   if (!is.data.frame(aru.list)) stop(FN, ": aru.list must be a data frame or a CSV file path.", call. = FALSE)

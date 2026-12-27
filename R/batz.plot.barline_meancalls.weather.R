@@ -308,9 +308,13 @@ batz.plot.barline_meancalls.weather <- function(data,
   util_beep_run(beep.finished, {   # beep.finished sounds (batz.util_beep.R)
   ## a data-frame input given as a list: its comparable table (batz.util_df.layer.R)
   if (!missing(data) && util_is.layered(data)) data <- util_df.layer(data, "data", "batz.plot.barline_meancalls.weather")
+  if (!missing(data)) data <- util_headers.std(data)   # headings with "." or "_"
   if (!missing(weather) && util_is.layered(weather)) weather <- util_df.layer(weather, "weather", "batz.plot.barline_meancalls.weather")
+  if (!missing(weather)) weather <- util_headers.std(weather)   # headings with "." or "_"
   if (!missing(aru.list) && util_is.layered(aru.list)) aru.list <- util_df.layer(aru.list, "aru.list", "batz.plot.barline_meancalls.weather")
+  if (!missing(aru.list)) aru.list <- util_headers.std(aru.list)   # headings with "." or "_"
   if (util_is.layered(fig.list)) fig.list <- util_df.layer(fig.list, "fig.list", "batz.plot.barline_meancalls.weather", need = c("plot", "plot.type", "plot.set"))
+  fig.list <- util_headers.std(fig.list)   # headings with "." or "_"
   FN <- "batz.plot.barline_meancalls.weather"
   PLOT.TYPE <- "barline_meancalls.weather"
   FIG.LIST.REQUIRED <- c("plot", "plot.type", "plot.set")
