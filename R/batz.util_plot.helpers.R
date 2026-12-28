@@ -1204,7 +1204,7 @@ plotutil_read_plotopts <- function(x, fn) {
   if (is.null(x)) return(x)
   ## headings in any spelling (batz.prep_load.files() makes default.value default_value)
   if (is.data.frame(x)) return(canonicalize.headers(x, c("category", "parameter", "default.value", "override.value", "notes"))$df)
-  tab <- paste0("pltop.", sub("^batz\\.(plot\\.)?", "", fn))   # batz.plot.x -> pltop.x; batz.generate_x -> pltop.generate_x
+  tab <- plotutil_tab(fn)   # batz.plot.x -> pltop.x; batz.generate_x -> pltop.generate_x
   old <- plotutil_old_tab(tab)                                  # tab name before the function was renamed
   txt <- function(d) {
     d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
@@ -1253,6 +1253,20 @@ plotutil_read_plotopts <- function(x, fn) {
                        fileEncoding = "UTF-8-BOM")
   cat(sprintf("NOTE: %s - aes.plotopts read from %s.\n", fn, basename(f)))
   txt(d)
+}
+
+
+#' Settings tab of a function (internal)
+#'
+#' \verb{pltop.<function name without batz. / batz.plot.>}. Excel allows 31
+#' characters: a longer name goes without \verb{generate_}
+#' (\verb{pltop.appendix.batphoto}).
+#' @param fn Function name.
+#' @keywords internal
+#' @noRd
+plotutil_tab <- function(fn) {
+  tab <- paste0("pltop.", sub("^batz\\.(plot\\.)?", "", fn))
+  if (nchar(tab) > 31) sub("^pltop\\.generate_", "pltop.", tab) else tab
 }
 
 

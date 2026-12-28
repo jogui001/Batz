@@ -82,6 +82,23 @@ ok(stops(batz.prep_survey123.capture(project.name = "nope", dir.load = d.in), "n
 ok(stops(batz.prep_survey123.capture(dir.load = d.in, load.pattern = "*zzz*"), "match load.pattern"), "no files stops")
 ok(stops(batz.prep_survey123.capture(dir.load = d.in, load.pattern = "*BatCapture*", project.name = "test"), "no Capture_Site"), "no capture site form stops")
 
+## ---- 4b. aru.list: $site.label -----------------------------------------------------------------------------------------
+ok(all(m$capture.site$site.label == m$capture.site$site) && any(grepl("no aru.list given: \\$site.label is the \\$site name", out)), "no aru.list: $site copied, NOTE")
+al <- data.frame(aru.name = c("NET-A", "HILL003", "HILLTOP1", "lake"), aru_label = c("Net A", "Hill 3", "x", "Lake"), aru_site = c("Pond by the Road", "", "Hill Top", "Long Lake"), date.start = "2026-07-01", date.end = "2026-07-30")
+lb <- function(a, p = "test", ...) { o <- capture.output(r <- batz.prep_survey123.capture(aru.list = a, project.name = p, dir.load = d.in, dir.save = d.out, ...)); list(r = r, o = o, l = unlist(lapply(split(r$capture.site$site.label, r$capture.site$site), unique))) }
+a1 <- lb(al, "", save.auto = FALSE)
+ok(identical(a1$l[c("Hill", "Lake", "Pond")], c(Hill = "Hill 3", Lake = "Long Lake", Pond = "Pond by the Road")), "by the site's own net ARU, by a part of $aru.name (blank $aru.site: $aru.label), by the whole name")
+ok(identical(names(a1$r$net.list)[2:3], c("site", "site.label")) && a1$r$net.list$site.label[a1$r$net.list$site == "Pond"][1] == "Pond by the Road", "net.list has $site.label after $site")
+a2 <- lb(al[1, ], save.auto = TRUE); f2 <- a2$r$file[["TEST"]]
+ok(a2$l[["Hill"]] == "Hill" && any(grepl("matches site\\(s\\) Hill: \\$site copied to \\$site.label", a2$o)), "no match: $site copied, NOTE")
+ok("aru.list" %in% readxl::excel_sheets(f2) && "Pond by the Road" %in% readxl::read_excel(f2, "capture.site")$site.label, "saved: $site.label and the aru.list tab")
+a3 <- lb(rbind(al[1, ], transform(al[c(1, 1), ], aru_site = "Other Pond")), save.auto = FALSE)
+ok(a3$l[["Pond"]] == "Other Pond" && any(grepl("hold 2 labels", a3$o)), "several labels: the most common, NOTE")
+fc <- file.path(d.out, "t.arulist.csv"); write.csv(al, fc, row.names = FALSE); ok(identical(lb(fc, "", save.auto = FALSE)$l, a1$l), "aru.list as a file path")
+ok(stops(lb(data.frame(x = 1)), "aru.list \\$aru.name"), "aru.list without $aru.name stops")
+if (requireNamespace("officer", quietly = TRUE)) { capture.output(z <- batz.generate_appendix.capture(f2, project.name = "TEST", save.auto = FALSE))
+  ok(setequal(z$sites$site.label, c("Hill", "Pond by the Road")), "the appendix prints $site.label") }
+
 ## ---- 5. the appendix reads the merged workbook like the forms -----------------------------------------------------------
 if (requireNamespace("officer", quietly = TRUE)) {
   q <- function(d) { capture.output(r <- batz.generate_appendix.capture(d, project.name = "TEST", save.auto = FALSE)); r }

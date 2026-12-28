@@ -8,6 +8,12 @@
 #' missing or does not fit, with a suggestion for each. Nothing is corrected
 #' without being listed there.
 #'
+#' @param aru.list (optional, default = \code{NULL}) Data frame of the project's
+#'   ARUs, or the path of a .csv or .xlsx file of it (e.g. an \verb{*arulist}
+#'   file), with \code{$aru.name}, \code{$aru.label} and \code{$aru.site}.
+#'   Gives each capture site its \code{$site.label} (see Details, "Site
+#'   labels"); \code{NULL}: \code{$site.label} = \code{$site}.
+#'   A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).
 #' @param project.name (optional, default = \code{project.name} if that object is in your R session, else \code{""}) The
 #'   project(s) to write: a vector, or one text with names separated by ";",
 #'   matched ignoring case and spaces. Blank = every project in the forms. A
@@ -55,6 +61,18 @@
 #' version); a form header not in it is left out and named in a NOTE and the log.
 #' A record found twice (the same GlobalID, or the same site, net and
 #' coordinates in two Net_Metadata exports) is kept once.
+#'
+#' \strong{Site labels.} \code{$site.label} (tabs \code{capture.site} and
+#' \code{net.list}) is the \code{$aru.site} of the \code{aru.list} rows whose
+#' \code{$aru.name} matches the \code{$site} (\code{$aru.label} when
+#' \code{$aru.site} is blank). An \code{$aru.name} matches when, in this order:
+#' it is the site name; it is one of the net ARUs listed on the site's own
+#' forms (Upper East: \verb{NET-UPEA-A}); or one of its parts is the site
+#' name, ending number left out (CSTAT: \verb{CSTAT006}). Case, spaces and
+#' punctuation are ignored. When the matching rows hold several labels the most
+#' common one is used (NOTE). A site with no match keeps its \code{$site} as
+#' \code{$site.label} (NOTE). \code{\link{batz.generate_appendix.capture}()}
+#' prints it as the Site Label.
 #'
 #' \strong{Monitoring night.} \code{$date} is the date on the form.
 #' \code{$date.monitoringnight} is the evening the night started: a bat caught
@@ -110,11 +128,16 @@
 #' m <- batz.prep_survey123.capture(project.name = "KAWW", dir.load = "C:/data/1Raw",
 #'                                  dir.save = "C:/data/2Summary")
 #' m$capture.check
+#' ## full site names from the ARU list
+#' m <- batz.prep_survey123.capture(aru.list = "C:/data/2Summary/KAWW_20261221222805.arulist.xlsx",
+#'                                  project.name = "KAWW", dir.load = "C:/data/1Raw",
+#'                                  dir.save = "C:/data/2Summary")
 #' batz.generate_appendix.capture(m$file[["KAWW"]], photo.dir = "C:/data/1Raw")
 #' }
 #'
 #' @export
-batz.prep_survey123.capture <- function(project.name = batz.util_session.default("project.name", ""),
+batz.prep_survey123.capture <- function(aru.list = NULL,
+                                        project.name = batz.util_session.default("project.name", ""),
                                         dir.load = getwd(),
                                         dir.sub = TRUE,
                                         load.pattern = c("*Capture*.xlsx", "*NetMetadata*.xlsx", "*Net_Metadata*.xlsx", "*Telemetry*.xlsx",
@@ -133,6 +156,8 @@ batz.prep_survey123.capture <- function(project.name = batz.util_session.default
   load.pattern <- given(load.pattern)
   if (!length(load.pattern)) stop(FN, ": load.pattern is blank.", call. = FALSE)
   if (!time.zone[1] %in% OlsonNames()) stop(FN, ": time.zone is not a time zone name: ", time.zone[1], call. = FALSE)
+
+  aru.list <- vetted.read.arulist(aru.list, FN)
 
   ## --- 1. read the forms --------------------------------------------------------
   rd <- s123.capture.read(dir.load, dir.sub, load.pattern, time.zone[1], FN)
@@ -169,7 +194,7 @@ batz.prep_survey123.capture <- function(project.name = batz.util_session.default
   own <- if (length(given(save.name))) sub("\\.[^.]*$", "", given(save.name)[1]) else paste0("capture.metadata_", stamp)
   if (sv$save && !dir.exists(dir.save)) dir.create(dir.save, recursive = TRUE)
   file <- character(0); all <- list()
-  first <- c("project.name", "site", "date.monitoringnight", "date", "net", "capture.number")
+  first <- c("project.name", "site", "site.label", "date.monitoringnight", "date", "net", "capture.number")
   for (p in pj) {
     one <- lapply(x, function(d) { d <- d[pk(d$project.name) %in% pk(p), , drop = FALSE]; d <- d[, c(intersect(first, names(d)), setdiff(names(d), first)), drop = FALSE]; rownames(d) <- NULL; d })
     one <- one[vapply(one, nrow, integer(1)) > 0]
@@ -177,7 +202,9 @@ batz.prep_survey123.capture <- function(project.name = batz.util_session.default
     ord <- function(d) { k <- intersect(c("site", "date.monitoringnight", "date", "net", "capture.number"), names(d)); if ("capture.number" %in% k) k <- setdiff(k, c("net", "date"))
       d <- d[do.call(order, c(lapply(k, function(h) if (h == "capture.number") suppressWarnings(as.numeric(d[[h]])) else d[[h]]), list(na.last = TRUE))), , drop = FALSE]; rownames(d) <- NULL; d }
     one <- lapply(one, ord)
-    nl <- s123.capture.netlist(one)
+    lab <- s123.capture.sitelabel(one, aru.list, p)
+    one$capture.site <- s123.capture.addlabel(one$capture.site, lab)
+    nl <- s123.capture.addlabel(s123.capture.netlist(one), lab)
     ck <- s123.capture.check(one, nl)
     one <- c(list(net.list = nl, capture.check = ck), one)
     one[-2] <- lapply(one[-2], s123.capture.numeric)
@@ -393,6 +420,44 @@ s123.capture.netlist <- function(x) {
   if (is.null(d)) d <- data.frame(project.name = character(0), site = character(0), date.monitoringnight = character(0), net = character(0), captures.count = integer(0), stringsAsFactors = FALSE)
   rownames(d) <- NULL
   d
+}
+
+#' $site.label of each capture site, from the ARU list (internal): see Details, "Site labels"
+#'
+#' Named by \code{$site}; prints a NOTE for sites without a match and for
+#' sites whose rows hold several labels.
+#' @keywords internal
+#' @noRd
+s123.capture.sitelabel <- function(x, al, project) {
+  key <- s123.capture.key; sites <- unique(x$capture.site$site); lab <- stats::setNames(sites, sites)
+  if (is.null(al)) { cat("NOTE: ", project, " - no aru.list given: $site.label is the $site name.\n", sep = ""); return(lab) }
+  txt <- function(v) { v <- trimws(as.character(v)); v[is.na(v)] <- ""; v }
+  value <- if ("aru.site" %in% names(al)) txt(al$aru.site) else rep("", nrow(al))
+  value <- ifelse(nzchar(value), value, txt(al$aru.label))
+  use <- nzchar(value) & nzchar(key(txt(al$aru.name))); value <- value[use]; name <- txt(al$aru.name)[use]
+  parts <- lapply(strsplit(name, "[^A-Za-z0-9]+"), function(z) unique(c(key(z), sub("[0-9]+$", "", key(z)))))
+  ac <- x$net.acoustics; none <- character(0)
+  for (s in sites) {
+    k <- key(s); own <- if (is.null(ac)) character(0) else key(ac$aru.name[key(ac$site) == k])
+    i <- which(key(name) == k)
+    if (!length(i)) i <- which(key(name) %in% own[nzchar(own)])
+    if (!length(i) && nzchar(k)) i <- which(vapply(parts, function(z) k %in% z, logical(1)))
+    if (!length(i)) { none <- c(none, s); next }
+    n <- table(factor(value[i], levels = unique(value[i]))); lab[[s]] <- names(n)[which.max(n)]
+    if (length(n) > 1) cat("NOTE: ", project, " - site ", s, ": the matching aru.list rows hold ", length(n), " labels (", paste(names(n), collapse = ", "), "); ", lab[[s]], " is used.\n", sep = "")
+  }
+  hit <- setdiff(sites, none)
+  if (length(hit)) cat("$site.label from aru.list: ", paste0(hit, " = ", lab[hit], collapse = "; "), "\n", sep = "")
+  if (length(none)) cat("NOTE: ", project, " - no aru.list $aru.name matches site(s) ", paste(none, collapse = ", "), ": $site copied to $site.label.\n", sep = "")
+  lab
+}
+
+#' $site.label right after $site (internal)
+#' @keywords internal
+#' @noRd
+s123.capture.addlabel <- function(d, lab) {
+  d$site.label <- unname(lab[d$site]); h <- setdiff(names(d), "site.label"); i <- match("site", h)
+  d[, append(h, "site.label", i), drop = FALSE]
 }
 
 #' Capture records that are missing or do not fit (internal): see Details, "Check tab"

@@ -15,7 +15,8 @@
 #' (with its \verb{pltop.bullseye_clutter.mic} and \verb{pltop.heatmap_aru.time}
 #' tabs) through its \code{aes.plotopts} argument.
 #' It also covers \code{\link{batz.generate_appendix.capture}}
-#' (\verb{pltop.generate_appendix.capture}).
+#' (\verb{pltop.generate_appendix.capture}) and \code{\link{batz.generate_appendix.batphoto}}
+#' (\verb{pltop.appendix.batphoto}).
 #' The \code{$override.value} column is named after the project
 #' (\code{project.name}). Edit that column of the copy to customise a
 #' project's plots, then pass the file as the function's
@@ -48,7 +49,8 @@
 #' @param functions (optional, default = \code{""}) Character, default \code{""} (or \code{NULL}): every
 #'   Batz plot function (\code{batz.plot.*}) and every other function with
 #'   built-in settings (\code{batz.generate_appendix.aru},
-#'   \code{batz.generate_appendix.capture}). Functions to
+#'   \code{batz.generate_appendix.capture},
+#'   \code{batz.generate_appendix.batphoto}). Functions to
 #'   write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
 #'   (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
 #'   case and spaces are ignored, and a name that is part of exactly one plot
@@ -185,7 +187,7 @@ batz.generate_plotopts <- function(project.name = batz.util_session.default("pro
     for (h in names(opts)) opts[[h]] <- as.character(opts[[h]])
     ## $override.value is named after the project (2026-11-10); blank project.name keeps override.value
     if (!is.null(pj.col) && "override.value" %in% names(opts)) names(opts)[names(opts) == "override.value"] <- pj.col
-    tab.name <- paste0("pltop.", sub("^batz\\.(plot\\.)?", "", fn.name))   # same name as the Batz_reference_db tab
+    tab.name <- plotutil_tab(fn.name)   # same name as the Batz_reference_db tab
     pooled[[tab.name]] <- opts
     if ("csv" %in% ff) {
       out.name <- if (nzchar(pj)) sprintf("%s_%s.csv", pj, tab.name) else sprintf("%s.csv", tab.name)

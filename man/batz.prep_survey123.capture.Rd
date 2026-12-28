@@ -5,6 +5,7 @@
 \title{Merge the Survey123 bat capture forms, one workbook per project}
 \usage{
 batz.prep_survey123.capture(
+  aru.list = NULL,
   project.name = batz.util_session.default("project.name", ""),
   dir.load = getwd(),
   dir.sub = TRUE,
@@ -19,6 +20,13 @@ batz.prep_survey123.capture(
 )
 }
 \arguments{
+\item{aru.list}{(optional, default = \code{NULL}) Data frame of the project's
+ARUs, or the path of a .csv or .xlsx file of it (e.g. an \verb{*arulist}
+file), with \code{$aru.name}, \code{$aru.label} and \code{$aru.site}.
+Gives each capture site its \code{$site.label} (see Details, "Site
+labels"); \code{NULL}: \code{$site.label} = \code{$site}.
+A list (e.g. a workbook read one tab per element, or another function's list output) is searched for its comparable table (NOTE).}
+
 \item{project.name}{(optional, default = \code{project.name} if that object is in your R session, else \code{""}) The
 project(s) to write: a vector, or one text with names separated by ";",
 matched ignoring case and spaces. Blank = every project in the forms. A
@@ -85,6 +93,18 @@ version); a form header not in it is left out and named in a NOTE and the log.
 A record found twice (the same GlobalID, or the same site, net and
 coordinates in two Net_Metadata exports) is kept once.
 
+\strong{Site labels.} \code{$site.label} (tabs \code{capture.site} and
+\code{net.list}) is the \code{$aru.site} of the \code{aru.list} rows whose
+\code{$aru.name} matches the \code{$site} (\code{$aru.label} when
+\code{$aru.site} is blank). An \code{$aru.name} matches when, in this order:
+it is the site name; it is one of the net ARUs listed on the site's own
+forms (Upper East: \verb{NET-UPEA-A}); or one of its parts is the site
+name, ending number left out (CSTAT: \verb{CSTAT006}). Case, spaces and
+punctuation are ignored. When the matching rows hold several labels the most
+common one is used (NOTE). A site with no match keeps its \code{$site} as
+\code{$site.label} (NOTE). \code{\link{batz.generate_appendix.capture}()}
+prints it as the Site Label.
+
 \strong{Monitoring night.} \code{$date} is the date on the form.
 \code{$date.monitoringnight} is the evening the night started: a bat caught
 before noon belongs to the evening before. When the site was not trapped on
@@ -136,6 +156,10 @@ tabs \code{net.list}, \code{capture.check}, one per form,
 m <- batz.prep_survey123.capture(project.name = "KAWW", dir.load = "C:/data/1Raw",
                                  dir.save = "C:/data/2Summary")
 m$capture.check
+## full site names from the ARU list
+m <- batz.prep_survey123.capture(aru.list = "C:/data/2Summary/KAWW_20261221222805.arulist.xlsx",
+                                 project.name = "KAWW", dir.load = "C:/data/1Raw",
+                                 dir.save = "C:/data/2Summary")
 batz.generate_appendix.capture(m$file[["KAWW"]], photo.dir = "C:/data/1Raw")
 }
 

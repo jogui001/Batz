@@ -44,7 +44,8 @@ pooled workbook with a tab per function. Both: both.}
 \item{functions}{(optional, default = \code{""}) Character, default \code{""} (or \code{NULL}): every
 Batz plot function (\code{batz.plot.*}) and every other function with
 built-in settings (\code{batz.generate_appendix.aru},
-\code{batz.generate_appendix.capture}). Functions to
+\code{batz.generate_appendix.capture},
+\code{batz.generate_appendix.batphoto}). Functions to
 write settings for. \code{"batz."} or \code{"batz.plot."} may be left out
 (e.g. \code{"plot.bar_activity.site"} or \code{"bar_activity.site"});
 case and spaces are ignored, and a name that is part of exactly one plot
@@ -98,7 +99,8 @@ the plot functions, this covers \code{\link{batz.generate_appendix.aru}}
 (with its \verb{pltop.bullseye_clutter.mic} and \verb{pltop.heatmap_aru.time}
 tabs) through its \code{aes.plotopts} argument.
 It also covers \code{\link{batz.generate_appendix.capture}}
-(\verb{pltop.generate_appendix.capture}).
+(\verb{pltop.generate_appendix.capture}) and \code{\link{batz.generate_appendix.batphoto}}
+(\verb{pltop.appendix.batphoto}).
 The \code{$override.value} column is named after the project
 (\code{project.name}). Edit that column of the copy to customise a
 project's plots, then pass the file as the function's
